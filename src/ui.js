@@ -6,7 +6,7 @@ const IC={inicio:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',empresas:'M3 21V7l7-4v18M10 21h
 const FIN=[['formas','Formas de pagamento'],['condicoes','Condições de pagamento'],['bancos','Bancos'],['plano','Plano de contas'],['centros','Centro de custos']];
 const MODS=[
  ['inicio','Início',[['inicio','Início']]],
- ['empresas','Empresas',[['empresas','Empresas'],['vendedores','Vendedores'],['importar','Importar cadastros']]],
+ ['empresas','Cadastros',[['empresas','Empresas'],['vendedores','Vendedores'],['importar','Importar cadastros']]],
  ['comercial','Comercial',[['comercial','Pedidos'],['obras','Obras'],['aprovacao','Aprovação'],['precos','Tabela de preços']]],
  ['compras','Compras',[['compras','Compras']]],
  ['producao','Produção',[['producao','Itens a entregar'],['despacho','Acompanhamento'],['calendario','Calendário'],['motorista','App do motorista']]],

@@ -1,5 +1,5 @@
 /* ---------- Usuários, grupos de acesso e permissões (modelo do SIGA: Ver / Criar-editar / Apagar + ações especiais) ---------- */
-const PMODS=[['empresas','Empresas'],['comercial','Comercial',[['aprovar','Aprovar pedidos']]],['compras','Compras',[['receber','Receber compra (entrada no estoque)']]],
+const PMODS=[['empresas','Cadastros (empresas, vendedores)'],['comercial','Comercial',[['aprovar','Aprovar pedidos']]],['compras','Compras',[['receber','Receber compra (entrada no estoque)']]],
   ['producao','Produção',[]],['laboratorio','Laboratório'],['faturamento','Faturamento',[['faturar','Faturar'],['cancelar','Cancelar OS / fatura']]],
   ['pagar','Contas a pagar',[['parcelar','Parcelar / dividir'],['acrescimos','Acréscimos'],['descontos','Descontos'],['baixar','Baixar'],['estornar','Estornar']]],
   ['receber','Contas a receber',[['parcelar','Parcelar / dividir'],['acrescimos','Acréscimos'],['descontos','Descontos'],['baixar','Baixar'],['estornar','Estornar']]],

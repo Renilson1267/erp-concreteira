@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261209195730';</script><script>
+<script>window.__BUILD='20261209195950';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -494,7 +494,7 @@ const IC={inicio:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',empresas:'M3 21V7l7-4v18M10 21h
 const FIN=[['formas','Formas de pagamento'],['condicoes','Condições de pagamento'],['bancos','Bancos'],['plano','Plano de contas'],['centros','Centro de custos']];
 const MODS=[
  ['inicio','Início',[['inicio','Início']]],
- ['empresas','Empresas',[['empresas','Empresas'],['vendedores','Vendedores'],['importar','Importar cadastros']]],
+ ['empresas','Cadastros',[['empresas','Empresas'],['vendedores','Vendedores'],['importar','Importar cadastros']]],
  ['comercial','Comercial',[['comercial','Pedidos'],['obras','Obras'],['aprovacao','Aprovação'],['precos','Tabela de preços']]],
  ['compras','Compras',[['compras','Compras']]],
  ['producao','Produção',[['producao','Itens a entregar'],['despacho','Acompanhamento'],['calendario','Calendário'],['motorista','App do motorista']]],
@@ -1405,7 +1405,7 @@ function marca(){const x=S.tab.find(y=>y.id==='cfg-empresa'),el=document.querySe
   el.innerHTML=x?.logo?`<img src="${x.logo}" alt="${esc(nm)}" style="max-height:40px;max-width:180px;border-radius:3px;background:#fff">`:nm?`${esc(nm.length>14?nm.slice(0,14):nm)}<small>ERP concreto</small>`:'USINA<small>ERP concreto</small>';
   if(nm)document.title=nm+' · ERP Concreteira';try{if(x?.logo)localStorage.setItem('erp.logo',x.logo)}catch(e){}}
 /* ---------- Usuários, grupos de acesso e permissões (modelo do SIGA: Ver / Criar-editar / Apagar + ações especiais) ---------- */
-const PMODS=[['empresas','Empresas'],['comercial','Comercial',[['aprovar','Aprovar pedidos']]],['compras','Compras',[['receber','Receber compra (entrada no estoque)']]],
+const PMODS=[['empresas','Cadastros (empresas, vendedores)'],['comercial','Comercial',[['aprovar','Aprovar pedidos']]],['compras','Compras',[['receber','Receber compra (entrada no estoque)']]],
   ['producao','Produção',[]],['laboratorio','Laboratório'],['faturamento','Faturamento',[['faturar','Faturar'],['cancelar','Cancelar OS / fatura']]],
   ['pagar','Contas a pagar',[['parcelar','Parcelar / dividir'],['acrescimos','Acréscimos'],['descontos','Descontos'],['baixar','Baixar'],['estornar','Estornar']]],
   ['receber','Contas a receber',[['parcelar','Parcelar / dividir'],['acrescimos','Acréscimos'],['descontos','Descontos'],['baixar','Baixar'],['estornar','Estornar']]],
