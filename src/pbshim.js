@@ -33,9 +33,9 @@ const store={},ouv={},prontos=new Set();let carregado=null;
 function avisa(col){(ouv[col]||[]).forEach(f=>{clearTimeout(f.t);f.t=setTimeout(()=>f.cb({docs:Object.values(store[col]||{}).map(r=>({id:r.chave,data:()=>r.data||{}}))}),40)})}
 async function carregar(){const todos=[];let page=1;
   for(;;){const j=await api(`/api/collections/${COL}/records?page=${page}&perPage=500&skipTotal=1&sort=col`);todos.push(...j.items);if(j.items.length<500)break;page++}
-  todos.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r});tempoReal()}
+  todos.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r})}
 let espera=5000;
-async function tempoReal(){
+async function tempoReal(){if(window.__pbES&&window.__pbES.readyState!==2)return;
   const es=new EventSource(PB+'/api/realtime');
   es.addEventListener('PB_CONNECT',async ev=>{espera=5000;const id=JSON.parse(ev.data).clientId;
     try{await api('/api/realtime',{method:'POST',json:{clientId:id,subscriptions:[COL+'/*']}})}catch(e){console.warn('realtime',e)}
@@ -57,7 +57,7 @@ async function enviar(){const lote=fila.splice(0,50);if(!lote.length)return;if(f
       if(e.status===400||e.status===403||e.status===404)loteOk=false;else{lote.forEach(it=>it.rej(e));return}}}
   for(const it of lote){try{await umPorUm(it);it.res()}catch(e){it.rej(e)}}}
 const db={collection(col){return {
-  onSnapshot(cb,err){(ouv[col]=ouv[col]||[]).push({cb});(carregado=carregado||carregar()).then(()=>avisa(col)).catch(e=>{console.error(e);err&&err(e)});return ()=>{ouv[col]=ouv[col].filter(x=>x.cb!==cb)}},
+  onSnapshot(cb,err){(ouv[col]=ouv[col]||[]).push({cb});(carregado=carregado||carregar().then(r=>{tempoReal();return r})).then(()=>avisa(col)).catch(e=>{console.error(e);err&&err(e)});return ()=>{ouv[col]=ouv[col].filter(x=>x.cb!==cb)}},
   doc(chave){const id=rid(col+'/'+chave);return {
     set(data){return enfileirar(col,chave,id,data)},
     async delete(){try{await api(`/api/collections/${COL}/records/${id}`,{method:'DELETE'})}catch(e){if(e.status!==404)throw e}if(store[col])delete store[col][chave]}}}}}};
@@ -87,5 +87,6 @@ const iniciar=()=>pronto=pronto||(async()=>{if(!PB){await login();return}await g
 function botaoSair(){const f=document.querySelector('nav .foot');if(!f||document.getElementById('pbsair'))return;const rb=document.getElementById('rb');if(rb)rb.style.display='none';
   const b=document.createElement('div');b.id='pbsair';b.style.cssText='margin-top:6px;font-size:12px';b.innerHTML=`${(user.name||user.email).replace(/[<>&"]/g,'')}${user.gerente?' · gerente':user.perfil?' · '+String(user.perfil).replace(/[<>&"]/g,''):''}<br><button type="button" style="margin-top:6px">Sair</button>`;
   b.querySelector('button').onclick=sair;b.querySelector('button').className=rb?.className||'';f.appendChild(b)}
+window.addEventListener('pagehide',()=>{try{window.__pbES?.close()}catch(e){}});
 window.claude={use:async n=>{await iniciar();return {db,user:usuario,downloads,desktop,assets:anexos}[n]||null}};
 })();
