@@ -110,7 +110,7 @@ V.comercial=()=>{
   return list({acts:`<button class="btn p" data-act="pedNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="pedCanc">${I('M18 6L6 18M6 6l12 12')}Cancelar</button><button class="btn" data-act="imprimir">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir</button>`,
     filters:seg('sg',[['ORC','Orçamento'],['PED','Pedido']],sg)+seg('ab',[['Aberto','Aberto'],['Fechado','Fechado'],['Cancelado','Cancelado'],['Todos','Todos']],ab),
     cols:[{h:'Número',f:p=>`<b>${p.id}</b>`,t:p=>p.id},{h:'Cliente',f:p=>esc(empN(p.cli)),t:p=>empN(p.cli)},{h:'Obra / referência',f:p=>esc(p.obra),t:p=>p.obra},{h:'Total',n:1,f:p=>fmt(pedTot(p))},{h:'Origem',f:p=>p.origem?`PED ${esc(p.origem)}`:'',t:p=>p.origem},{h:'Criado em',f:p=>p.em?fmtEm(p.em):br(p.criado)},{h:'Entrega',f:p=>`${brs(p.data)} ${p.hora}`},{h:'Entregue',n:1,f:p=>p.stage==='PED'?`${fmt0(pedEnt(p))} / ${fmt0(p.vol)} m³`:`${fmt0(p.vol)} m³`},{h:'Vendedor',f:p=>esc(vendN(p.vend)),t:p=>vendN(p.vend)},{h:'Tipo faturamento',f:p=>esc(p.fat)},{h:'Obra',f:p=>esc(obraN(p.obraId)),t:p=>obraN(p.obraId)},{h:'Status',f:p=>chip(p.st==='Aberto'?aprSt(p):p.st)}],
-    rows,open:'pedAbrir'});
+    rows,open:'pedAbrir',per:p=>p.data});
 };
 function pedRec(){
   const p=REC.id?S.ped.find(x=>x.id===REC.id):REC.novo;if(!p)return '<div class="empty">Pedido não encontrado.</div>';

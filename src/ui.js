@@ -23,7 +23,13 @@ const seg=(key,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button type="b
 const q=(k,d)=>Q[cur+'.'+k]??d;
 const chip=s=>{const c={'Inválida':'var(--bad)','Aberto':'var(--warn)','Parcial':'var(--blue)','Baixada':'var(--ok)','Vencido':'var(--bad)','Fechado':'var(--ok)','Cancelado':'var(--bad)','Ativo':'var(--ok)','Inativo':'var(--mute)','Cadastrada':'var(--warn)','Faturada':'var(--ok)','Pedido':'var(--warn)','Recebido':'var(--ok)','Disponível':'var(--ok)','Em rota':'var(--blue)','Manutenção':'var(--bad)','Conforme':'var(--ok)','Não conforme':'var(--bad)','Pendente':'var(--mute)','Romper hoje':'var(--warn)','Atrasado':'var(--bad)','Orçamento':'var(--blue)','Inativo':'var(--mute)','Aguardando aprovação':'var(--warn)','Aprovado':'var(--ok)','Reprovado':'var(--bad)'}[s]||SC[s]||'var(--mute)';return `<span class="chip" style="--c:${c}">${esc(s)}</span>`};
 /* lista no padrão do sistema: barra de ações, busca, filtros, tabela com seleção */
-function list({acts='',filters='',cols,rows,open,sel=true,empty='Nenhum registro.',key=r=>r.id,foot=''}){
+/* filtro de período: mês anterior, mês atual, data (de/até) */
+const mesIni=off=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off);return ymd(d)};
+const mesFim=off=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off+1);d.setDate(0);return ymd(d)};
+function perFaixa(def='',da,db){const k=q('per',def);if(k==='ant')return [mesIni(-1),mesFim(-1),k];if(k==='atual')return [mesIni(0),mesFim(0),k];if(k==='data')return [q('pa',da??mesIni(0)),q('pb',db??today()),k];return [null,null,k]}
+function perUI(def='',todos=true,da,db){const [a,b,k]=perFaixa(def,da,db);return seg('per',[...(todos?[['','Todos']]:[]),['ant','Mês anterior'],['atual','Mês atual'],['data','Data']],k)+(k==='data'?`<label class="small mute">De <input type="date" class="btn" data-q="pa" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="pb" value="${b}"></label>`:'')}
+function list({acts='',filters='',cols,rows,open,sel=true,empty='Nenhum registro.',key=r=>r.id,foot='',per=null}){
+  if(per){const [pa,pb]=perFaixa('');if(pa)rows=rows.filter(r=>{const d=String(per(r)||'').slice(0,10);return d&&d>=pa&&d<=pb});filters=perUI('')+filters}
   const todas=cols.map(c=>String(c.h).replace(/<[^>]*>/g,'').trim()).filter(Boolean);try{const oc=colOcultas();if(oc.size)cols=cols.filter(c=>!oc.has(String(c.h).replace(/<[^>]*>/g,'').trim()))}catch(e){}
   const s=q('s','').toLowerCase(),f=s?rows.filter(r=>cols.map(c=>c.t?c.t(r):'').join(' ').toLowerCase().includes(s)):rows;
   const lim=q('lim',50),shown=f.slice(0,lim);
