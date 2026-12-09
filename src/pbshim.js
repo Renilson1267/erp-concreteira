@@ -66,6 +66,9 @@ const usuario={id:async()=>user?.id||'',
   canEdit:async()=>!!(user?.gerente||user?.perfil==='gerente'||user?.perfil==='admin'),
   perfil:async()=>user?.gerente?'':String(user?.perfil||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(),
   info:async()=>user?{id:user.id,name:user.name||user.email,email:user.email,gerente:!!user.gerente,perfil:String(user.perfil||'')}:null,
+  criar:async d=>api('/api/collections/users/records',{method:'POST',json:{email:d.email,password:d.senha,passwordConfirm:d.senha,name:d.nome,emailVisibility:true}}),
+  alterar:async(id,d)=>api('/api/collections/users/records/'+id,{method:'PATCH',json:d}),
+  todos:async()=>{try{const j=await api('/api/collections/users/records?perPage=500&sort=name');return j.items.map(u=>({id:u.id,name:u.name||u.email,email:u.email,gerente:!!u.gerente,perfil:String(u.perfil||'')}))}catch(e){return null}},
   lista:async()=>Object.values(store.usuarios||{}).map(r=>r.data).filter(Boolean),
   profiles:async ids=>{const o={};ids.forEach(i=>{const r=store.usuarios?.[i]?.data;o[i]={name:r?.name||(i===user?.id?(user?.name||user?.email):'Usuário')}});return o}};
 async function registrarUsuario(){try{await db.collection('usuarios').doc(user.id).set({id:user.id,name:user.name||user.email,email:user.email,gerente:!!user.gerente,perfil:String(user.perfil||'')})}catch(e){}}

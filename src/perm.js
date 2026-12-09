@@ -39,7 +39,7 @@ const GATE={obraNova:['comercial','c'],obraNovaDoPed:['comercial','c'],pedDaObra
   titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
   antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:['tabelas','c'],auxRem:['tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
   insNovo:['produtos','c'],insEd:['produtos','c'],inv:['produtos','estoque'],trNovo:['produtos','c'],veNovo:['frota','c'],unidNova:['config','c'],unidEd:['config','c'],seedDb:['config','c'],anexoRem:[()=>modDe(cur),'a'],
-  usrEd:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
+  usrEd:['config','c'],usrNovo:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
 const PNOME={c:'criar/editar',a:'apagar',v:'ver'};
 function bloqueado(a,b){const r=GATE[a];if(!r)return false;const m=typeof r[0]==='function'?r[0](b):r[0];if(pode(m,r[1]))return false;
   const x=PMODS.find(z=>z[0]===m);toast(`Seu grupo (${grupoAtual().nome}) não tem permissão para ${PNOME[r[1]]||(x?.[2]||[]).find(y=>y[0]===r[1])?.[1]?.toLowerCase()||r[1]} em ${x?.[1]||m}.`);return true}
@@ -54,13 +54,15 @@ function aplicaPermissoes(){const g=grupoAtual(),m=modDe(cur);document.body.clas
   document.querySelectorAll('a[href="#config"]').forEach(el=>el.style.display=!g||pode('config','v')?'':'none');
   const f=document.getElementById('pbsair');if(f&&g&&!f.dataset.g){f.dataset.g=1;f.insertAdjacentHTML('afterbegin',`<div class="small">${esc(g.nome)}</div>`)}}
 /* ---------- telas de Configurações: Usuários e Grupos de acesso ---------- */
-V.usuarios=()=>{const lst=window.__usrLista||[];if(!window.__usrLista&&USRAPI?.lista)USRAPI.lista().then(l=>{window.__usrLista=l||[];render()}).catch(()=>{});
+async function carregaUsuarios(){const reg=(await USRAPI.lista().catch(()=>[]))||[],tod=USRAPI.todos?await USRAPI.todos():null;const m=new Map(reg.map(u=>[u.id,u]));(tod||[]).forEach(u=>m.set(u.id,{...m.get(u.id),...u}));window.__usrLista=[...m.values()];window.__usrTodos=!!tod&&tod.length>1;render()}
+V.usuarios=()=>{const lst=window.__usrLista||[];if(!window.__usrLista&&USRAPI?.lista)carregaUsuarios();
   if(!USRAPI?.lista)return `<div class="card"><div class="cb">Os usuários e grupos de acesso funcionam na versão do PocketHost, onde cada funcionário entra com e-mail e senha. Aqui no Claude, o acesso é definido pelo compartilhamento do artefato.</div></div>`;
   const gs=grupos(),rows=lst.map(u=>({...u,a:atrib(u.id)}));
-  return list({acts:'<span class="small mute">O usuário aparece aqui depois do primeiro login. Crie o login (e-mail e senha) no painel do PocketHost, coleção users. Quem tem "gerente" marcado lá tem acesso total.</span>',sel:false,
+  return list({acts:`${USRAPI?.criar&&pode('config','c')?`<button class="btn p" data-act="usrNovo">${I('M12 5v14M5 12h14')}Novo usuário</button>`:''}<span class="small mute">${window.__usrTodos?'':'Para criar usuários por aqui, o gerente precisa da permissão na coleção users do PocketHost (veja o LEIA-ME). '}Quem tem "gerente" marcado tem acesso total.</span>`,sel:false,
     cols:[{h:'Nome',f:u=>`<b>${esc(u.name||'')}</b>`,t:u=>u.name},{h:'E-mail',f:u=>esc(u.email||''),t:u=>u.email},{h:'Grupo de acesso',f:u=>u.gerente?'<b>Gerente (acesso total)</b>':esc(gs.find(g=>g.id===(u.a?.grupo||PERFIL_GRUPO[norm(u.perfil||'')]))?.nome||'Sem grupo')},{h:'Função',f:u=>esc(u.a?.funcao||'')},{h:'Status',f:u=>chip(u.a?.ativo===false?'Inativo':'Ativo')}],rows,open:'usrEd'})};
 XA.usrEd=(b,id)=>{const u=(window.__usrLista||[]).find(x=>x.id===id);if(!u)return;const a=atrib(id)||{};
-  form(`Usuário · ${u.name||u.email}`,[{k:'nome',l:'Nome',v:u.name||'',ro:1},{k:'email',l:'E-mail',v:u.email||'',ro:1},{k:'grupo',l:'Grupo de acesso',opts:grupos().map(g=>[g.id,g.nome]),v:a.grupo||PERFIL_GRUPO[norm(u.perfil||'')]||'',req:1},{k:'funcao',l:'Função',opts:FUNCOES.map(x=>[x,x]),v:a.funcao||''},{k:'ativo',l:'Ativo',t:'check',v:a.ativo!==false}],d=>{
+  form(`Usuário · ${u.name||u.email}`,[{k:'nome',l:'Nome',v:u.name||'',ro:1},{k:'email',l:'E-mail',v:u.email||'',ro:1},{k:'senha',l:'Nova senha (deixe em branco para manter)',t:'password'},{k:'grupo',l:'Grupo de acesso',opts:grupos().map(g=>[g.id,g.nome]),v:a.grupo||PERFIL_GRUPO[norm(u.perfil||'')]||'',req:1},{k:'funcao',l:'Função',opts:FUNCOES.map(x=>[x,x]),v:a.funcao||''},{k:'ativo',l:'Ativo',t:'check',v:a.ativo!==false}],d=>{
+    if(d.senha){if(d.senha.length<8){toast('A senha precisa ter pelo menos 8 caracteres.');return false}USRAPI.alterar(id,{password:d.senha,passwordConfirm:d.senha}).then(()=>toast('Senha alterada.')).catch(e=>toast('Não foi possível trocar a senha: '+(e.status===403||e.status===404?'falta a permissão de gerente na coleção users do PocketHost':e.message)))}
     let r=atrib(id);if(!r){r={id:'usr-'+docId(id),lista:'usr',uid:id};S.tab.push(r)}Object.assign(r,{nome:u.name||u.email,email:u.email,grupo:d.grupo,funcao:d.funcao,ativo:!!d.ativo,...carimbo()});toast('Usuário atualizado.')},'Salvar',
     u.gerente?'<div class="cb small mute">Este usuário tem "gerente" marcado no PocketHost: o acesso dele é total, independente do grupo.</div>':'')};
 V.grupos=()=>list({acts:`<button class="btn p" data-act="grupoNovo">${I('M12 5v14M5 12h14')}Novo grupo</button><span class="small mute">Defina o que cada grupo pode ver, criar/editar e apagar em cada módulo, como no SIGA.</span>`,sel:false,
@@ -82,3 +84,8 @@ const colOcultas=()=>new Set(colCfg()?.[colChave()]||[]);
 XA.colunas=(b)=>{const hs=JSON.parse(b.dataset.h||'[]'),oc=colOcultas();
   form('Colunas desta listagem',hs.map((h,i)=>({k:'c'+i,l:h,t:'check',v:!oc.has(h)})),d=>{let c=colCfg();if(!c){c={id:'cfg-colunas',lista:'cfg',nome:'Colunas'};S.tab.push(c)}c[colChave()]=hs.filter((h,i)=>!d['c'+i]);toast('Colunas atualizadas para todos os usuários.')},'Salvar',
   '<div class="cb small mute">Vale para todos os usuários. Desmarque as colunas que não quer ver.</div>')};
+
+XA.usrNovo=()=>form('Novo usuário',[{k:'nome',l:'Nome',req:1,w:1},{k:'email',l:'E-mail (login)',t:'email',req:1},{k:'senha',l:'Senha inicial (mín. 8)',t:'password',req:1},{k:'grupo',l:'Grupo de acesso',opts:grupos().map(g=>[g.id,g.nome]),req:1},{k:'funcao',l:'Função',opts:FUNCOES.map(x=>[x,x])}],d=>{
+  if(d.senha.length<8){toast('A senha precisa ter pelo menos 8 caracteres.');return false}
+  USRAPI.criar(d).then(u=>{S.tab.push({id:'usr-'+docId(u.id),lista:'usr',uid:u.id,nome:d.nome,email:d.email,grupo:d.grupo,funcao:d.funcao,ativo:true,...carimbo()});save();window.__usrLista=null;toast(`Usuário ${d.nome} criado. Login: ${d.email}.`);render()})
+    .catch(e=>{const m=e.data?.data?.email?.message;toast(m?'E-mail: '+m:e.status===403||e.status===400&&!m?'Não foi possível criar: falta a permissão de gerente na coleção users do PocketHost (veja o LEIA-ME).':'Não foi possível criar: '+e.message)})},'Criar usuário');
