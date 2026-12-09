@@ -1,0 +1,187 @@
+/* ---------- tabelas auxiliares ---------- */
+const AUX={servicos:['serv','Serviço'],formas:['forma','Forma de pagamento'],condicoes:['cond','Condição de pagamento'],bancos:['banco','Banco / caixa'],plano:['conta','Conta'],centros:['cc','Centro de custo']};
+const DREG={RB:'Receita bruta',DED:'Deduções',CMP:'Matéria-prima',CPR:'Custo de produção',CEN:'Custo de entrega',CBO:'Bombeamento',DCO:'Desp. comerciais',DAD:'Desp. administrativas',DTR:'Desp. tributárias',RFR:'Receitas financeiras',DFI:'Despesas financeiras',ORE:'Outras receitas',IRC:'IR e CSLL',INV:'Investimento',MNO:'Não operacional'};
+const contasOpt=tp=>tabL('conta').filter(x=>!x.sint&&(!tp||x.tp===tp||(tp==='D'&&x.g==='MNO'))).map(x=>[x.id,x.nome]);
+const gDe=x=>x.g||(x.tp==='R'?'RB':'DAD');
+function auxView(){const [l,n]=AUX[cur],rows=tabL(l);
+  if(l==='conta'){Q[cur+'.lim']=Math.max(q('lim',50),400);return list({acts:`<button class="btn p" data-act="auxNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="auxRem">Remover</button><button class="btn" data-act="planoAplicar">Aplicar plano da concreteira</button><a class="btn" href="#dre">Ver DRE</a>`,
+    cols:[{h:'Código',f:x=>`<span style="padding-left:${(String(x.cod||'').split('.').length-1)*14}px">${esc(x.cod||'')}</span>`,t:x=>x.cod},{h:'Conta',f:x=>x.sint?`<b>${esc(x.nome.replace(x.cod+' ',''))}</b>`:esc(x.nome.replace(x.cod+' ','')),t:x=>x.nome},{h:'Tipo',f:x=>x.sint?'':x.tp==='R'?'Receita':'Despesa'},{h:'Linha do DRE',f:x=>x.sint?'':esc(DREG[gDe(x)]||'')},{h:'Lançamentos',n:1,f:x=>x.sint?'':[...S.rec,...S.pag].filter(t=>t.conta===x.id).length}],rows,open:'auxEd'})}
+  return list({acts:`<button class="btn p" data-act="auxNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="auxRem">Remover</button>${rows.length?'':'<button class="btn" data-act="auxPadrao">Usar lista padrão</button>'}`,
+    cols:[...(l==='conta'?[{h:'Código',f:x=>esc(x.cod),t:x=>x.cod}]:[]),{h:n,f:x=>`<b>${esc(l==='conta'?x.nome.replace(x.cod+' ',''):x.nome)}</b>`,t:x=>x.nome},...(l==='cond'?[{h:'Dias das parcelas',f:x=>esc(x.dias)}]:[]),...(l==='serv'?[{h:'Unidade',f:x=>esc(x.un)},{h:'Preço',n:1,f:x=>fmt(x.preco)}]:[]),...(l==='conta'?[{h:'Tipo',f:x=>x.tp==='R'?'Receita':'Despesa'}]:[]),{h:'Usos',n:1,f:x=>[...S.rec,...S.pag].filter(t=>t.conta===x.id||t.cc===x.nome||t.forma===x.nome||t.banco===x.nome).length+S.ped.filter(p=>p.cond===x.id).length}],rows,open:'auxEd'})}
+Object.keys(AUX).forEach(k=>V[k]=auxView);
+function auxForm(x){const [l,n]=AUX[cur];
+  form(x?`Editar ${n.toLowerCase()}`:`Nova ${n.toLowerCase()}`,[...(l==='conta'?[{k:'cod',l:'Código',v:x?.cod,req:1,ph:'2.1.5'}]:[]),{k:'nome',l:n,v:x?(l==='conta'?x.nome.replace(x.cod+' ',''):x.nome):'',req:1,w:l!=='conta'},...(l==='cond'?[{k:'dias',l:'Dias das parcelas, separados por vírgula',v:x?.dias||'0',ph:'0 = à vista · 28,56 = duas parcelas'}]:[]),...(l==='conta'?[{k:'tp',l:'Tipo',opts:[['R','Receita'],['D','Despesa']],v:x?.tp||'D',blank:false},{k:'g',l:'Linha do DRE (vazio = grupo sintético)',opts:Object.entries(DREG),v:x?(x.sint?'':gDe(x)):'DAD'}]:[]),...(l==='serv'?[{k:'un',l:'Unidade',v:x?.un||'un'},{k:'preco',l:'Preço padrão (R$)',t:'number',v:x?.preco||''}]:[])],d=>{
+    const nome=l==='conta'?`${d.cod} ${d.nome}`:d.nome;if(l==='cond'&&!/^\s*\d+(\s*,\s*\d+)*\s*$/.test(d.dias||'')){toast('Dias: use números separados por vírgula.');return false}
+    const ex=l==='serv'?{un:d.un,preco:num(d.preco)}:{};const ex2=l==='conta'?{g:d.g||'',sint:!d.g}:{};if(x)Object.assign(x,{nome,dias:d.dias,cod:d.cod,tp:d.tp,...ex,...ex2});else S.tab.push({id:l==='conta'?'conta-'+docId(d.cod):l+'-'+docId(norm(nome)),lista:l,nome,...ex2,...ex,...(l==='cond'?{dias:d.dias.replace(/\s/g,'')}:{}),...(l==='conta'?{cod:d.cod,tp:d.tp}:{})})})}
+/* ---------- Indicadores ---------- */
+V.indicadores=()=>{const t=today(),d30=addD(t,-30);
+  const box=(tt,body,open)=>`<details class="card acc" ${open?'open':''}><summary>${tt}</summary><div class="cb">${body}</div></details>`;
+  const hb=(arr,f=brl)=>{const m=Math.max(...arr.map(a=>a[1]),1);return arr.length?arr.map(([n,v])=>`<div class="hbar"><span>${esc(n)}</span><div class="bar"><i style="width:${v/m*100}%"></i></div><b>${f(v)}</b></div>`).join(''):'<div class="empty">Sem dados no período.</div>'};
+  const grp=(L,kf,vf)=>{const o={};L.forEach(x=>{const k=kf(x);o[k]=(o[k]||0)+vf(x)});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+  const vol=[...Array(30)].map((_,i)=>{const d=addD(t,i-29);return [brs(d),prod(d)]});
+  const pagas=grp(S.pag.flatMap(x=>(x.hist||[]).filter(h=>!h.est&&h.d>=d30).map(h=>({c:tabN(x.conta),v:h.valor}))),x=>x.c,x=>x.v);
+  const rec30=grp(S.rec.flatMap(x=>(x.hist||[]).filter(h=>!h.est&&h.d>=d30).map(h=>({c:h.forma||'—',v:h.valor}))),x=>x.c,x=>x.v);
+  const bts=S.fro.filter(f=>f.tipo.startsWith('Betoneira')).map(f=>{const c=S.pag.filter(p=>p.veic===f.id).reduce((s,p)=>s+p.valor,0);return [f.id,f.m3?c/f.m3:0]});
+  const mg=S.tr.map(x=>[x.cod,x.preco?(x.preco-custo(x))/x.preco*100:0]);
+  const ar=S.rec.filter(x=>tSt(x)!=='Baixada').reduce((s,x)=>s+saldo(x),0),ap=S.pag.filter(x=>tSt(x)!=='Baixada').reduce((s,x)=>s+saldo(x),0);
+  const ar30=S.rec.filter(x=>tSt(x)!=='Baixada'&&x.venc<=addD(t,30)).reduce((s,x)=>s+saldo(x),0),ap30=S.pag.filter(x=>tSt(x)!=='Baixada'&&x.venc<=addD(t,30)).reduce((s,x)=>s+saldo(x),0);
+  const meses=[...Array(6)].map((_,i)=>{const d=new Date();d.setMonth(d.getMonth()-5+i);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`});
+  const pedM=m=>S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&p.data.slice(0,7)===m);
+  const evol=meses.map(m=>{const ps=pedM(m),v=ps.reduce((s,p)=>s+p.vol,0);return [mes(m+'-01'),v?ps.reduce((s,p)=>s+p.vol*p.preco,0)/v:0]});
+  const mgM=meses.map(m=>{const ps=pedM(m),rv=ps.reduce((s,p)=>s+p.vol*p.preco,0),cs=ps.reduce((s,p)=>s+p.vol*custo(trc(p.tr)),0);return [mes(m+'-01'),rv?(rv-cs)/rv*100:0]});
+  const d90=addD(t,-90),mp={};S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&p.data>=d90).forEach(p=>{const k=trc(p.tr)?.cod||p.tr;mp[k]=mp[k]||[0,0];mp[k][0]+=p.vol*p.preco;mp[k][1]+=p.vol});
+  const viag={};S.ped.flatMap(p=>p.cargas.filter(c=>c.sai)).forEach(c=>{viag[c.cam]=viag[c.cam]||[0,0];viag[c.cam][0]+=c.vol;viag[c.cam][1]++});
+  return `<div class="grid2"><div>
+  ${box('Volume produzido por dia · 30 dias',`<div class="vbars">${vol.map(([d,v],i)=>`<div><i class="${i===29?'t':''}" style="height:${v/Math.max(...vol.map(x=>x[1]),1)*100}%"></i>${i%5===4?d:''}</div>`).join('')}</div><div class="small mute">Total ${fmt0(vol.reduce((s,x)=>s+x[1],0),0)} m³ · média ${fmt0(vol.reduce((s,x)=>s+x[1],0)/30)} m³/dia</div>`,1)}
+  ${box('Principais clientes · faturado 30 dias',hb(grp(S.fat.filter(f=>f.emi>=d30),f=>empN(f.cli),f=>f.valor).slice(0,10)))}
+  ${box('Principais vendedores · pedidos em aberto e fechados',hb(grp(S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'),p=>vendN(p.vend)||'Sem vendedor',p=>pedTot(p))))}
+  ${box('Margens de venda por traço (preço de tabela)',hb(mg,v=>fmt0(v,0)+'%'))}
+  ${box('Média de preços por traço · 90 dias (R$/m³)',hb(Object.entries(mp).map(([k,[r,q]])=>[k,q?r/q:0]),v=>brl(v)))}
+  ${box('Evolução dos preços · média R$/m³ por mês',hb(evol,v=>v?brl(v):'—'))}
+  ${box('Margens de venda por mês',hb(mgM,v=>fmt0(v,0)+'%'))}
+  ${box('Volume por viagem (m³ médio por carga)',hb(Object.entries(viag).map(([k,[v,n]])=>[k,n?v/n:0]),v=>fmt0(v,1)+' m³'))}
+  ${box('Volume por betoneira (m³ no mês)',hb(S.fro.filter(f=>f.m3).map(f=>[f.id,f.m3]),v=>fmt0(v,0)+' m³'))}
+  </div><div>
+  ${box('Resumo financeiro',`<div class="kpis" style="margin:0"><div class="kpi"><span>A receber</span><b>${brl(ar)}</b></div><div class="kpi"><span>A pagar</span><b>${brl(ap)}</b></div><div class="kpi"><span>Saldo previsto 30 dias</span><b style="color:${ar30-ap30<0?'var(--bad)':'inherit'}">${brl(ar30-ap30)}</b></div></div>`,1)}
+  ${box('Contas pagas por conta · 30 dias',hb(pagas))}
+  ${box('Recebimentos por forma · 30 dias',hb(rec30))}
+  ${box('Custo por betoneira (R$/m³)',hb(bts,v=>brl(v)))}
+  ${box('Estoques',hb(S.ins.map(i=>[i.nome,i.est*i.preco])))}
+  ${box('Principais fornecedores · contas lançadas',hb(grp(S.pag,x=>empN(x.emp),x=>x.valor).slice(0,10)))}
+  </div></div>`};
+/* ---------- Produtos ---------- */
+V.produtos=()=>{const sg=q('sg','VENDA');
+  if(sg==='COMPRA')return list({acts:`<button class="btn p" data-act="insNovo">${I('M12 5v14M5 12h14')}Adicionar</button><span class="small mute">Saída automática pelo traço a cada carga; entrada pelo recebimento em Compras. Sem saldo, a carga não é liberada.</span>`,filters:seg('sg',[['VENDA','Venda (traços)'],['COMPRA','Compra (insumos)']],sg),sel:false,
+    cols:[{h:'Código',f:i=>esc(i.id)},{h:'Descrição',f:i=>`<b>${esc(i.nome)}</b>`,t:i=>i.nome},{h:'Quantidade',n:1,f:i=>`<span style="color:${i.min&&i.est<i.min?'var(--bad)':'inherit'}">${fmt(i.est)}</span>`},{h:'Unidade',f:i=>esc(i.un)},{h:'Mínimo',n:1,f:i=>fmt0(i.min,0)},{h:'Custo',n:1,f:i=>fmt(i.preco,4)},{h:'Valor em estoque',n:1,f:i=>fmt(i.est*i.preco)},{h:'',f:i=>`<button class="btn" data-act="inv" data-id="${esc(i.id)}">Inventário</button>`}],rows:S.ins,open:'insEd'});
+  return list({acts:`<button class="btn p" data-act="trNovo">${I('M12 5v14M5 12h14')}Adicionar</button>`,filters:seg('sg',[['VENDA','Venda (traços)'],['COMPRA','Compra (insumos)']],sg)+seg('sa',[['Ativo','Ativos'],['Inativo','Inativos'],['Todos','Todos']],q('sa','Ativo')),sel:false,
+    cols:[{h:'Descrição',f:x=>`<b>${esc(x.cod)}</b>`,t:x=>x.cod},{h:'Referência',f:x=>esc(x.ref||''),t:x=>x.ref},{h:'Fck',n:1,f:x=>x.fck},{h:'Slump',f:x=>esc(x.slump)},...S.ins.map(i=>({h:esc(i.id),n:1,f:x=>fmt0(x[i.id]||0)})),{h:'Custo/m³',n:1,f:x=>fmt(custo(x))},{h:'Preço/m³',n:1,f:x=>fmt(x.preco)},{h:'Margem',n:1,f:x=>{const m=x.preco?(x.preco-custo(x))/x.preco*100:0;return `<span style="color:${m<25?'var(--bad)':'var(--ok)'}">${fmt0(m,0)}%</span>`}},{h:'Status',f:x=>chip(x.st||'Ativo')}],rows:S.tr.filter(x=>q('sa','Ativo')==='Todos'||(x.st||'Ativo')===q('sa','Ativo')),open:'trEd'})};
+/* ---------- Frota ---------- */
+V.frota=()=>{const cst=id=>S.pag.filter(p=>p.veic===id).reduce((s,p)=>s+p.valor,0);
+  return list({acts:`<button class="btn p" data-act="veNovo">${I('M12 5v14M5 12h14')}Adicionar</button><span class="small mute">Custo por m³ vem das contas a pagar lançadas no veículo.</span>`,sel:false,
+    cols:[{h:'Descrição',f:f=>`<b>${esc(f.id)}</b>`,t:f=>f.id},{h:'Tipo',f:f=>esc(f.tipo)},{h:'Placa',f:f=>esc(f.placa),t:f=>f.placa},{h:'Marca / modelo',f:f=>esc(f.obs)},{h:'Motorista',f:f=>esc(f.mot),t:f=>f.mot},{h:'Km',n:1,f:f=>`${fmt0(f.km,0)}<div class="small mute">revisão ${fmt0(f.rev,0)}</div>`},{h:'m³ mês',n:1,f:f=>fmt0(f.m3||0,0)},{h:'Custos',n:1,f:f=>fmt(cst(f.id))},{h:'R$/m³',n:1,f:f=>f.m3?fmt(cst(f.id)/f.m3):'—'},{h:'Status',f:f=>chip(f.st)}],rows:S.fro,open:'veEd'})};
+/* ---------- Despacho: avançar carga e remessa ---------- */
+function nextRem(){let m=4830;S.ped.forEach(p=>p.cargas.forEach(c=>{if(c.rem)m=Math.max(m,+c.rem.replace(/\D/g,''))}));return 'REC '+String(m+1).padStart(6,'0')}
+function advance(pid,n){
+  const p=S.ped.find(x=>x.id===pid),c=p.cargas.find(x=>x.n==n),i=ST.indexOf(c.st);
+  if(i===0){
+    if(p.cargas.some(x=>x.n<c.n&&x.st==='Programada')){toast('Carregue as cargas anteriores primeiro.');return}
+    const fs=S.fro.filter(v=>v.tipo.startsWith('Betoneira')&&v.st==='Disponível');if(!fs.length){toast('Nenhuma betoneira disponível.');return}
+    const t=trc(p.tr),falta=S.ins.find(x=>(t[x.id]||0)*c.vol>x.est);if(falta){toast(`Estoque insuficiente de ${falta.nome}. Receba a compra antes de carregar.`);return}
+    return form(`Remessa · carga ${c.n} de ${p.cargas.length} · ${p.id}`,cargaCampos(p,c,fs),d=>{
+      const v=S.fro.find(x=>x.id===d.cam);c.vol=num(d.vol)||c.vol;S.ins.forEach(x=>x.est=Math.max(0,x.est-(t[x.id]||0)*c.vol));
+      v.st='Em rota';v.m3=(v.m3||0)+c.vol;if(d.mot&&d.mot!==v.mot)v.mot=d.mot;
+      Object.assign(c,{cam:v.id,mot:d.mot||v.mot,placa:v.placa,lacre:d.lacre,rem:nextRem(),sai:Date.now(),hs:d.hs||hm(),umA:num(d.umA),umAA:num(d.umAA),dadic:d.dadic||'',cp:!!d.cp,st:'Carregando',...carimbo()});
+      p.frete=d.frete;salvarUmid(c.umA,c.umAA);if(d.btipo){p.bomba=p.bomba||{};p.bomba.tipo=d.btipo;const be=empFrom(d.bomb);if(be)p.bomba.emp=be}
+      if(p.bomba?.veic){const b=S.fro.find(x=>x.id===p.bomba.veic);if(b&&b.st==='Disponível')b.st='Em rota'}
+      if(d.cp)cpGerar(p,c,t);
+      toast(`${c.rem} emitida: carga ${c.n} em ${v.id}. Insumos baixados com umidade da areia ${fmt0(c.umA)}%.`);setTimeout(()=>osAbrir(p.id,c.n),350)},'Gerar recibo',
+      `${empList('dl_bomb','Bombista')}<div class="acts" style="justify-content:flex-start;padding-top:0"><button type="button" class="btn" data-act="cartaPrev" data-id="${esc(p.id)}" data-n="${c.n}">Carta traço</button><button type="button" class="btn" data-act="umidSalvar">Salvar umidades</button></div><div id="cartaBox"></div>`)}
+  if(ST[i+1]==='Na obra')return form(`Chegada na obra · ${c.rem}`,[{k:'h',l:'Hora de chegada',t:'time',v:hm()},{k:'s',l:`Slump medido (cm) · traço ${trc(p.tr)?.slump||''}`,t:'number'},{k:'a',l:'Água adicionada na obra (L)',t:'number',v:0},{k:'r',l:'Quem recebeu na obra'}],d=>{
+      Object.assign(c,{hChe:d.h,slumpM:d.s===''?null:num(d.s),agua:num(d.a),receb:d.r,st:'Na obra'});if(c.agua>0)toast(`Água adicionada registrada na remessa (${fmt0(c.agua)} L).`)},'Registrar chegada');
+  c.st=ST[i+1];if(c.st==='Retornando')c.hDesc=hm();
+  if(c.st==='Concluída'){c.hRet=hm();const f=S.fro.find(v=>v.id===c.cam);if(f){f.st='Disponível';f.km+=Math.round(p.ida*0.7*2)}
+    if(p.cargas.every(x=>x.st==='Concluída')){if(p.bomba?.veic){const b=S.fro.find(v=>v.id===p.bomba.veic);if(b)b.st='Disponível'}toast(`${p.id}: todas as cargas concluídas. Fature as remessas em Faturamento.`)}}
+  save();render();
+}
+function dadosAdic(p,c){const e=emp(p.cli);return `${p.id} - VENDEDOR: ${vendN(p.vend)||'-'} - CONTRATANTE: ${empN(p.cli)} - CNPJ/CPF: ${e?.doc||'-'} - ENDEREÇO: ${p.end||'-'} - ${p.cidade||''}${p.uf?', '+p.uf:''} - MOTORISTA: ${c.mot||'-'} - LACRE: ${c.lacre||'-'} - PLACA: ${c.placa||'-'}${p.bomba?` - ${(p.bomba.tipo||'BOMBA').toUpperCase()}: ${empN(p.bomba.emp)||p.bomba.veic||''}`:''}${c.agua?` - ÁGUA ADICIONADA NA OBRA: ${fmt0(c.agua)} L`:''}${c.dadic?' - '+c.dadic:''}`.toUpperCase()}
+function remessa(pid,n,rem){const p=S.ped.find(x=>x.id===pid),canc=rem?(p.remCanc||[]).find(x=>x.rem===rem):null,c=canc||p.cargas.find(x=>x.n==n),t=trc(p.tr),e=emp(p.cli),st=canc?'Cancelada':c.fat?'Faturada':'Cadastrada';
+  const F=(l,v,w)=>`<div class="fv ${w?'w':''}"><span>${l}</span><b>${v}</b></div>`;
+  dlg.innerHTML=`<h3>${c.rem} · carga ${c.n} de ${p.cargas.length} ${chip(st)}</h3><div class="ff">${F('Número',esc(c.rem))}${F('Empresa',esc(e?.nome||empN(p.cli)),1)}${F('CNPJ / CPF',esc(e?.doc||''))}${F('Inscr. estadual / RG',esc(e?.ie||''))}${F('Conta',esc(tabN(p.conta)))}${F('Centro de custo',esc(p.cc||''))}
+  ${F('Produto',`${esc(t?.cod||'')} · ${fmt0(c.vol)} m³`,1)}${F('Total produtos R$',fmt(c.vol*p.preco))}${F('Forma de pagamento',esc(p.forma||''))}${F('Condição',esc(tabN(p.cond)))}${F('Pagamento frete',esc(p.frete||'Entrega (CIF)'))}${F('E-mail NF-e',esc(e?.email_nfe||e?.email||'—'))}${F('Referência / pedido','PED '+esc(p.id))}
+  ${F('Betoneira',`${esc(c.cam)} · ${esc(c.placa)}`)}${F('Motorista',esc(c.mot))}${F('Lacre',esc(c.lacre||'—'))}${F('Umidade areia / artificial',`${fmt0(c.umA||0)}% / ${fmt0(c.umAA||0)}%`)}${F('Frete',esc(p.frete||''))}${F('Saída da usina',esc(c.hs))}${F('Chegada na obra',esc(c.hChe||'—'))}${F('Fim da descarga',esc(c.hDesc||'—'))}${F('Slump medido',c.slumpM!=null?fmt0(c.slumpM)+' cm':'—')}${F('Água adicionada',c.agua?fmt0(c.agua)+' L':'nenhuma')}${F('Recebido por',esc(c.receb||'—'))}
+  ${F('Responsável',quem(c.por)||'—')}${F('Status',st)}${F('Faturado em',esc(c.fat||'—'))}${canc?F('Justificativa do cancelamento',`${esc(canc.canc.just)} · ${quem(canc.canc.por)} ${fmtEm(canc.canc.em)}`,1):''}
+  ${F('Dados adicionais',`<span class="small" id="dadic">${esc(dadosAdic(p,c))}</span>`,1)}</div>
+  <div class="acts">${!canc?`<button type="button" class="btn" data-act="carta" data-id="${esc(p.id)}" data-n="${c.n}">Carta traço</button><button type="button" class="btn" data-act="os" data-id="${esc(p.id)}" data-n="${c.n}">OS 2 vias</button>`:''}${!canc&&!c.fat?`<button type="button" class="btn w" data-act="remCancel" data-id="${esc(p.id)}" data-n="${c.n}">Cancelar remessa</button>`:''}<button type="button" class="btn" data-act="copyRem">Copiar</button><button type="button" class="btn p" data-act="close">Fechar</button></div>`;
+  onSave=null;ov.classList.add('on');nomes()}
+/* ---------- Importar ---------- */
+let IMP={tipo:'cli',rows:null,nome:''};
+const IMPT={
+  cli:{l:'Empresas',f:{nome:['razao social','nome','cliente','name'],fant:['nome fantasia','fantasia','nick'],doc:['cnpj / cpf','cnpj','cpf','documento'],cidade:['cidade','municipio'],uf:['uf','estado'],tipo:['tipo'],lim:['limite','limite de credito'],vend:['vendedor','proprietario','representante'],fone:['telefone','fone'],email:['e-mail','email']},
+    map(r){const nome=String(r.nome||r.fant||'').trim();if(!nome)return null;const t=norm(r.tipo),tipo=/fornec/.test(t)?'Fornecedor':/bomb/.test(t)?'Bombista':/transp/.test(t)?'Transportadora':'Cliente';const d=dig(r.doc);
+      return {id:'E-'+(d||docId(norm(nome))),tipo,pessoa:d.length===11?'F':'J',nome:nome.toUpperCase(),fant:String(r.fant||'').trim(),doc:d?fmtDoc(d):'',cidade:String(r.cidade||''),uf:String(r.uf||'').toUpperCase().slice(0,2),lim:num(r.lim),desc:0,fone:String(r.fone||''),email:String(r.email||''),st:'Ativo',vendNome:String(r.vend||'').trim()}}},
+  fro:{l:'Frota',f:{nome:['descricao','prefixo','nome','veiculo'],placa:['placa'],tipo:['tipo'],marca:['marca'],modelo:['modelo'],km:['km','hodometro','quilometragem'],mot:['motorista']},
+    map(r){const placa=String(r.placa||r.nome||'').trim().toUpperCase();if(!placa)return null;const t=norm(r.tipo),km=num(r.km);return {id:docId(String(r.nome||placa).trim()),placa,tipo:/bomba/.test(t)?'Bomba':/betoneira|^2$/.test(t)?'Betoneira 8 m³':'Veículo de apoio',mot:String(r.mot||''),km,rev:Math.ceil((km+1)/10000)*10000,st:'Disponível',m3:0,obs:[r.marca,r.modelo].filter(Boolean).join(' ')}}},
+  ins:{l:'Insumos',f:{cod:['codigo','cod'],nome:['descricao','nome','produto'],un:['unidade','un'],est:['quantidade','saldo','estoque'],preco:['preco','custo','valor']},
+    map(r){const nome=String(r.nome||'').trim(),un=norm(r.un);if(!nome||un==='m3'||/^fck|concreto/i.test(nome))return null;return {id:docId(r.cod||nome),nome,un:un==='l'?'L':(un||'kg'),est:Math.max(0,num(r.est)),min:0,preco:num(r.preco)}}},
+  tr:{l:'Traços',f:{cod:['codigo','cod','referencia'],nome:['descricao','nome','produto'],un:['unidade','un'],preco:['preco','valor','preco de venda']},
+    map(r){const nome=String(r.nome||r.cod||'').trim(),un=norm(r.un);if(!nome||(un&&un!=='m3'))return null;return {id:'T-'+docId(norm(nome)),cod:nome,fck:+(nome.match(/fck\s*(\d+)/i)||[])[1]||0,slump:((nome.match(/slump\s*([\d+\-±]+)/i)||[])[1]||'').replace('+-','±'),preco:num(r.preco)}}}};
+function parseRows(rows){const H=rows[0].map(norm),def=IMPT[IMP.tipo],idx={};Object.entries(def.f).forEach(([k,al])=>{const i=al.map(a=>H.indexOf(a)).find(i=>i>=0);if(i!=null)idx[k]=i});
+  const out=[];rows.slice(1).forEach(r=>{if(!r.some(v=>String(v??'').trim()))return;const o={};Object.entries(idx).forEach(([k,i])=>o[k]=r[i]);const m=def.map(o);if(m)out.push(m)});return {out,idx}}
+function csvRows(t){const l0=t.split('\n')[0],sep=(l0.match(/;/g)||[]).length>=(l0.match(/,/g)||[]).length?';':',',rows=[];let row=[],f='',qq=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];if(qq){if(ch==='"'&&t[i+1]==='"'){f+='"';i++}else if(ch==='"')qq=false;else f+=ch}else if(ch==='"')qq=true;else if(ch===sep){row.push(f);f=''}else if(ch==='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f=''}else f+=ch}
+  if(f||row.length){row.push(f);rows.push(row)}return rows}
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function readFile(f){IMP.nome=f.name;let rows;
+  if(/\.xlsx?$/i.test(f.name)){toast('Lendo planilha…');await loadXLSX();const wb=XLSX.read(await f.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});const hi=rows.findIndex(r=>r.filter(v=>String(v).trim()).length>=2);rows=rows.slice(Math.max(0,hi))}
+  else rows=csvRows(await f.text());IMP.rows=rows;render()}
+V.importar=()=>{const def=IMPT[IMP.tipo];let prev='';
+  if(IMP.rows&&IMP.rows.length>1){const {out,idx}=parseRows(IMP.rows),cols=Object.keys(idx);
+    prev=`<div class="card"><h3>${out.length} registros prontos <span class="small mute">${esc(IMP.nome)}</span></h3><div class="cb small mute">Colunas reconhecidas: ${cols.join(', ')||'nenhuma'}</div><div class="scroll"><table><thead><tr>${Object.keys(out[0]||{}).filter(k=>k!=='id').map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${out.slice(0,8).map(o=>`<tr>${Object.entries(o).filter(([k])=>k!=='id').map(([,v])=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="acts"><button class="btn" data-act="impLimpar">Trocar arquivo</button>${out.length?`<button class="btn p" data-act="impOk">Importar ${out.length}</button>`:''}</div></div>`}
+  return `<div class="card"><h3>Importar cadastros do sistema atual</h3><div class="cb"><div class="bar1">${Object.entries(IMPT).map(([k,v])=>`<button class="btn ${IMP.tipo===k?'p':''}" data-act="impTipo" data-id="${k}">${v.l}</button>`).join('')}</div>
+  <p class="small mute">No sistema atual, abra Relatórios da lista e exporte em Excel ou CSV. Colunas aceitas: ${Object.values(def.f).map(a=>esc(a[0])).join(', ')}. Registros com o mesmo CNPJ, placa ou código são atualizados, não duplicados.${IMP.tipo==='ins'?' Saldos negativos entram como zero.':''}</p>
+  <label class="drop"><input type="file" id="impFile" accept=".csv,.xlsx,.xls,.txt"><b>Escolher arquivo</b><span class="small mute">ou arraste para cá</span></label></div></div>${prev}`};
+function importar(){const {out}=parseRows(IMP.rows),k=IMP.tipo;
+  if(k==='cli'){[...new Set(out.map(o=>o.vendNome).filter(Boolean))].forEach(n=>{if(!S.vend.find(v=>norm(v.nome)===norm(n)))S.vend.push({id:'V-'+docId(norm(n)),nome:n,com:0})});out.forEach(o=>{o.vend=S.vend.find(v=>norm(v.nome)===norm(o.vendNome))?.id||'';delete o.vendNome})}
+  if(!S.reg.length)S.reg.push({id:'R1',nome:'Região padrão',adic:0});
+  let novos=0;out.forEach(o=>{const i=S[k].findIndex(x=>x.id===o.id);if(i>=0)S[k][i]={...S[k][i],...o,...(k==='fro'?{st:S[k][i].st,m3:S[k][i].m3}:{}),...(k==='ins'?{min:S[k][i].min}:{})};else{S[k].push(o);novos++}});
+  save();IMP.rows=null;toast(`${out.length} registros importados (${novos} novos).`);render()}
+V.config=()=>`<div class="grid2"><div class="card"><h3>Consultas de CNPJ</h3><div class="cb" id="servbox">${servBox()}</div></div><div class="card"><h3>Unidades</h3><table><tbody>${tabL('unid').map(u=>`<tr class="rw" data-act="unidEd" data-id="${u.id}"><td>${esc(u.nome)}</td></tr>`).join('')}</tbody></table><div class="acts"><button class="btn" data-act="unidNova">Adicionar unidade</button></div></div>
+ <div class="card"><h3>Dados</h3><div class="cb">${MODE==='db'?'Os dados ficam no banco compartilhado do aplicativo. Quem tem acesso de edição ao artefato vê e altera os mesmos registros.':'Modo demonstração: os dados ficam só neste navegador.'}<div class="bar1" style="margin-top:12px"><button class="btn" data-act="empresaCfg">Dados da empresa (cabeçalho da OS)</button><a class="btn" href="#importar">Importar cadastros</a><button class="btn" data-act="backupExp">Exportar backup (JSON)</button><label class="btn" style="cursor:pointer">Restaurar backup<input type="file" accept=".json,application/json" hidden id="backupFile"></label>${MODE==='db'&&!S.cli.length?'<button class="btn" data-act="seedDb">Carregar dados de exemplo</button>':''}</div></div></div></div>`;
+function servBox(){const pend=(S.cons||[]).filter(x=>x.st==='pendente').length,ok=(S.cons||[]).filter(x=>x.st==='ok').length;
+  const base=`<p class="small mute">${MCP?'<b>Supabase conectado nesta conta:</b> as consultas de CNPJ e CEP saem direto pelo seu projeto. ':''}Sem o Supabase, no celular e no navegador o CNPJ é consultado por um computador da usina com o app instalado e aberto. Ele recebe o pedido, consulta a Receita (BrasilAPI) e devolve os dados em segundos. ${ok} CNPJ(s) já consultados ficam guardados por 30 dias.</p>`;
+  if(MODE!=='db')return base+'<p>Disponível quando os dados estão no banco compartilhado.</p>';
+  if(!temRede())return base+`<p>Este aparelho <b>não</b> atende consultas.${pend?` ${pend} pedido(s) aguardando.`:''}</p><div class="bar1"><button class="btn" data-act="instalar">Instalar como app neste computador</button></div>`;
+  return base+`<p id="servst">Este computador pode atender as consultas.${servCount?` Já atendeu ${servCount} nesta sessão.`:''}</p><div class="bar1"><button class="btn p" data-act="servAtivar">Ativar neste computador</button></div>`}
+/* ---------- App do motorista (celular) ---------- */
+let MEUCAM='';try{MEUCAM=localStorage.getItem('usina.cam')||''}catch(e){}
+V.motorista=()=>{
+  const bts=S.fro.filter(f=>f.tipo.startsWith('Betoneira'));
+  const sel=`<label class="srch" style="max-width:420px"><span class="small mute">Minha betoneira</span><select data-act-change="cam" id="mcam" style="border:0;background:none;min-height:44px;flex:1;font-size:17px"><option value="">Escolher…</option>${bts.map(f=>`<option value="${esc(f.id)}" ${f.id===MEUCAM?'selected':''}>${esc(f.id)} · ${esc(f.placa)} · ${esc(f.mot)}</option>`).join('')}</select></label>`;
+  if(!MEUCAM)return `<div class="card"><div class="cb">${sel}<p class="mute">Escolha a sua betoneira para ver a carga atual e registrar saída, chegada e descarga pelo celular.</p></div></div>`;
+  const f=S.fro.find(x=>x.id===MEUCAM);
+  const minhas=S.ped.filter(aprovado).flatMap(p=>p.cargas.filter(c=>c.cam===MEUCAM&&c.sai&&ymd(new Date(c.sai))===today()).map(c=>({p,c})));
+  const at=minhas.find(x=>x.c.st!=='Concluída'),feitas=minhas.filter(x=>x.c.st==='Concluída');
+  let corpo;
+  if(at){const {p,c}=at,i=ST.indexOf(c.st),e=elapsed(c),late=['Carregando','Em trânsito','Na obra'].includes(c.st)&&e>=AVISO,t=trc(p.tr),ce=emp(p.cli),dest=encodeURIComponent([p.end,p.cidade,p.uf].filter(Boolean).join(', '));
+    const nxt={Carregando:'Saí da usina','Em trânsito':'Cheguei na obra','Na obra':'Descarga concluída',Retornando:'Voltei para a usina'}[c.st];
+    corpo=`<div class="card" style="border-top:4px solid ${SC[c.st]}"><div class="cb" style="display:grid;gap:10px">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">${esc(c.rem)}</b>${chip(c.st)}</div>
+     <div style="font-size:${late?'34':'28'}px;font-weight:500;color:${late?'var(--bad)':'inherit'}">${e} min <span class="small mute" style="font-weight:400">desde a mistura · limite ${LIMITE}</span></div>
+     <div><div class="small mute">CLIENTE</div><b style="font-size:17px">${esc(empN(p.cli))}</b></div>
+     <div><div class="small mute">OBRA</div>${esc(p.obra)}<br>${esc(p.end)} · ${esc(p.cidade)}/${esc(p.uf)}</div>
+     <div><div class="small mute">CARGA</div>${fmt0(c.vol)} m³ · ${esc(t?.cod||'')} · slump ${esc(t?.slump||'')} · lacre ${esc(c.lacre||'—')}</div>
+     ${p.contato||ce?.fone?`<div><div class="small mute">CONTATO</div>${esc(p.contato||ce?.contato||'')} ${ce?.fone?`· <a href="tel:${esc(dig(ce.fone))}">${esc(ce.fone)}</a>`:''}</div>`:''}
+     <a class="btn" style="justify-content:center" href="https://www.google.com/maps/search/?api=1&query=${dest}" target="_blank" rel="noopener">Abrir rota no mapa ↗</a>
+     ${nxt?`<button class="btn p" style="min-height:64px;font-size:18px;justify-content:center" data-act="adv" data-id="${esc(p.id)}" data-n="${c.n}">${nxt}</button>`:''}
+     <div class="small mute">Saída ${esc(c.hs)}${c.hChe?' · chegada '+esc(c.hChe):''}${c.hDesc?' · descarga '+esc(c.hDesc):''}</div></div></div>`}
+  else corpo=`<div class="card"><div class="empty" style="font-size:16px">${f?.st==='Manutenção'?'Betoneira em manutenção.':'Nenhuma carga em andamento.<br>Aguardando carregamento na usina.'}</div></div>`;
+  return `<div class="card"><div class="cb">${sel}</div></div>${corpo}
+   <div class="card"><h3>Hoje · ${feitas.length} viagem(ns) · ${fmt0(feitas.reduce((s,x)=>s+x.c.vol,0))} m³</h3><table><tbody>${feitas.map(({p,c})=>`<tr><td>${esc(c.rem)}<div class="small mute">${esc(empN(p.cli))}</div></td><td class="n">${fmt0(c.vol)} m³<div class="small mute">${esc(c.hs)}–${esc(c.hRet||'')}</div></td></tr>`).join('')||'<tr><td class="empty">Nenhuma viagem concluída hoje.</td></tr>'}</tbody></table></div>`;
+};
+
+/* ---------- DRE gerencial ---------- */
+V.dre=()=>{
+  const reg=q('rg','COMP'),a=q('a',ymd(new Date(new Date().getFullYear(),new Date().getMonth(),1))),b=q('b',today());
+  const conta=id=>S.tab.find(x=>x.id===id);
+  const L=[];const add=(t,v,d)=>{if(d>=a&&d<=b){const c=conta(t.conta);L.push({g:c?gDe(c):(t.tp==='R'?'RB':'DAD'),c:c?c.nome:'Sem conta',v})}};
+  if(reg==='COMP'){S.rec.forEach(t=>add(t,t.valor,t.emi));S.pag.forEach(t=>add(t,t.valor,t.emi))}else{[...S.rec,...S.pag].forEach(t=>(t.hist||[]).filter(h=>!h.est).forEach(h=>add(t,h.valor,h.d)))}
+  if(reg==='COMP'){S.rec.forEach(t=>{if(t.desc&&t.emi>=a&&t.emi<=b)L.push({g:'DED',c:'2.2.02 Descontos concedidos a clientes',v:t.desc})})}
+  const G=k=>L.filter(x=>x.g===k).reduce((s,x)=>s+x.v,0);
+  const m3=S.ped.flatMap(p=>p.cargas.filter(c=>c.sai)).filter(c=>{const d=ymd(new Date(c.sai));return d>=a&&d<=b}).reduce((s,c)=>s+c.vol,0)+(S.hist||[]).filter(h=>h.d>=a&&h.d<=b).reduce((s,h)=>s+h.m3,0);
+  const rb=G('RB'),rl=rb-G('DED'),cmp=G('CMP'),mc=rl-cmp-G('CEN')-G('CBO'),lb=mc-G('CPR'),op=lb-G('DCO')-G('DAD')-G('DTR')+G('ORE'),fin=G('RFR')-G('DFI'),lai=op+fin,ll=lai-G('IRC');
+  const det=k=>{const o={};L.filter(x=>x.g===k).forEach(x=>o[x.c]=(o[x.c]||0)+x.v);return Object.entries(o).sort((x,y)=>y[1]-x[1])};
+  const pct=v=>rl?fmt0(v/rl*100,1)+'%':'—',pm3=v=>m3?fmt(v/m3):'—';
+  const par=(s,on)=>on?'('+s+')':s;
+  const row=(l,v,o={})=>`<tr style="${o.tot?'background:var(--accs);font-weight:500':''}"><td style="padding-left:${o.sub?28:10}px">${o.sub?'<span class="mute">'+esc(l)+'</span>':l}</td><td class="n" style="color:${!o.neg&&v<0?'var(--bad)':'inherit'}">${o.neg?par(fmt(v),v):fmt(v)}</td><td class="n">${o.neg?par(pct(v),v):pct(v)}</td><td class="n">${o.neg?par(pm3(v),v):pm3(v)}</td></tr>`;
+  const bloco=(l,k)=>{const v=G(k);return row(l,v,{neg:1})+det(k).map(([c,x])=>row(c,x,{sub:1,neg:1})).join('')};
+  return `<div class="card"><div class="lbar"><div class="bar1" style="margin:0">${seg('rg',[['COMP','Competência (emissão)'],['CAIXA','Caixa (baixas)']],reg)}</div><div class="bar1" style="margin:0"><label class="small mute">De <input type="date" class="btn" data-q="a" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="b" value="${b}"></label><button class="btn" data-act="imprimir">Imprimir</button></div></div>
+  <div class="kpis" style="padding:12px;margin:0"><div class="kpi"><span>Receita líquida</span><b>${brl(rl)}</b><em>${m3?fmt0(m3)+' m³ · '+pm3(rl)+' R$/m³':''}</em></div><div class="kpi"><span>Margem de contribuição</span><b>${brl(mc)}</b><em>${pct(mc)}</em></div><div class="kpi"><span>Resultado operacional</span><b style="color:${op<0?'var(--bad)':'inherit'}">${brl(op)}</b><em>${pct(op)}</em></div><div class="kpi"><span>Lucro líquido</span><b style="color:${ll<0?'var(--bad)':'inherit'}">${brl(ll)}</b><em>${pct(ll)}</em></div></div>
+  <div class="scroll"><table><thead><tr><th>DRE gerencial</th><th class="n">R$</th><th class="n">% receita líquida</th><th class="n">R$/m³</th></tr></thead><tbody>
+  ${row('Receita bruta',rb)}${det('RB').map(([c,x])=>row(c,x,{sub:1})).join('')}
+  ${bloco('(-) Deduções e impostos sobre vendas','DED')}${row('= Receita líquida',rl,{tot:1})}
+  ${bloco('(-) Matéria-prima','CMP')}${bloco('(-) Custo de entrega (frota)','CEN')}${bloco('(-) Bombeamento','CBO')}${row('= Margem de contribuição',mc,{tot:1})}
+  ${bloco('(-) Custo de produção (usina)','CPR')}${row('= Lucro bruto',lb,{tot:1})}
+  ${bloco('(-) Despesas comerciais','DCO')}${bloco('(-) Despesas administrativas','DAD')}${bloco('(-) Despesas tributárias','DTR')}${row('(+) Outras receitas operacionais',G('ORE'))}${row('= Resultado operacional',op,{tot:1})}
+  ${row('(+) Receitas financeiras',G('RFR'))}${bloco('(-) Despesas financeiras','DFI')}${row('= Resultado antes do IR',lai,{tot:1})}
+  ${bloco('(-) IRPJ e CSLL','IRC')}${row('= Lucro líquido',ll,{tot:1})}
+  </tbody></table></div><div class="cb small mute">Fora do DRE no período: investimentos ${brl(G('INV'))} · movimentos não operacionais ${brl(G('MNO'))}. ${reg==='COMP'?'Competência usa a data de emissão dos títulos.':'Caixa usa as datas de recebimento e pagamento.'} R$/m³ divide pelo volume produzido no período (${fmt0(m3)} m³).</div></div>`};

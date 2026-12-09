@@ -1,0 +1,127 @@
+/* ---------- recursos da plataforma: app instalado, usuários, anexos, downloads ---------- */
+let DESK=null,USR=null,ME='',ASSETS=null,DL=null,MCP=null;const SUPA_PROJ='saovgdnepweivuzzsvqr';const NAMES={};
+(async()=>{
+  const use=n=>(window.claude?.use?.(n)||Promise.resolve(null)).catch(()=>null);
+  [DESK,USR,ASSETS,DL,MCP]=await Promise.all(['desktop','user','assets','downloads','mcp'].map(use));
+  try{ME=USR?(await USR.id())||'':''}catch(e){}
+  if(DESK?.app?.dock){try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#2b2e31';x.fillRect(0,0,256,256);x.fillStyle='#43a047';x.beginPath();x.ellipse(118,112,74,50,-0.3,0,Math.PI*2);x.fill();x.strokeStyle='#2b2e31';x.lineWidth=10;x.beginPath();x.moveTo(60,100);x.lineTo(170,66);x.moveTo(70,136);x.lineTo(180,102);x.stroke();x.fillStyle='#d7dadc';x.fillRect(30,170,196,22);x.fillStyle='#fff';[70,186].forEach(cx=>{x.beginPath();x.arc(cx,206,22,0,Math.PI*2);x.fill()});DESK.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{})}catch(e){}}
+  render();
+})();
+const temRede=()=>!!DESK?.childProcess;
+async function getJSON(url){
+  if(!/^https:\/\/[a-z0-9.\/_-]+$/i.test(url))throw new Error('url');
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);const r=await fetch(url,{signal:c.signal});clearTimeout(t);if(r.ok)return await r.json();if(r.status===404)throw new Error('404')}catch(e){if(e.message==='404')throw e;if(!temRede())throw new Error('sem_rede')}
+  const win=(await DESK.os.platform())==='win32',r=await DESK.childProcess.exec(win?`curl.exe -s -m 15 "${url}"`:`curl -s -m 15 '${url}'`,{timeout:20000});
+  if(!r.stdout.trim())throw new Error('vazio');return JSON.parse(r.stdout);
+}
+async function instalarMsg(){const st=await DESK?.install?.state?.().catch(()=>'unavailable');
+  return st==='available'?' <button type="button" class="btn" data-act="instalar">Instalar como app</button>':st==='installed'?' <button type="button" class="btn" data-act="abrirApp">Abrir o app</button>':''}
+function normCnpj(j,src){return src==='b'?{nome:j.razao_social,fant:j.nome_fantasia,cep:j.cep,rua:[j.descricao_tipo_de_logradouro,j.logradouro].filter(Boolean).join(' '),num:j.numero,comp:j.complemento,bairro:j.bairro,cidade:j.municipio,uf:j.uf,fone:j.ddd_telefone_1,email:j.email,sit:j.descricao_situacao_cadastral,ativ:j.cnae_fiscal_descricao}
+  :{nome:j.nome,fant:j.fantasia,cep:j.cep,rua:j.logradouro,num:j.numero,comp:j.complemento,bairro:j.bairro,cidade:j.municipio,uf:j.uf,fone:j.telefone,email:j.email,sit:j.situacao,ativ:j.atividade_principal?.[0]?.text}}
+async function supaSQL(fn,arg){if(!MCP)throw new Error('sem_supa');
+  const r=await MCP.callTool('Supabase','execute_sql',{project_id:SUPA_PROJ,query:`select ${fn}('${arg}') as j`});
+  const pl=r?.payload;let txt=typeof pl==='string'?pl:(typeof pl?.result==='string'?pl.result:JSON.stringify(pl));
+  const m=txt.match(/<untrusted-data-[^>]+>\s*([\s\S]*?)\s*<\/untrusted-data/);const rows=JSON.parse(m?m[1]:txt);const j=rows?.[0]?.j;if(!j)throw new Error('resposta vazia');if(j.erro)throw new Error(j.erro);return j}
+async function consultaSupa(d){const j=await supaSQL('erp.consulta_cnpj',d);return normCnpj(j.dados,j.fonte)}
+async function consultaRede(d){let j;try{j=await getJSON('https://brasilapi.com.br/api/cnpj/v1/'+d);return normCnpj(j,'b')}catch(e){if(e.message==='sem_rede')throw e;j=await getJSON('https://receitaws.com.br/v1/cnpj/'+d);if(j.status==='ERROR')throw new Error(j.message||'não encontrado');return normCnpj(j,'r')}}
+const limpaG=g=>{const o={};Object.entries(g||{}).forEach(([k,v])=>{if(v!=null&&v!=='')o[k]=String(v).slice(0,300)});return o};
+function preencher(g){
+  const tc=s=>String(s||'').toLowerCase().replace(/(^|\s|-)(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
+  const set=(k,v,f)=>{const i=document.getElementById('f_'+k);if(i&&v&&!String(i.value).trim())i.value=f?f(v):v};
+  const n=document.getElementById('f_nome');if(n&&g.nome)n.value=String(g.nome).toUpperCase();
+  set('fant',g.fant);set('cep',g.cep,fmtCep);set('rua',g.rua&&tc(g.rua));set('num',g.num);set('comp',g.comp);set('bairro',g.bairro&&tc(g.bairro));set('cidade',g.cidade&&tc(g.cidade));set('fone',g.fone);set('email',g.email&&String(g.email).toLowerCase());
+  const u=document.getElementById('f_uf');if(u&&g.uf)u.value=String(g.uf).toUpperCase();const p=document.getElementById('f_pessoa');if(p)p.value='J';const f=document.getElementById('rf');if(f)f.dataset.dirty='1';
+  return `<span class="ok">Dados preenchidos pela Receita.</span> Situação: <b style="color:${/ativa/i.test(g.sit||'')?'var(--ok)':'var(--bad)'}">${esc(g.sit||'—')}</b>${g.ativ?` · <span class="mute">${esc(g.ativ)}</span>`:''}`}
+let consTimer=null;
+async function cnpjBusca(){
+  const el=document.getElementById('f_doc'),m=document.getElementById('m_doc'),d=dig(el.value);el.value=fmtDoc(el.value);
+  if(d.length!==14||!cnpjOk(d)||S.cli.find(c=>c.id!==REC?.id&&dig(c.doc)===d)){m.innerHTML=docMsg(el.value,REC?.id)||'<span class="bad">Digite o CNPJ ou CPF.</span>';return}
+  const cache=(S.cons||[]).find(x=>x.id===d&&x.st==='ok'&&Date.now()-new Date(x.em).getTime()<30*864e5);
+  if(cache){m.innerHTML=preencher(cache.g)+' <span class="small mute">(consulta de '+fmtEm(cache.em)+')</span>';return}
+  m.innerHTML='<span class="mute">Consultando a Receita Federal…</span>';
+  try{const g=await consultaRede(d);m.innerHTML=preencher(g);if(MODE==='db'||MODE==='demo'){const o=(S.cons||(S.cons=[])).find(x=>x.id===d);const rec={id:d,st:'ok',g:limpaG(g),em:new Date().toISOString(),por:ME};o?Object.assign(o,rec):S.cons.push(rec);save()}return}
+  catch(e){if(e.message!=='sem_rede'){m.innerHTML=`<span class="bad">CNPJ não encontrado na consulta (${esc(e.message)}).</span>`;return}}
+  if(MCP){m.innerHTML='<span class="mute">Consultando a Receita pelo Supabase…</span>';try{const g=await consultaSupa(d);m.innerHTML=preencher(g);if(MODE==='db'||MODE==='demo'){const o=(S.cons||(S.cons=[])).find(x=>x.id===d);const rec={id:d,st:'ok',g:limpaG(g),em:new Date().toISOString(),por:ME};o?Object.assign(o,rec):S.cons.push(rec);save()}return}
+    catch(e){if(/não encontrado|nao encontrado|invalido/i.test(e.message)){m.innerHTML=`<span class="bad">CNPJ não encontrado na consulta (${esc(e.message)}).</span>`;return}}}
+  if(MODE!=='db'){m.innerHTML=`<span class="ok">CNPJ válido.</span> Para buscar os dados aqui, deixe o app instalado aberto num computador da usina.${await instalarMsg()} <a href="https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.aspx" target="_blank" rel="noopener">Consultar na Receita ↗</a>`;return}
+  const o=S.cons.find(x=>x.id===d),pedido={id:d,st:'pendente',pedido:new Date().toISOString(),pedPor:ME,g:null,erro:''};o?Object.assign(o,pedido):S.cons.push(pedido);save();
+  m.innerHTML='<span class="mute">Consulta enviada ao computador da usina. Aguardando resposta…</span>';
+  clearInterval(consTimer);const t0=Date.now();consTimer=setInterval(()=>{const x=S.cons.find(y=>y.id===d),mm=document.getElementById('m_doc');if(!mm||dig(document.getElementById('f_doc')?.value)!==d){clearInterval(consTimer);return}
+    if(x?.st==='ok'){clearInterval(consTimer);mm.innerHTML=preencher(x.g)}
+    else if(x?.st==='erro'){clearInterval(consTimer);mm.innerHTML=`<span class="bad">CNPJ não encontrado (${esc(x.erro)}).</span>`}
+    else if(Date.now()-t0>45000){clearInterval(consTimer);mm.innerHTML=`<span class="bad">Nenhum computador da usina respondeu.</span> Abra o app instalado em um computador (Configurações → Consultas de CNPJ) e tente de novo. <a href="https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.aspx" target="_blank" rel="noopener">Consultar na Receita ↗</a>`}},1000);
+}
+/* computador da usina: atende as consultas pedidas pelo celular e pelo navegador */
+let servindo=false,ultimoServ=0,servCount=0;
+async function servidorPronto(){if(!temRede()||MODE!=='db')return false;try{return (await DESK.permissions.state('full-access'))==='granted'}catch(e){return false}}
+setInterval(async()=>{if(servindo||!(await servidorPronto()))return;const pend=(S.cons||[]).filter(x=>x.st==='pendente'&&Date.now()-new Date(x.pedido).getTime()<5*60000);if(!pend.length)return;servindo=true;
+  for(const x0 of pend.slice(0,3)){const id=x0.id,cur=()=>S.cons.find(y=>y.id===id);Object.assign(cur(),{st:'processando',proc:ME});save();let r;try{const g=await consultaRede(id);r={st:'ok',g:limpaG(g),em:new Date().toISOString(),por:ME}}catch(e){r={st:'erro',erro:String(e.message||e).slice(0,120)}}const c=cur();if(c)Object.assign(c,r);else S.cons.push({id,...r});save();servCount++;ultimoServ=Date.now()}
+  servindo=false},3000);
+async function cepBusca(p){
+  const el=document.getElementById('f_'+p+'cep'),d=dig(el.value);if(d.length!==8){toast('Digite um CEP com 8 números.');return}el.value=fmtCep(d);
+  let j;try{j=await getJSON('https://brasilapi.com.br/api/cep/v1/'+d)}catch(e){if(e.message==='sem_rede'){if(MCP){try{j=(await supaSQL('erp.consulta_cep',d)).dados}catch(x){toast('CEP não encontrado.');return}}else{toast('A busca de CEP funciona no app instalado no computador ou com o Supabase conectado. Use a lupa da cidade.');return}}else try{const v=await getJSON('https://viacep.com.br/ws/'+d+'/json/');if(v.erro)throw 0;j={street:v.logradouro,neighborhood:v.bairro,city:v.localidade,state:v.uf}}catch(e2){toast('CEP não encontrado.');return}}
+  const s=(k,v)=>{const i=document.getElementById('f_'+p+k);if(i&&v)i.value=v};s('rua',j.street);s('bairro',j.neighborhood);s('cidade',j.city);s('uf',j.state);el.closest('form').dataset.dirty='1';toast('Endereço preenchido pelo CEP.')}
+/* nomes de usuários */
+const quem=id=>id?`<span data-uid="${esc(id)}">…</span>`:'';
+async function nomes(){if(!USR)return;const els=[...document.querySelectorAll('[data-uid]')];if(!els.length)return;const ids=[...new Set(els.map(e=>e.dataset.uid))];
+  try{const ps=await USR.profiles(ids);els.forEach(e=>e.textContent=(ps?.[e.dataset.uid]?.name)||'Usuário')}catch(e){els.forEach(x=>x.textContent='Usuário')}}
+const carimbo=()=>({por:ME,em:new Date().toISOString()});
+const fmtEm=s=>{if(!s)return '';const d=new Date(s);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} - ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+/* anexos */
+const blobUrl=id=>(window.__blobUrl||(i=>'/_blob/'+i))(id);
+function anexosCard(rec,kind){const L=rec.anexos||[];
+  return `<div class="card"><div class="ch"><span style="font-size:13px;text-transform:uppercase;color:var(--mute)">Anexos</span>${ASSETS&&rec.id?`<label class="btn" style="cursor:pointer">Adicionar +<input type="file" hidden data-anexo="${kind}" multiple></label>`:''}</div>
+  <div class="cb">${L.map((a,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">${/^image\//.test(a.tipo||'')?`<img src="${esc(blobUrl(a.id))}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:4px">`:'<span class="ib2">'+I('M6 2h9l5 5v15H6zM14 2v6h6')+'</span>'}<div style="flex:1"><a href="${esc(blobUrl(a.id))}" target="_blank" rel="noopener">${esc(a.nome)}</a><div class="small mute">${quem(a.por)} · ${fmtEm(a.em)}</div></div><button type="button" class="ib" data-act="anexoRem" data-id="${kind}" data-n="${i}" aria-label="Remover anexo">${I('M18 6L6 18M6 6l12 12')}</button></div>`).join('')||`<div class="small mute">${ASSETS?(rec.id?'Comprovantes, notas e fotos do registro.':'Salve o registro para anexar arquivos.'):'Anexos disponíveis para quem tem acesso de edição ao aplicativo.'}</div>`}</div></div>`}
+function recAtual(kind){return kind==='emp'?emp(REC.id):kind==='ped'?S.ped.find(x=>x.id===REC.id):(cur==='receber'?S.rec:S.pag).find(x=>x.id===REC.id)}
+document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset?.anexo||!el.files.length)return;const kind=el.dataset.anexo,r=recAtual(kind);if(!r||!ASSETS)return;
+  toast('Enviando anexo…');for(const f of el.files){try{const a=await ASSETS.upload(f);(r.anexos=r.anexos||[]).push({id:a.id,nome:f.name,tipo:a.contentType||f.type,...carimbo()})}catch(x){toast('Não foi possível anexar '+f.name+'.')}}save();render();toast('Anexo salvo.')});
+/* exportar e imprimir */
+async function baixar(nome,txt){if(!DL){copiar(txt,'Este ambiente não permite baixar arquivos; conteúdo copiado.');return}try{await DL.save({filename:nome,data:txt});}catch(e){if(e?.code!=='declined')toast('Não foi possível baixar: '+(e?.message||e?.code||''))}}
+async function imprimir(){if(DESK?.window?.print){try{await DESK.window.print();return}catch(e){}}
+  const main=document.getElementById('main').cloneNode(true);main.querySelectorAll('button,input,select,.bar1,.lbar').forEach(x=>x.remove());
+  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+  await baixar(`${document.querySelector('.tabs a.on')?.textContent||'relatorio'} ${today()}.html`,`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Impressão</title><style>${css}body{background:#fff}main{padding:0}</style></head><body onload="print()"><main>${main.innerHTML}</main></body></html>`);toast('Abra o arquivo baixado: ele já abre a janela de impressão.')}
+/* ---------- relatórios por módulo ---------- */
+const mes=d=>d?d.slice(0,7).split('-').reverse().join('/'):'—';
+const REL={
+  comercial:{t:'Vendas (pedidos)',src:(a,b)=>S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&p.data>=a&&p.data<=b),dt:p=>p.data,
+    g:{Cliente:p=>empN(p.cli),Vendedor:p=>vendN(p.vend)||'Sem vendedor','Traço':p=>trc(p.tr)?.cod||p.tr,Cidade:p=>`${p.cidade||'—'}/${p.uf||''}`,Dia:p=>br(p.data),'Mês':p=>mes(p.data)},
+    v:[['Pedidos',()=>1,fmt0],['m³',p=>p.vol,fmt0],['Valor',p=>pedTot(p),fmt],['Comissão',p=>pedTot(p)*(S.vend.find(v=>v.id===p.vend)?.com||0)/100,fmt]],det:p=>[p.id,br(p.data),empN(p.cli),trc(p.tr)?.cod,vendN(p.vend)]},
+  orcamentos:{t:'Orçamentos',src:(a,b)=>S.ped.filter(p=>p.stage==='ORC'&&p.data>=a&&p.data<=b),dt:p=>p.data,g:{Cliente:p=>empN(p.cli),Vendedor:p=>vendN(p.vend)||'Sem vendedor',Status:p=>p.st},v:[['Orçamentos',()=>1,fmt0],['m³',p=>p.vol,fmt0],['Valor',p=>pedTot(p),fmt]],det:p=>[p.id,br(p.data),empN(p.cli),p.st]},
+  producao:{t:'Remessas produzidas',src:(a,b)=>S.ped.flatMap(p=>p.cargas.filter(c=>c.sai).map(c=>({p,c,d:ymd(new Date(c.sai))}))).filter(x=>x.d>=a&&x.d<=b),dt:x=>x.d,
+    g:{Dia:x=>br(x.d),Betoneira:x=>x.c.cam,Motorista:x=>x.c.mot||'—',Cliente:x=>empN(x.p.cli),'Traço':x=>trc(x.p.tr)?.cod,'Mês':x=>mes(x.d)},
+    v:[['Remessas',()=>1,fmt0],['m³',x=>x.c.vol,fmt0],['Água na obra (L)',x=>x.c.agua||0,fmt0],['Valor',x=>x.c.vol*x.p.preco,fmt]],det:x=>[x.c.rem,br(x.d)+' '+x.c.hs,empN(x.p.cli),x.c.cam,x.c.mot]},
+  faturamento:{t:'Faturas emitidas',src:(a,b)=>S.fat.filter(f=>f.emi>=a&&f.emi<=b),dt:f=>f.emi,g:{Cliente:f=>empN(f.cli),Dia:f=>br(f.emi),'Mês':f=>mes(f.emi),'Condição':f=>tabN(f.cond)},v:[['Faturas',()=>1,fmt0],['m³',f=>f.m3,fmt0],['Valor',f=>f.valor,fmt]],det:f=>[f.num,br(f.emi),empN(f.cli),f.ped]},
+  receber:{t:'Contas a receber (por vencimento)',src:(a,b)=>S.rec.filter(t=>t.venc>=a&&t.venc<=b),dt:t=>t.venc,
+    g:{Cliente:t=>empN(t.emp),Vendedor:t=>vendN(t.vend)||'—',Conta:t=>tabN(t.conta)||'—',Forma:t=>t.forma||'—',Status:t=>venc(t)?'Vencido':tSt(t),'Mês':t=>mes(t.venc)},
+    v:[['Títulos',()=>1,fmt0],['Valor',t=>t.valor,fmt],['Recebido',t=>pago(t),fmt],['Saldo',t=>saldo(t),fmt]],det:t=>[t.num+' '+t.parc,br(t.venc),empN(t.emp),venc(t)?'Vencido':tSt(t)]},
+  recebimentos:{t:'Recebimentos (caixa)',src:(a,b)=>S.rec.flatMap(t=>(t.hist||[]).filter(h=>!h.est&&!h.ant&&h.d>=a&&h.d<=b).map(h=>({t,h}))),dt:x=>x.h.d,g:{Dia:x=>br(x.h.d),Forma:x=>x.h.forma||'—',Banco:x=>x.h.banco||'—',Cliente:x=>empN(x.t.emp),'Mês':x=>mes(x.h.d)},v:[['Lançamentos',()=>1,fmt0],['Valor',x=>x.h.valor,fmt],['Descontos',x=>x.h.desc||0,fmt],['Juros/multa',x=>x.h.acr||0,fmt]],det:x=>[x.t.num+' '+x.t.parc,br(x.h.d),empN(x.t.emp),x.h.forma]},
+  pagar:{t:'Contas a pagar (por vencimento)',src:(a,b)=>S.pag.filter(t=>t.venc>=a&&t.venc<=b),dt:t=>t.venc,
+    g:{Credor:t=>empN(t.emp),Conta:t=>tabN(t.conta)||'—','Centro de custo':t=>t.cc||'—','Veículo':t=>t.veic||'—',Status:t=>venc(t)?'Vencido':tSt(t),'Mês':t=>mes(t.venc)},
+    v:[['Títulos',()=>1,fmt0],['Valor',t=>t.valor,fmt],['Pago',t=>pago(t),fmt],['Saldo',t=>saldo(t),fmt]],det:t=>[t.num+' '+t.parc,br(t.venc),empN(t.emp),venc(t)?'Vencido':tSt(t)]},
+  pagamentos:{t:'Pagamentos (caixa)',src:(a,b)=>S.pag.flatMap(t=>(t.hist||[]).filter(h=>!h.est&&h.d>=a&&h.d<=b).map(h=>({t,h}))),dt:x=>x.h.d,g:{Conta:x=>tabN(x.t.conta)||'—','Centro de custo':x=>x.t.cc||'—',Dia:x=>br(x.h.d),Banco:x=>x.h.banco||'—',Credor:x=>empN(x.t.emp)},v:[['Lançamentos',()=>1,fmt0],['Valor',x=>x.h.valor,fmt]],det:x=>[x.t.num+' '+x.t.parc,br(x.h.d),empN(x.t.emp),x.h.forma]},
+  compras:{t:'Compras',src:(a,b)=>S.comp.filter(c=>c.data>=a&&c.data<=b),dt:c=>c.data,g:{Fornecedor:c=>empN(c.forn),Insumo:c=>insN(c.ins)?.nome||c.ins,Status:c=>c.st,'Mês':c=>mes(c.data)},v:[['Ordens',()=>1,fmt0],['Quantidade',c=>c.qtd,fmt0],['Valor',c=>c.valor,fmt]],det:c=>[c.id,br(c.data),empN(c.forn),insN(c.ins)?.nome]},
+  frota:{t:'Custo da frota',src:(a,b)=>S.pag.filter(t=>t.veic&&t.emi>=a&&t.emi<=b),dt:t=>t.emi,g:{'Veículo':t=>t.veic,Conta:t=>tabN(t.conta)||'—',Fornecedor:t=>empN(t.emp)},v:[['Lançamentos',()=>1,fmt0],['Valor',t=>t.valor,fmt]],det:t=>[t.num,br(t.emi),t.veic,tabN(t.conta)]},
+  laboratorio:{t:'Corpos de prova',src:(a,b)=>S.cps.filter(c=>c.mold>=a&&c.mold<=b),dt:c=>c.mold,g:{Status:c=>cpSt(c),Idade:c=>c.idade+' dias',Pedido:c=>c.ped,'Fck':c=>'fck '+c.fck},v:[['CPs',()=>1,fmt0],['Rompidos',c=>c.res!=null?1:0,fmt0],['Conformes',c=>cpSt(c)==='Conforme'?1:0,fmt0]],det:c=>[c.ped+' · '+c.c,br(c.mold),c.idade+' d',c.res??'—']}
+};
+const RELDH={comercial:['Pedido','Data','Cliente','Traço','Vendedor'],orcamentos:['Orçamento','Data','Cliente','Status'],producao:['Remessa','Saída','Cliente','Betoneira','Motorista'],faturamento:['Fatura','Emissão','Cliente','Pedido'],receber:['Título','Vencimento','Cliente','Status'],recebimentos:['Título','Data','Cliente','Forma'],pagar:['Título','Vencimento','Credor','Status'],pagamentos:['Título','Data','Credor','Forma'],compras:['Ordem','Data','Fornecedor','Insumo'],frota:['Documento','Emissão','Veículo','Conta'],laboratorio:['Pedido · carga','Moldagem','Idade','MPa']};
+const RELMOD={comercial:['comercial','orcamentos'],producao:['producao'],faturamento:['faturamento'],receber:['receber','recebimentos'],pagar:['pagar','pagamentos'],compras:['compras'],frota:['frota'],laboratorio:['laboratorio']};
+Object.entries(RELMOD).forEach(([m,rs])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m))M[2].splice(1,0,['rel-'+m,'Relatórios']);
+  V['rel-'+m]=()=>{
+    const k=q('r',rs[0]),R0=REL[k],a=q('a',addD(today(),-30)),b=q('b',addD(today(),k==='receber'||k==='pagar'?60:0)),gs=Object.keys(R0.g),gk=q('g',gs[0]),rows=R0.src(a,b);
+    const grp={};if(gk!=='Detalhado')rows.forEach(r=>{const key=R0.g[gk](r)??'—';(grp[key]=grp[key]||R0.v.map(()=>0)).forEach((_,i)=>grp[key][i]+=R0.v[i][1](r)||0)});
+    const tot=R0.v.map(([,f])=>rows.reduce((s,r)=>s+(f(r)||0),0));
+    const isMedia=R0.v.map(([l])=>/^Média/.test(l));
+    const lines=gk==='Detalhado'?rows.sort((x,y)=>String(R0.dt(y)).localeCompare(String(R0.dt(x)))).map(r=>[...R0.det(r),...R0.v.map(([,f])=>f(r))]):Object.entries(grp).sort((x,y)=>y[1][y[1].length>2?2:1]-x[1][x[1].length>2?2:1]).map(([key,vs])=>[key,...vs]);
+    const nk=gk==='Detalhado'?R0.det(rows[0]||{p:{},c:{},t:{},h:{}}).length:1;
+    const heads=gk==='Detalhado'?RELDH[k].slice(0,nk):[gk];
+    const fv=(i,v,cnt)=>{const [l,,f]=R0.v[i];return isMedia[i]&&gk!=='Detalhado'?f(cnt?v/cnt:0):f(v)};
+    const mx=Math.max(...lines.map(l=>Math.abs(l[nk+(R0.v.length>2?2:1)])||0),1);
+    RELCSV=[[...heads,...R0.v.map(x=>x[0])].join(';'),...lines.map(l=>l.map((v,i)=>i<nk?`"${String(v??'').replace(/"/g,'""')}"`:String(r2(v)).replace('.',',')).join(';'))].join('\n');
+    return `<div class="card"><div class="lbar"><div class="bar1" style="margin:0">${rs.length>1?seg('r',rs.map(x=>[x,REL[x].t]),k):`<b>${R0.t}</b>`}</div><div class="bar1" style="margin:0"><label class="small mute">De <input type="date" class="btn" data-q="a" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="b" value="${b}"></label>
+     <select class="btn" data-q="g" aria-label="Agrupar por">${[...gs,'Detalhado'].map(x=>`<option ${x===gk?'selected':''}>${x}</option>`).join('')}</select><button class="btn" data-act="relCsv">Exportar CSV</button><button class="btn" data-act="imprimir">Imprimir</button></div></div>
+     <div class="kpis" style="padding:12px;margin:0">${R0.v.map(([l,,f],i)=>`<div class="kpi"><span>${l}</span><b>${isMedia[i]?f(rows.filter(r=>R0.v[i][1](r)).length?tot[i]/rows.filter(r=>R0.v[i][1](r)).length:0):f(tot[i])}</b></div>`).join('')}</div>
+     <div class="scroll"><table class="stack"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}${R0.v.map(x=>`<th class="n">${x[0]}</th>`).join('')}${gk!=='Detalhado'?'<th>Participação</th>':''}</tr></thead><tbody>
+     ${lines.slice(0,500).map(l=>`<tr>${l.slice(0,nk).map(v=>`<td>${esc(v)}</td>`).join('')}${l.slice(nk).map((v,i)=>`<td class="n">${fv(i,v,l[nk])}</td>`).join('')}${gk!=='Detalhado'?`<td><div class="bar"><i style="width:${Math.abs(l[nk+(R0.v.length>2?2:1)])/mx*100}%"></i></div></td>`:''}</tr>`).join('')||`<tr><td colspan="9" class="empty">Nada no período.</td></tr>`}
+     </tbody><tfoot><tr><td colspan="${nk}"><b>Total</b></td>${tot.map((v,i)=>`<td class="n"><b>${isMedia[i]?'':R0.v[i][2](v)}</b></td>`).join('')}${gk!=='Detalhado'?'<td></td>':''}</tr></tfoot></table></div></div>`}});
+let RELCSV='';

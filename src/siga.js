@@ -1,0 +1,145 @@
+/* ---------- Recursos trazidos do SIGA: antecipações, limite de crédito, carregamento completo, carta traço, fatura detalhada ---------- */
+const XA={};
+/* Antecipações: crédito pago adiantado pelo cliente, consumido antes do limite */
+const antTits=cli=>S.rec.filter(t=>t.antec&&t.emp===cli&&!t.canc);
+const antUsado=t=>(t.uso||[]).reduce((s,u)=>s+u.valor,0);
+const antSaldo=cli=>r2(antTits(cli).reduce((s,t)=>s+t.valor-antUsado(t),0));
+function credito(cli){const e=emp(cli),ab=S.rec.filter(t=>t.emp===cli&&!t.antec&&tSt(t)!=='Baixada').reduce((s,t)=>s+saldo(t),0),
+  pl=S.ped.filter(p=>p.cli===cli&&p.stage==='PED'&&p.st==='Aberto').reduce((s,p)=>s+pedTot(p)-p.cargas.filter(c=>c.fat).reduce((x,c)=>x+c.vol*p.preco,0),0),ant=antSaldo(cli),lim=e?.lim||0;
+  return {lim,ab:r2(ab),pl:r2(pl),ant,disp:lim?r2(lim+ant-ab-pl):null}}
+function compAntec(cli,ts,numF){let disp=antSaldo(cli),usado=0;if(disp<=0)return 0;
+  for(const t of ts){if(disp<=0)break;const v=r2(Math.min(disp,saldo(t)));if(v<=0)continue;
+    let resto=v;for(const a of antTits(cli)){const livre=r2(a.valor-antUsado(a));if(livre<=0)continue;const u=r2(Math.min(livre,resto));(a.uso=a.uso||[]).push({fat:numF,tit:t.id,valor:u,...carimbo()});resto=r2(resto-u);
+      t.hist.push({id:uid('h'),d:today(),ev:'Compensação de antecipação',forma:'Antecipação',banco:'',valor:u,ant:a.num,...carimbo()});if(resto<=0)break}
+    disp=r2(disp-v);usado=r2(usado+v)}
+  return usado}
+function antecCard(e){const ts=antTits(e.id),cr=credito(e.id);
+  return `<div class="card"><div class="ch"><span style="font-size:13px;text-transform:uppercase;color:var(--mute)">Antecipações</span><button type="button" class="btn" data-act="antNova" data-id="${esc(e.id)}">Nova antecipação +</button></div>
+  <div class="cb"><div class="fv"><span>Saldo disponível</span><b style="color:${cr.ant?'var(--ok)':'inherit'}">${brl(cr.ant)}</b></div><div class="small mute" style="margin-top:6px">O saldo é usado primeiro, a cada faturamento, antes do limite de crédito.</div></div>
+  <table><tbody>${ts.map(t=>`<tr class="rw" data-act="antVer" data-id="${esc(t.id)}"><td><b>${esc(t.num)}</b><div class="small mute">${br(t.emi)} · ${esc(t.forma)}${(t.uso||[]).length?` · usada em ${t.uso.map(u=>esc(u.fat)).join(', ')}`:''}</div></td><td class="n">${brl(t.valor)}<div class="small mute">resta ${brl(t.valor-antUsado(t))}</div></td></tr>`).join('')||'<tr><td class="empty">Nenhuma antecipação.</td></tr>'}</tbody></table></div>`}
+function limiteCard(e){const c=credito(e.id),uso=c.lim?(c.ab+c.pl)/(c.lim+c.ant)*100:0;
+  return `<div class="card"><div class="ch"><span style="font-size:13px;text-transform:uppercase;color:var(--mute)">Limite de crédito</span><button type="button" class="btn" data-act="limEd" data-id="${esc(e.id)}">Alterar</button></div><div class="cb">
+  <div class="fv"><span>Limite</span><b>${c.lim?brl(c.lim):'Sem limite'}</b></div>
+  <div class="fv" style="margin-top:8px"><span>Títulos em aberto</span><b>${brl(c.ab)}</b></div><div class="fv" style="margin-top:8px"><span>Pedidos a faturar</span><b>${brl(c.pl)}</b></div>
+  ${c.ant?`<div class="fv" style="margin-top:8px"><span>Antecipação</span><b style="color:var(--ok)">+ ${brl(c.ant)}</b></div>`:''}
+  ${c.lim?`<div class="fv" style="margin-top:8px"><span>Crédito disponível</span><b style="color:${c.disp<0?'var(--bad)':'var(--ok)'}">${brl(c.disp)}</b><div class="bar" style="--c:${uso>100?'var(--bad)':uso>80?'var(--warn)':'var(--ok)'}"><i style="width:${Math.min(100,uso)}%"></i></div></div>`:''}
+  <div class="small mute" style="margin-top:8px">Total permitido para os títulos em aberto; é restituído a cada título pago.</div></div></div>`}
+XA.antNova=(b,id)=>{const e=emp(id);form(`Nova antecipação · ${e?.fant||e?.nome}`,[{k:'valor',l:'Valor recebido (R$)',t:'number',req:1},{k:'d',l:'Data do recebimento',t:'date',v:today()},{k:'forma',l:'Forma',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:'PIX',blank:false},{k:'banco',l:'Banco / conta',opts:tabL('banco').map(x=>[x.nome,x.nome])},{k:'obs',l:'Observação',w:1}],d=>{
+  const v=num(d.valor);if(v<=0){toast('Informe o valor.');return false}
+  const n=nextNum(S.rec.filter(x=>x.antec),'num','ANT ');
+  S.rec.push({id:uid('ANT'),tp:'R',antec:true,num:n,emp:id,emi:d.d,venc:d.d,valor:v,desc:0,acr:0,forma:d.forma,banco:d.banco,conta:'',cc:'FINANCEIRO',veic:'',vend:e?.vend||'',obs:d.obs||'Antecipação de cliente',origem:'Antecipação',parc:'1/1',doc:'Antecipação',uso:[],
+    hist:[{id:uid('h'),d:d.d,ev:'Recebimento',forma:d.forma,banco:d.banco,valor:v,...carimbo()}],...carimbo()});
+  toast(`${n} registrada: ${brl(v)} de crédito para ${e?.fant||e?.nome}.`)},'Registrar antecipação')};
+XA.antVer=(b,id)=>{const t=S.rec.find(x=>x.id===id);const F=(l,v)=>`<div class="fv"><span>${l}</span><b>${v}</b></div>`;
+  dlg.innerHTML=`<h3>${esc(t.num)} · antecipação</h3><div class="ff">${F('Cliente',esc(empN(t.emp)))}${F('Data',br(t.emi))}${F('Valor',brl(t.valor))}${F('Saldo',brl(t.valor-antUsado(t)))}${F('Forma',esc(t.forma))}${F('Banco',esc(t.banco||'—'))}${F('Registrada por',quem(t.por)||'—')}</div>
+  <div class="cb"><table><thead><tr><th>Fatura</th><th>Data</th><th class="n">Usado</th></tr></thead><tbody>${(t.uso||[]).map(u=>`<tr><td>${esc(u.fat)}</td><td>${fmtEm(u.em)}</td><td class="n">${brl(u.valor)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Ainda não usada.</td></tr>'}</tbody></table></div>
+  <div class="acts">${!(t.uso||[]).length?`<button type="button" class="btn w" data-act="antCanc" data-id="${esc(t.id)}">Estornar</button>`:''}<button type="button" class="btn p" data-act="close">Fechar</button></div>`;onSave=null;ov.classList.add('on');nomes()};
+XA.antCanc=(b,id)=>confirmar('Estornar esta antecipação? O crédito sai do saldo do cliente.',()=>{const t=S.rec.find(x=>x.id===id);t.canc={...carimbo()};t.hist.forEach(h=>h.est=1);toast('Antecipação estornada.')},'Estornar');
+XA.limEd=(b,id)=>{const e=emp(id);form('Limite de crédito',[{k:'lim',l:'Limite (R$)',t:'number',v:e.lim||'',ph:'0 = sem limite',w:1}],d=>{e.lim=num(d.lim);toast('Limite atualizado.')},'Salvar',
+  '<div class="cb small mute">Total permitido para os títulos em aberto. É restituído a cada título pago. O saldo de antecipação soma ao limite.</div>')};
+
+/* Carregamento: umidades, frete, bomba, CP e dados adicionais */
+const umid=()=>S.tab.find(x=>x.id==='cfg-umidade')||{areia:0,art:0};
+function salvarUmid(a,r){let u=S.tab.find(x=>x.id==='cfg-umidade');if(!u){u={id:'cfg-umidade',lista:'cfg',nome:'Umidades'};S.tab.push(u)}Object.assign(u,{areia:a,art:r,...carimbo()})}
+function cargaCampos(p,c,fs){const u=umid();return [
+  {k:'vol',l:'Quantidade (m³)',t:'number',v:c.vol,req:1},{k:'umA',l:'Umidade areia (%)',t:'number',v:c.umA??u.areia,req:1},{k:'umAA',l:'Areia artificial (%)',t:'number',v:c.umAA??u.art,req:1},
+  {k:'cam',l:'Veículo',opts:fs.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:fs[0]?.id,blank:false,req:1},{k:'mot',l:'Motorista',v:fs[0]?.mot||'',req:1},{k:'hs',l:'Horário de saída',t:'time',v:hm()},
+  {k:'frete',l:'Frete',opts:[['Entrega (CIF)','Entrega (CIF)'],['Retira (FOB)','Retira (FOB)']],v:p.frete||'Entrega (CIF)',blank:false,req:1},
+  {k:'bomb',l:'Bombista',v:empN(p.bomba?.emp)||'',list:'dl_bomb'},{k:'btipo',l:'Tipo bomba',opts:[['','Sem bomba'],['Bomba lança','Bomba lança'],['Bomba estacionária','Bomba estacionária']],v:p.bomba?.tipo||'',blank:false},
+  {k:'lacre',l:'Lacre',req:1},{k:'cp',l:'Gerar CP / laboratório',t:'check',v:c.n===1||c.n%3===0},{k:'dadic',l:'Dados adicionais',t:'area',w:1}]}
+/* Carta traço: dosagem da carga com correção de umidade */
+function cartaLinhas(p,c){const t=trc(p.tr);if(!t)return [];let aguaMenos=0;
+  const L=S.ins.filter(i=>(t[i.id]||0)>0).map(i=>{const n=norm(i.nome),seco=t[i.id],h=/areia/.test(n)?(/artificial|po de pedra/.test(n)?(c.umAA||0):(c.umA||0)):0;if(h)aguaMenos+=seco*h/100;return {i,seco,h,corr:seco*(1+h/100)}});
+  L.forEach(l=>{if(/agua/.test(norm(l.i.nome)))l.corr=Math.max(0,l.seco-aguaMenos)});return L}
+function cartaHTML(p,c){const t=trc(p.tr),E=dadosEmpresa(),L=cartaLinhas(p,c),v=c.vol;
+  return `<div class="osdoc"><table class="g"><tr><td style="width:60%"><b style="font-size:15px">${esc(E.nome||'')}</b><div>CARTA TRAÇO · ${esc(c.rem||'(antes do carregamento)')}</div></td><td><div>PEDIDO ${esc(p.id)}</div><div>${br(today())} ${esc(c.hs||hm())}</div></td></tr></table>
+  <table class="g"><tr><td><b>CLIENTE</b> ${esc(empN(p.cli))}</td><td><b>OBRA</b> ${esc(obraN(p.obraId)||p.obra||'')}</td></tr><tr><td colspan="2"><b>TRAÇO</b> ${esc(t?.cod||'')} · FCK ${fmt0(t?.fck||0)} MPa · SLUMP ${esc(t?.slump||'')}</td></tr>
+  <tr><td><b>VOLUME</b> ${fmt0(v)} m³ · <b>VEÍCULO</b> ${esc(c.cam||'')} ${esc(c.placa||'')}</td><td><b>MOTORISTA</b> ${esc(c.mot||'')} · <b>LACRE</b> ${esc(c.lacre||'')}</td></tr>
+  <tr><td><b>UMIDADE AREIA</b> ${fmt0(c.umA||0)}%</td><td><b>AREIA ARTIFICIAL</b> ${fmt0(c.umAA||0)}%</td></tr></table>
+  <table class="g"><tr><th style="text-align:left">INSUMO</th><th>UN</th><th>SECO / m³</th><th>UMIDADE</th><th>CORRIGIDO / m³</th><th>CARGA ${fmt0(v)} m³</th></tr>
+  ${L.map(l=>`<tr><td>${esc(l.i.nome)}</td><td style="text-align:center">${esc(l.i.un)}</td><td style="text-align:right">${fmt0(l.seco,2)}</td><td style="text-align:right">${l.h?fmt0(l.h)+'%':'—'}</td><td style="text-align:right">${fmt0(l.corr,2)}</td><td style="text-align:right"><b>${fmt0(l.corr*v,1)}</b></td></tr>`).join('')}</table>
+  <table class="g"><tr><td style="height:34px">OPERADOR DA CENTRAL:</td><td>CONFERIDO POR:</td></tr></table></div>`}
+async function printDoc(html,nome){
+  if(DESK?.window?.print){let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
+    pa.innerHTML=`<style>${OSCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${html}`;
+    try{await DESK.window.print();return}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}}
+  await baixar(nome+'.html',`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${OSCSS}body{margin:0}</style></head><body onload="print()">${html}</body></html>`)}
+XA.carta=(b,id)=>{const p=S.ped.find(x=>x.id===id),c=p.cargas.find(x=>x.n==b.dataset.n)||(p.remCanc||[]).find(x=>x.n==b.dataset.n);
+  dlg.innerHTML=`<h3>Carta traço · ${esc(c.rem||'carga '+c.n)}</h3><div class="cb" style="background:#fff;overflow:auto;color:#000"><style>${OSCSS}</style>${cartaHTML(p,c)}</div><div class="acts"><button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn p" data-act="cartaPrint" data-id="${esc(p.id)}" data-n="${c.n}">Imprimir carta traço</button></div>`;onSave=null;ov.classList.add('on')};
+XA.cartaPrint=(b,id)=>{const p=S.ped.find(x=>x.id===id),c=p.cargas.find(x=>x.n==b.dataset.n);printDoc(cartaHTML(p,c),'Carta traco '+(c.rem||'').replace(/\W+/g,' ').trim())};
+XA.umidSalvar=()=>{const a=dlg.querySelector('[name=umA]'),r=dlg.querySelector('[name=umAA]');if(!a)return;salvarUmid(num(a.value),num(r.value));save();toast('Umidades salvas para as próximas cargas.')};
+
+/* Fatura detalhada (como a tela de fatura do SIGA) e cancelamento */
+const fatSt=f=>f.canc?'Inválida':'Faturada';
+function fatItens(f){const by={},out=[];
+  f.rems.forEach(id=>{const r=remList().find(x=>x.id===id)||S.ped.flatMap(p=>p.cargas.filter(c=>c.rem===id).map(c=>({id,p,c})))[0];if(!r)return;const k=r.p.id;(by[k]=by[k]||{p:r.p,rs:[]}).rs.push(r)});
+  Object.values(by).forEach(({p,rs})=>{const t=trc(p.tr),nums=rs.map(r=>r.id.replace(/\D/g,'').replace(/^0+/,'')).join('-'),m3=r2(rs.reduce((s,r)=>s+r.c.vol,0)),obra=obraN(p.obraId)||p.obra||'';
+    out.push({tipo:'P',desc:`${t?.cod||'CONCRETO'} | ${t?.ref||t?.id||''} REM ${nums}${obra?' - '+obra:''}`,un:'m3',qtd:m3,preco:p.preco,tot:r2(m3*p.preco)});
+    if(p.bomba?.valor&&p.bombaFat===f.num){const d=rs[0]?.c?.sai?brs(ymd(new Date(rs[0].c.sai))):'';out.push({tipo:'S',desc:`TAXA DE BOMBA | TX BOMBA REM ${nums} (DIA ${d} - ${fmt0(m3)} m3 - ${(p.bomba.tipo||'BOMBA').toUpperCase()})`,un:'tx',qtd:1,preco:p.bomba.valor,tot:p.bomba.valor})}
+    if(p.itensFat===f.num)(p.itens||[]).forEach(i=>{const s=S.tab.find(x=>x.id===i.s);out.push({tipo:'S',desc:`${(s?.nome||'SERVIÇO').toUpperCase()} REM ${nums}`,un:s?.un||'un',qtd:i.qtd,preco:i.preco,tot:r2(i.qtd*i.preco)})})});
+  return out}
+XA.fatAbrir=(b,id)=>{const f=S.fat.find(x=>x.id===id||x.num===id);if(!f)return;const e=emp(f.cli),it=fatItens(f),prod=it.filter(x=>x.tipo==='P').reduce((s,x)=>s+x.tot,0),serv=it.filter(x=>x.tipo==='S').reduce((s,x)=>s+x.tot,0);
+  const ts=S.rec.filter(t=>f.tit?.includes(t.id)).sort((a,b)=>a.venc.localeCompare(b.venc)),pg=ts.some(t=>t.hist.some(h=>!h.est&&h.forma!=='Antecipação'));
+  const peds=f.ped.split(', ').map(x=>S.ped.find(p=>p.id===x)).filter(Boolean),p0=peds[0]||{};const F=(l,v,w)=>`<div class="fv ${w?'w':''}"><span>${l}</span><b>${v}</b></div>`;
+  dlg.innerHTML=`<h3>${esc(f.num)} ${chip(fatSt(f))}</h3><div class="ff">${F('Número',esc(f.num))}${F('Empresa',esc(e?.nome||empN(f.cli)),1)}${F('CNPJ / CPF',esc(e?.doc||''))}${F('Inscr. municipal',esc(e?.im||''))}${F('Inscr. estadual / RG',esc(e?.ie||''))}
+  ${F('Conta',esc(tabN(p0.conta)||''))}${F('Centro de custo',esc(p0.cc||''))}${F('Total produtos R$',fmt(prod))}${F('Forma pagamento',esc(p0.forma||''))}${F('Total serviços R$',fmt(serv))}${F('Pagamento',esc(tabN(f.cond)||''))}
+  ${F('Total desconto R$',fmt(f.descT||0))}${F('1º vencimento',ts[0]?br(ts[0].venc):'—')}${F('Total nota R$',fmt(f.valor))}${F('Data saída / comp.',br(f.emi))}${F('Faturado em',fmtEm(f.em))}${F('Referência / pedido',esc(f.ped))}${F('Responsável',quem(f.por)||'—')}${F('Status',fatSt(f))}
+  ${f.antUsado?F('Antecipação compensada',brl(f.antUsado)):''}${f.canc?F('Justificativa cancelamento',`${esc(f.canc.just)} · ${quem(f.canc.por)} ${fmtEm(f.canc.em)}`,1):''}
+  ${F('Endereço',esc([e?.rua,e?.num,e?.bairro,e?.cidade,e?.uf].filter(Boolean).join(', ')||'—'),1)}${F('Entrega',esc(peds.map(p=>[obraN(p.obraId)||p.obra,p.end,p.cidade].filter(Boolean).join(' - ')).join(' | ')||'—'),1)}</div>
+  <div class="cb"><div class="small mute" style="margin-bottom:6px">ITENS (${it.length})</div><div class="scroll"><table><thead><tr><th>Discriminação</th><th class="n">Qtd</th><th>Un</th><th class="n">Unitário</th><th class="n">Total</th></tr></thead><tbody>${it.map(x=>`<tr><td class="small">${esc(x.desc)}</td><td class="n">${fmt0(x.qtd)}</td><td>${esc(x.un)}</td><td class="n">${fmt(x.preco)}</td><td class="n">${fmt(x.tot)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="small mute" style="margin:10px 0 6px">PARCELAS (${ts.length})</div><table><tbody>${ts.map(t=>`<tr><td>${esc(t.num)} ${esc(t.parc||'')}</td><td>${br(t.venc)}</td><td class="n">${brl(t.valor)}</td><td>${chip(tSt(t))}</td></tr>`).join('')}</tbody></table></div>
+  <div class="acts">${!f.canc&&!pg?`<button type="button" class="btn w" data-act="fatCanc" data-id="${esc(f.id)}">Cancelar fatura</button>`:''}<button type="button" class="btn" data-act="fatPrint" data-id="${esc(f.id)}">Imprimir</button><button type="button" class="btn p" data-act="close">Fechar</button></div>`;onSave=null;ov.classList.add('on');nomes()};
+XA.fatCanc=(b,id)=>{const f=S.fat.find(x=>x.id===id);form(`Cancelar ${f.num}`,[{k:'just',l:'Justificativa do cancelamento',req:1,w:1}],d=>{
+  S.rec.filter(t=>f.tit?.includes(t.id)).forEach(t=>{(t.hist||[]).filter(h=>h.ant).forEach(h=>{const a=S.rec.find(x=>x.antec&&x.num===h.ant);if(a)a.uso=(a.uso||[]).filter(u=>u.tit!==t.id)});del('rec',t.id)});
+  S.ped.forEach(p=>{let m=0;p.cargas.forEach(c=>{if(c.fat===f.num){c.fat=null;m=1}});if(p.bombaFat===f.num)p.bombaFat=null;if(p.itensFat===f.num)p.itensFat=null;if(m&&p.st==='Fechado')p.st='Aberto'});
+  f.canc={just:d.just,...carimbo()};toast(`${f.num} cancelada. As ordens de serviço voltaram para "A faturar".`)},'Cancelar fatura')};
+function fatDoc(f){const e=emp(f.cli),E=dadosEmpresa(),it=fatItens(f),ts=S.rec.filter(t=>f.tit?.includes(t.id)).sort((a,b)=>a.venc.localeCompare(b.venc));
+  return `<div class="osdoc"><table class="g"><tr><td style="width:65%"><b style="font-size:15px">${esc(E.nome||'')}</b><div>CNPJ ${esc(E.doc||'')} · ${esc(E.fone||'')}</div></td><td><b style="font-size:15px">FATURA ${esc(f.num.replace(/\D/g,''))}</b><div>EMISSÃO ${br(f.emi)}</div></td></tr></table>
+  <table class="g"><tr><td colspan="2"><b>CLIENTE</b> ${esc(e?.nome||empN(f.cli))} · ${esc(e?.doc||'')}</td></tr><tr><td colspan="2"><b>ENDEREÇO</b> ${esc([e?.rua,e?.num,e?.bairro,e?.cidade,e?.uf].filter(Boolean).join(', '))}</td></tr></table>
+  <table class="g"><tr><th style="text-align:left">DISCRIMINAÇÃO</th><th>QTD</th><th>UN</th><th>UNITÁRIO</th><th>TOTAL</th></tr>${it.map(x=>`<tr><td>${esc(x.desc)}</td><td style="text-align:right">${fmt0(x.qtd)}</td><td>${esc(x.un)}</td><td style="text-align:right">${fmt(x.preco)}</td><td style="text-align:right">${fmt(x.tot)}</td></tr>`).join('')}
+  <tr><td colspan="4" style="text-align:right"><b>TOTAL DA FATURA</b></td><td style="text-align:right"><b>${fmt(f.valor)}</b></td></tr></table>
+  <table class="g"><tr><th style="text-align:left">PARCELA</th><th>VENCIMENTO</th><th>VALOR</th></tr>${ts.map(t=>`<tr><td>${esc(t.parc||'1/1')}</td><td style="text-align:center">${br(t.venc)}</td><td style="text-align:right">${fmt(t.valor)}</td></tr>`).join('')}</table></div>`}
+XA.fatPrint=(b,id)=>{const f=S.fat.find(x=>x.id===id);printDoc(fatDoc(f),'Fatura '+f.num.replace(/\W+/g,' ').trim())};
+XA.cartaPrev=(b,id)=>{const box=document.getElementById('cartaBox');if(box.innerHTML){box.innerHTML='';return}
+  const p=S.ped.find(x=>x.id===id),c0=p.cargas.find(x=>x.n==b.dataset.n),g=k=>dlg.querySelector(`[name=${k}]`)?.value||'',v=S.fro.find(x=>x.id===g('cam'));
+  const c={...c0,vol:num(g('vol'))||c0.vol,umA:num(g('umA')),umAA:num(g('umAA')),cam:v?.id,placa:v?.placa,mot:g('mot'),lacre:g('lacre'),hs:g('hs')};
+  box.innerHTML=`<div class="cb" style="background:#fff;color:#000;overflow:auto"><style>${OSCSS}</style>${cartaHTML(p,c)}</div>`};
+document.addEventListener('change',e=>{if(e.target.name==='cam'&&dlg.contains(e.target)){const v=S.fro.find(x=>x.id===e.target.value),m=dlg.querySelector('[name=mot]');if(v&&m)m.value=v.mot||''}});
+const nomeEu=()=>'';
+/* Laboratório no modelo do SIGA: uma ficha por remessa com 4 CPs (2 aos 7 dias, 2 aos 28), prensa em toneladas */
+const CP_IDADES=[[7,1],[7,2],[28,1],[28,2]];
+function cpGerar(p,c,t){const base=String(c.rem).replace(/\D/g,'').replace(/^0+/,'');
+  CP_IDADES.forEach(([id,k],i)=>S.cps.push({id:uid('CP'),ped:p.id,c:c.n,rem:c.rem,mold:today(),idade:id,seq:k,et:`${base}-${i+1}`,ativo:true,fck:t.fck,tr:p.tr,res:null,ton:null}))}
+const tonMPa=(ton,d)=>{const dm=(d||100);return r2(ton*1000*9.80665/(Math.PI*(dm/2)**2))};
+function labFichas(){const by={};S.cps.forEach(c=>{const k=c.rem||c.ped+'#'+c.c;(by[k]=by[k]||{rem:c.rem,ped:c.ped,c:c.c,mold:c.mold,fck:c.fck,cps:[]}).cps.push(c)});
+  return Object.values(by).map(f=>{const at=f.cps.filter(c=>c.ativo!==false),r28=at.filter(c=>c.idade===28&&c.res!=null),feitos=at.filter(c=>c.res!=null);
+    f.final=r28.length?Math.max(...r28.map(c=>c.res)):null;f.st=!feitos.length?'Gerado':at.every(c=>c.res!=null)?'Concluído':'Em processo';
+    f.conf=f.final==null?null:f.final>=f.fck;f.prox=at.filter(c=>c.res==null).map(c=>addD(c.mold,c.idade)).sort()[0]||'';return f})}
+const labSt=f=>f.st==='Concluído'?(f.conf?'Conforme':'Não conforme'):f.prox&&f.prox<today()?'Atrasado':f.prox===today()?'Romper hoje':f.st;
+V.laboratorio=()=>{const F=labFichas(),fe=F.filter(f=>f.final!=null),conf=fe.filter(f=>f.conf).length,sg=q('st','Abertos');
+  const rows=F.filter(f=>sg==='Todos'||(sg==='Abertos')===(f.st!=='Concluído')).sort((a,b)=>(a.prox||'9').localeCompare(b.prox||'9')||b.mold.localeCompare(a.mold));
+  return `<div class="kpis"><div class="kpi"><span>Conformidade aos 28 dias</span><b>${fe.length?fmt0(conf/fe.length*100,0)+'%':'—'}</b><em>${conf} de ${fe.length} remessas</em></div><div class="kpi"><span>Romper hoje</span><b>${S.cps.filter(c=>c.ativo!==false&&cpSt(c)==='Romper hoje').length}</b><em>corpos de prova</em></div><div class="kpi"><span>Atrasados</span><b>${S.cps.filter(c=>c.ativo!==false&&cpSt(c)==='Atrasado').length}</b><em>corpos de prova</em></div><div class="kpi"><span>Em processo</span><b>${F.filter(f=>f.st==='Em processo').length}</b><em>fichas</em></div></div>`+
+  list({acts:'<span class="mute small">Cada remessa marcada com "Gerar CP/laboratório" gera 4 corpos de prova: 2 aos 7 dias e 2 aos 28. Digite a leitura da prensa em toneladas ou o fck em MPa.</span>',sel:false,
+    filters:seg('st',[['Abertos','Gerado / em processo'],['Concluídos','Concluídos'],['Todos','Todos']],sg),
+    cols:[{h:'Documento',f:f=>`<b>${esc(f.rem||f.ped+' · carga '+f.c)}</b>`,t:f=>f.rem||f.ped},{h:'Moldagem',f:f=>br(f.mold),t:f=>f.mold},{h:'Cliente',f:f=>esc(empN(S.ped.find(p=>p.id===f.ped)?.cli)),t:f=>empN(S.ped.find(p=>p.id===f.ped)?.cli)},{h:'Traço',f:f=>`<span class="small">${esc(trc(S.ped.find(p=>p.id===f.ped)?.tr)?.cod||'')}</span>`},
+      {h:'Fck projeto',n:1,f:f=>fmt(f.fck)},{h:'7 dias',n:1,f:f=>f.cps.filter(c=>c.idade===7).map(c=>c.res!=null?fmt(c.res):'—').join(' / ')},{h:'28 dias',n:1,f:f=>f.cps.filter(c=>c.idade===28).map(c=>c.res!=null?fmt(c.res):'—').join(' / ')},
+      {h:'Fck final',n:1,f:f=>f.final!=null?`<b style="color:${f.conf?'var(--ok)':'var(--bad)'}">${fmt(f.final)}</b>`:'—'},{h:'Próx. rompimento',f:f=>f.prox?br(f.prox):'—'},{h:'Status',f:f=>chip(labSt(f))}],
+    rows:rows.map(f=>({...f,id:f.cps[0].id})),open:'labAbrir'})};
+XA.labAbrir=(b,id)=>{const c0=S.cps.find(x=>x.id===id);if(!c0)return;const f=labFichas().find(x=>x.cps.includes(c0)),p=S.ped.find(x=>x.id===f.ped),ex=[...f.cps].sort((a,b)=>a.idade-b.idade||(a.seq||0)-(b.seq||0)),usa=new Set(),base=String(f.rem||'').replace(/\D/g,'').replace(/^0+/,'');
+  const cps=CP_IDADES.map(([id,k],i)=>{const c=ex.find(x=>!usa.has(x)&&x.idade===id);if(c){usa.add(c);c.seq=c.seq||k;return c}return {id:uid('CP'),ped:f.ped,c:f.c,rem:f.rem,mold:f.mold,idade:id,seq:k,et:base?base+'-'+(i+1):'',ativo:true,fck:f.fck,res:null,ton:null,_novo:1}});ex.filter(x=>!usa.has(x)).forEach(x=>cps.push(x));
+  const flds=[{k:'cli',l:'Cliente',ro:1,v:empN(p?.cli)||'—'},{k:'diam',l:'Diâmetro do CP (mm)',opts:[['100','100 mm (10×20 cm)'],['150','150 mm (15×30 cm)']],v:String(c0.diam||100),blank:false},{k:'mold',l:'Moldagem',t:'date',v:f.mold}];
+  cps.forEach((c,i)=>flds.push({k:'at'+i,l:`CP ${i+1} · ${c.idade} dias · romper ${br(addD(c.mold,c.idade))}`,t:'check',v:c.ativo!==false},{k:'et'+i,l:`Etiqueta ${i+1}`,v:c.et||''},{k:'ton'+i,l:'Prensa (ton)',t:'number',v:c.ton??''},{k:'res'+i,l:`Fck ${c.idade}D-${c.seq||i%2+1} (MPa)`,t:'number',v:c.res??'',ph:'calcula pela prensa'}));
+  flds.push({k:'obs',l:'Observações',t:'area',w:1,v:c0.obs||''});
+  form(`${f.rem||f.ped+' · carga '+f.c} · fck ${fmt0(f.fck)} MPa`,flds,d=>{
+    cps.forEach((c,i)=>{c.diam=num(d.diam)||100;c.mold=d.mold||c.mold;c.et=d['et'+i];c.ativo=!!d['at'+i];c.ton=d['ton'+i]===''?null:num(d['ton'+i]);
+      c.res=d['res'+i]!==''&&d['res'+i]!=null?num(d['res'+i]):c.ton!=null?tonMPa(c.ton,c.diam):null;c.obs=d.obs;if(c._novo){delete c._novo;S.cps.push(c)}});
+    const g=labFichas().find(x=>x.cps.includes(c0));toast(`Ficha ${g.st.toLowerCase()}${g.final!=null?` · fck final ${fmt(g.final)} MPa (${g.conf?'conforme':'não conforme'})`:''}.`)},'Salvar',
+    '<div class="cb small mute">Ao preencher só a prensa, o fck é calculado: força (t × 9,807 kN) ÷ área do CP. O fck final é o maior resultado aos 28 dias.</div>')};
+/* Backup completo: exportar e restaurar (usado na migração para o PocketHost) */
+XA.backupExp=()=>{const o={app:'erp-concreteira',v:6,em:new Date().toISOString()};Object.keys(COLS).forEach(k=>o[k]=S[k]||[]);
+  baixar(`erp-backup-${today().replace(/-/g,'')}.json`,JSON.stringify(o));toast('Backup gerado com '+Object.keys(COLS).reduce((s,k)=>s+(S[k]||[]).length,0)+' registros.')};
+document.addEventListener('change',async e=>{if(e.target.id!=='backupFile'||!e.target.files[0])return;let o;try{o=JSON.parse(await e.target.files[0].text())}catch(x){toast('Arquivo inválido.');return}
+  if(o?.app!=='erp-concreteira'){toast('Este arquivo não é um backup do ERP.');return}const n=Object.keys(COLS).reduce((s,k)=>s+(o[k]||[]).length,0);e.target.value='';
+  confirmar(`Restaurar ${n} registros do backup de ${fmtEm(o.em)}? Registros com o mesmo código são substituídos; os outros continuam.`,()=>{
+    Object.keys(COLS).forEach(k=>(o[k]||[]).forEach(r=>{const i=(S[k]=S[k]||[]).findIndex(x=>x.id===r.id);if(i>=0)Object.assign(S[k][i],r);else S[k].push(r)}));toast(`${n} registros restaurados.`)},'Restaurar')});
+

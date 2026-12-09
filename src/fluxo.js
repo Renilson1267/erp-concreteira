@@ -1,0 +1,85 @@
+/* ---------- Fluxo: obra → aprovação do gerente → produção → carregamento → ordem de serviço ---------- */
+const aprovado=p=>!p.aprov||p.aprov.st==='Aprovado';
+const aprSt=p=>p.stage==='ORC'?'Orçamento':p.st==='Cancelado'?'Cancelado':!p.aprov?'Aprovado':p.aprov.st==='Pendente'?'Aguardando aprovação':p.aprov.st;
+let GERENTE=true;
+(async()=>{try{const u=await window.claude?.use?.('user');if(u){const e=await u.canEdit();GERENTE=e!==false}}catch(e){}})();
+const ehGerente=()=>MODE!=='db'||(USRINFO?pode('comercial','aprovar'):GERENTE);
+const obrasDo=cid=>S.obras.filter(o=>o.cli===cid&&o.st!=='Inativa');
+const obraN=id=>S.obras.find(o=>o.id===id)?.nome||'';
+const obraEnd=o=>[[o.rua,o.num].filter(Boolean).join(', '),o.bairro].filter(Boolean).join(' · ');
+/* Obras (cadastro no Comercial) */
+V.obras=()=>{
+  if(REC)return obraRec();
+  const rows=S.obras.slice().sort((a,b)=>empN(a.cli).localeCompare(empN(b.cli),'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR'));
+  return list({acts:`<button class="btn p" data-act="obraNova">${I('M12 5v14M5 12h14')}Nova obra</button><span class="small mute">Fluxo: cliente → obra → pedido → aprovação do gerente → produção → carregamento → ordem de serviço.</span>`,sel:false,
+    cols:[{h:'Cliente',f:o=>`<b>${esc(empN(o.cli))}</b>`,t:o=>empN(o.cli)},{h:'Obra',f:o=>esc(o.nome),t:o=>o.nome},{h:'Endereço',f:o=>`<span class="small">${esc(obraEnd(o))}</span>`,t:o=>obraEnd(o)},{h:'Cidade',f:o=>`${esc(o.cidade||'')}${o.uf?'/'+esc(o.uf):''}`,t:o=>o.cidade},{h:'Contato',f:o=>`${esc(o.contato||'')}<div class="small mute">${esc(o.fone||'')}</div>`,t:o=>o.contato},{h:'Pedidos',n:1,f:o=>S.ped.filter(p=>p.obraId===o.id&&p.st!=='Cancelado').length},{h:'Entregue',n:1,f:o=>fmt0(S.ped.filter(p=>p.obraId===o.id).reduce((s,p)=>s+pedEnt(p),0))+' m³'},{h:'Status',f:o=>chip(o.st==='Inativa'?'Inativo':'Ativo')}],
+    rows,open:'obraAbrir'});
+};
+function obraRec(){
+  const o=REC.id?S.obras.find(x=>x.id===REC.id):{id:'',cli:REC.cli||'',nome:'',uf:'PB',reg:S.reg[0]?.id||'',ida:30,st:'Ativa'};if(!o)return '<div class="empty">Obra não encontrada.</div>';
+  const peds=S.ped.filter(p=>p.obraId===o.id).sort((a,b)=>b.data.localeCompare(a.data));
+  return `<form class="ff-form" id="rf" data-kind="obra">${empList('dl_cli','Cliente')}<div class="rec"><div class="card">${recHead(o.id?'OBRA · '+esc(o.nome):'Nova obra',`${o.id?`<button type="button" class="btn" data-act="pedDaObra" data-id="${esc(o.id)}">Novo pedido</button>`:''}<button class="btn p">Salvar</button>`)}
+  <div class="ff">${fld('Cliente','cli',empVal(o.cli),{list:'dl_cli',req:1,w:1,ph:'Digite nome ou CNPJ do cliente já cadastrado'})}${fld('Nome da obra','nome',o.nome,{req:1,ph:'Ex.: Edifício Aurora'})}${fld('Código / CEI-CNO','cod',o.cod)}
+  ${fld('Engenheiro / responsável','resp',o.resp)}${fld('Contato na obra','contato',o.contato)}${fld('Telefone','fone',o.fone,{t:'tel'})}${fld('Status','st',o.st||'Ativa',{opts:[['Ativa','Ativa'],['Inativa','Inativa']],blank:false})}</div>
+  <div class="sec"><div class="ch">Endereço da obra</div><div class="ff">${endFields('',o)}${fld('Região de preço','reg',o.reg,{opts:S.reg.map(r=>[r.id,`${r.nome} (+${brl(r.adic)}/m³)`]),blank:false})}${fld('Tempo de viagem da usina (min)','ida',o.ida,{t:'number'})}${fld('Ponto de referência / acesso','obs',o.obs,{t:'area',w:1})}</div></div></div>
+  <div class="side">${o.id?`<div class="card"><h3>Pedidos desta obra</h3><table><tbody>${peds.map(p=>`<tr class="rw" data-act="pedAbrir" data-id="${esc(p.id)}"><td>${esc(p.id)}<div class="small mute">${brs(p.data)} · ${fmt0(p.vol)} m³</div></td><td>${chip(aprSt(p))}</td></tr>`).join('')||'<tr><td class="empty">Nenhum pedido.</td></tr>'}</tbody></table></div>`:''}</div></div></form>`;
+}
+function obraSalvar(f){const d=fdata(f),cli=empFrom(d.cli);if(!cli){toast('Escolha um cliente já cadastrado (lista de Empresas).');return}
+  const o=REC.id?S.obras.find(x=>x.id===REC.id):{id:uid('OB'),...carimbo()};
+  Object.assign(o,d,{cli,cep:fmtCep(d.cep),ida:num(d.ida)||30});if(!REC.id){S.obras.push(o);REC={v:'obra',id:o.id}}save();toast('Obra salva. Agora crie o pedido de concreto para ela.');render()}
+/* Aprovação do gerente */
+V.aprovacao=()=>{
+  const st=q('st','Pendente'),rows=S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&(st==='Todos'?p.aprov:(p.aprov?.st===st))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+  const cred=p=>{const c=emp(p.cli),ab=S.rec.filter(x=>x.emp===p.cli&&tSt(x)!=='Baixada').reduce((s,x)=>s+saldo(x),0),vc=S.rec.filter(x=>x.emp===p.cli&&venc(x)).reduce((s,x)=>s+saldo(x),0),uso=c?.lim?(ab+pedTot(p))/c.lim*100:0;
+    return `<span class="small">${vc?`<b style="color:var(--bad)">vencido ${brl(vc)}</b> · `:''}aberto ${brl(ab)}${c?.lim?` · <b style="color:${uso>100?'var(--bad)':uso>80?'var(--warn)':'var(--ok)'}">${fmt0(uso,0)}% do limite</b>`:' · sem limite'}</span>`};
+  return `${ehGerente()?'':'<div class="card"><div class="cb">Só o gerente (acesso de edição ao aplicativo) aprova pedidos. Você pode acompanhar o andamento aqui.</div></div>'}`+list({acts:`<button class="btn p" data-act="aprovarSel" ${ehGerente()?'':'disabled'}>${I('M20 6L9 17l-5-5')}Aprovar selecionados</button>`,
+    filters:seg('st',[['Pendente','Aguardando'],['Aprovado','Aprovados'],['Reprovado','Reprovados'],['Todos','Todos']],st),
+    cols:[{h:'Pedido',f:p=>`<b>${esc(p.id)}</b>`,t:p=>p.id},{h:'Cliente',f:p=>esc(empN(p.cli)),t:p=>empN(p.cli)},{h:'Obra',f:p=>esc(obraN(p.obraId)||p.obra),t:p=>obraN(p.obraId)+' '+p.obra},{h:'Entrega',f:p=>`${brs(p.data)} ${p.hora}`},{h:'Volume',n:1,f:p=>fmt0(p.vol)+' m³'},{h:'Total',n:1,f:p=>fmt(pedTot(p))},{h:'Pagamento',f:p=>`<span class="small">${esc(tabN(p.cond))} · ${esc(p.forma)}</span>`},{h:'Crédito do cliente',f:cred},{h:'Vendedor',f:p=>esc(vendN(p.vend))},{h:'Status',f:p=>chip(aprSt(p))+(p.aprov?.por?`<div class="small mute">${quem(p.aprov.por)} ${fmtEm(p.aprov.em)}</div>`:'')+(p.aprov?.obs?`<div class="small mute">${esc(p.aprov.obs)}</div>`:'')},
+      {h:'',f:p=>p.aprov?.st==='Pendente'&&ehGerente()?`<div class="bar1" style="margin:0"><button class="btn p" data-act="aprovar" data-id="${esc(p.id)}">Aprovar</button><button class="btn w" data-act="reprovar" data-id="${esc(p.id)}">Reprovar</button></div>`:''}],rows,open:'pedAbrir',key:p=>p.id});
+};
+/* Ordem de serviço / recibo de entrega em duas vias (modelo da usina) */
+const OBS_PADRAO='Taxa de bomba: R$ 1.500,00/dia independente de volume aplicado\nProposta válida por 30 dias.\nEmitimos ART se necessário.\nReajuste: Caso seja necessário informaremos com 30 dias de antecedência.\nFicando condicionado as condições de acesso da bomba e betoneiras.';
+const CURA_PADRAO='Exposto ao sol e ao vento, o concreto perde a água antes de endurecer, o que ocasiona trincas e fissuras. Por isso, deve ser realizado o processo de cura úmida, pelo menos, três vezes ao dia e sete dias consecutivos.';
+function dadosEmpresa(){const x=S.tab.find(y=>y.id==='cfg-empresa')||{};return {nome:x.nome||tabL('unid')[0]?.nome||'CONCRETEIRA',doc:x.doc||'',end:x.end||'',cidade:x.cidade||'',uf:x.uf||'',fone:x.fone||'',logo:x.logo||'',folga:x.folga??15,obs:x.obs??OBS_PADRAO,cura:x.cura??CURA_PADRAO,nfuf:x.nfuf||x.uf||''}}
+function osHTML(p,c){const e=emp(p.cli),o=S.obras.find(x=>x.id===p.obraId),t=trc(p.tr),E=dadosEmpresa(),nro=String(+String(c.rem).replace(/\D/g,'')||c.rem);
+  const tit=p.fat==='Nota Fiscal'?'REMESSA':'RECIBO',dt=br(ymd(new Date(c.sai))),agora=new Date(),imp=`${br(ymd(agora))} ${pad(agora.getHours())}:${pad(agora.getMinutes())}`;
+  const endDest=o?[o.rua,o.num].filter(Boolean).join(', '):(e?.ent_rua||e?.rua||p.end||''),bai=o?.bairro||e?.ent_bairro||e?.bairro||'',mun=o?`${o.cidade||''}, ${o.uf||''}`:`${p.cidade||e?.cidade||''}, ${p.uf||e?.uf||''}`,cep=o?.cep||e?.ent_cep||e?.cep||'';
+  const desc=p.bomba?'DESCARGA BOMBEADA':'DESCARGA CONVENCIONAL';
+  const dadic=`CONTRATANTE: ${e?.nome||empN(p.cli)} - CNPJ/CPF: ${e?.doc||''} - MOTORISTA: ${c.mot||''} - LACRE: ${c.lacre||''} - PLACA: ${c.placa||''} - ${desc}`.toUpperCase();
+  const cel=(l,v='',cls='')=>`<td class="${cls}"><span>${l}</span><b>${esc(v)}</b></td>`;
+  const pagina=(via)=>`<section class="os">
+  <div class="hd"><div class="lg">${E.logo?`<img src="${E.logo}" alt="">`:''}</div><div class="nm">${esc(E.nome)}</div><div class="nr"><b>${tit} Nº ${esc(nro)}</b></div>
+   <div class="ad">${esc([E.end,[E.cidade,E.uf].filter(Boolean).join(', ')].filter(Boolean).join(' - '))}<br>${esc([E.fone&&'Telefone: '+E.fone,E.doc&&'CNPJ: '+E.doc].filter(Boolean).join(' - '))}</div><div class="de">Data de emissão: ${dt}</div></div>
+  <div class="box"><div class="bt">DADOS DO DESTINATÁRIO</div><table class="kv"><tr><td>Nome:</td><td colspan="3">${esc(e?.nome||empN(p.cli))}</td></tr><tr><td>Endereço:</td><td>${esc(endDest)}</td><td>Bairro:</td><td>${esc(bai)}</td></tr><tr><td>Município:</td><td>${esc(mun)}</td><td>CEP:</td><td>${esc(cep)}</td></tr><tr><td>CNPJ/CPF:</td><td>${esc(e?.doc||'')}</td><td>Telefone:</td><td>${esc(o?.fone||e?.fone||'')}</td></tr></table>
+   <table class="it"><tr class="ih"><td>Quantidade</td><td>Unidade</td><td>Discriminação</td></tr><tr><td class="q">${fmt(c.vol)}</td><td>m3</td><td>${esc(t?.cod||'')}${o?` · OBRA: ${esc(o.nome)}`:''}</td></tr></table></div>
+  <table class="g"><tr><th colspan="5">VERIFICAÇÃO SLUMP - CENTRAL</th></tr><tr>${cel('SLUMP MEDIDO')}${cel('SLUMP SAÍDA')}${cel('ÁGUA ADIC. (LITROS)')}${cel('MOLDAGEM')}${cel('VISTO MOTORISTA')}</tr><tr>${cel('SLUMP MEDIDO')}${cel('SLUMP SAÍDA')}${cel('ÁGUA ADIC. (LITROS)')}${cel('PEÇA CONCRETADA',p.obra)}${cel('VISTO MOTORISTA')}</tr></table>
+  <table class="g"><tr><th colspan="6">DADOS DE TRANSPORTE</th></tr><tr>${cel('PLACA',c.placa,'c')}${cel('MOTORISTA',c.mot,'c')}${cel('LACRE',c.lacre,'c')}${cel('KM INICIAL')}${cel('KM FINAL')}${cel('HORA CARGA',c.hs,'c')}</tr>
+   <tr>${cel('SAÍDA CENTRAL')}${cel('CHEGADA OBRA')}${cel('INÍCIO DESCARGA')}${cel('FIM DESCARGA')}${cel('SAÍDA OBRA')}${cel('CHEGADA CENTRAL')}</tr><tr>${cel('VISTO OBRA')}<td></td><td></td><td></td><td></td><td></td></tr></table>
+  <div class="ob">Observações: FOLGA DE ÁGUA: ${esc(E.folga)}L/m3 PED ${esc(p.id)} &nbsp; VENDEDOR: ${esc((vendN(p.vend)||'').toUpperCase())} CONTATO: ${esc(p.contato||o?.contato||'')} OBS: ${esc(p.obs||'')} · CARGA ${c.n} DE ${p.cargas.length}${p.bomba?' · BOMBA: '+esc(empN(p.bomba.emp)||p.bomba.veic||''):''}<br>
+   ${esc(E.obs).replace(/\n/g,'<br>')}<br>Pagamento ${esc([tabN(p.cond),p.forma].filter(Boolean).join(' - ').toUpperCase())}${E.nfuf&&p.fat==='Nota Fiscal'?`<br>Nota Fiscal emitida em ${esc(E.nfuf)}`:''}<br>${esc(dadic)}</div>
+  <div class="im">IMPORTANTE: ${esc(E.cura)}</div>
+  <div class="tr"><b>TERMO DE RESPONSABILIDADE</b><p>DETERMINO A ADIÇÃO DE _____ LITROS DE ÁGUA NESTA CARGA. TENHO CIÊNCIA DA ALTERAÇÃO NAS PROPRIEDADES DO CONCRETO.</p><p class="as">DATA : _____/_____/____ <span>ASSINATURA DO RESPONSÁVEL : ________________________________________________</span></p></div>
+  <div class="tr"><p><b>${tit} Nº ${esc(nro)}</b> &nbsp; RECEBEMOS DE ${esc(E.nome.toUpperCase())} OS ITENS LISTADOS</p><p class="as" style="margin-top:22px">DATA : _____/_____/____ <span>ASSINATURA DO RESPONSÁVEL : ________________________________________________</span></p></div>
+  <div class="ft"><span>${esc(E.nome)}</span><span>${via}</span><span>Impresso em ${imp}</span></div></section>`;
+  return `<div class="osdoc">${pagina('1ª VIA - CLIENTE')}${pagina('2ª VIA - EMPRESA')}</div>`}
+const OSCSS=`.osdoc{font:10.5px/1.3 Arial,Helvetica,sans-serif;color:#000;background:#fff}.osdoc table{font-size:inherit;color:inherit}.os{border:1px solid #000;padding:0;margin:0 auto 14px;max-width:190mm;page-break-after:always;break-after:page}.os:last-child{page-break-after:auto;break-after:auto}
+.hd{display:grid;grid-template-columns:28% 1fr 26%;grid-template-rows:auto auto;border-bottom:1px solid #000}.hd .lg{padding:6px 8px;display:flex;align-items:center}.hd .lg img{max-width:100%;max-height:52px}.hd .nm{font-size:17px;font-weight:700;text-align:center;align-self:center;padding:6px}.hd .nr{border-left:1px solid #000;font-size:17px;display:grid;place-items:center;padding:6px}.hd .ad{grid-column:1/3;padding:2px 8px 6px;font-size:10.5px}.hd .de{border-left:1px solid #000;padding:2px 8px 6px;text-align:center}
+.box{border-bottom:1px solid #000}.bt{text-align:center;font-weight:700;padding:8px 0 4px}.kv{width:100%;border-collapse:collapse;margin:2px 8px 6px;width:calc(100% - 16px)}.kv td{padding:1px 4px;vertical-align:top}.kv td:nth-child(odd){width:12%;white-space:nowrap}
+.it{width:100%;border-collapse:collapse}.it .ih td{background:#e6e6e6;border-top:1px solid #000;border-bottom:1px solid #000;padding:3px 8px}.it td{padding:3px 8px}.it .q{text-align:right;width:70px}
+table.g{width:calc(100% - 16px);margin:14px 8px 0;border-collapse:collapse;table-layout:fixed}table.g th{background:#e6e6e6;border:1px solid #000;padding:4px;font-size:10.5px}table.g td{border:1px solid #000;height:38px;vertical-align:top;padding:3px 4px}table.g td span{display:block;font-size:9.5px}table.g td b{display:block;font-weight:400;font-size:11px;margin-top:6px}table.g td.c b{text-align:center}
+.ob{margin:8px 8px 0;font-size:10px}.im{margin:10px 8px 0;font-size:11px}.tr{border-top:1px solid #000;margin:6px 8px 0;padding-top:6px;font-size:10px}.tr p{margin:6px 0}.as{display:flex;justify-content:space-between;gap:20px;margin-top:16px}.ft{display:flex;justify-content:space-between;margin:14px 8px 6px;font-size:8.5px}
+@page{size:A4;margin:8mm}`;
+function osAbrir(pid,n){const p=S.ped.find(x=>x.id===pid),c=p?.cargas.find(x=>x.n==n);if(!c?.rem){toast('A ordem de serviço sai no carregamento.');return}
+  dlg.innerHTML=`<h3>Ordem de serviço ${esc(c.rem)} · 1ª via cliente e 2ª via empresa</h3><div class="cb" style="background:#fff;overflow:auto;color:#000"><style>${OSCSS}</style>${osHTML(p,c)}</div><div class="acts"><button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn p" data-act="osPrint" data-id="${esc(p.id)}" data-n="${c.n}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir 2 vias</button></div>`;
+  onSave=null;ov.classList.add('on')}
+async function osImprimir(pid,n){const p=S.ped.find(x=>x.id===pid),c=p.cargas.find(x=>x.n==n),html=osHTML(p,c);
+  (c.osImp=c.osImp||[]).push(carimbo());save();
+  if(DESK?.window?.print){let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
+    pa.innerHTML=`<style>${OSCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${html}`;
+    try{await DESK.window.print();return}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}}
+  await baixar(`OS ${c.rem.replace(/\W+/g,' ').trim()}.html`,`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(c.rem)}</title><style>${OSCSS}body{margin:0}</style></head><body onload="print()">${html}</body></html>`);
+  toast('Abra o arquivo baixado: ele já abre a impressão das 2 vias.')}
+/* dados da empresa para o cabeçalho da OS */
+function empresaForm(){const E=dadosEmpresa();form('Dados da empresa para a ordem de serviço',[{k:'nome',l:'Razão social',v:E.nome,req:1,w:1},{k:'doc',l:'CNPJ',v:E.doc},{k:'fone',l:'Telefone',v:E.fone},{k:'end',l:'Endereço da usina',v:E.end,w:1},{k:'cidade',l:'Cidade',v:E.cidade},{k:'uf',l:'UF',opts:UFS.map(u=>[u,u]),v:E.uf},{k:'folga',l:'Folga de água (L/m³)',t:'number',v:E.folga},{k:'nfuf',l:'Nota fiscal emitida em (UF)',v:E.nfuf},{k:'obs',l:'Observações impressas em toda OS',t:'area',v:E.obs,w:1},{k:'cura',l:'Aviso IMPORTANTE (cura)',t:'area',v:E.cura,w:1}],d=>{const x=S.tab.find(y=>y.id==='cfg-empresa');const o={id:'cfg-empresa',lista:'cfg',...d,doc:fmtDoc(d.doc),folga:num(d.folga),logo:x?.logo||''};x?Object.assign(x,o):S.tab.push(o);toast('Cabeçalho e textos da ordem de serviço atualizados.')},'Salvar',`<div class="cb" style="border-top:1px solid var(--line)"><span class="small mute">LOGOTIPO</span><div class="bar1" style="margin-top:6px">${E.logo?`<img src="${E.logo}" alt="" style="max-height:44px;background:#fff;padding:2px;border:1px solid var(--line)">`:'<span class="small mute">Sem logotipo.</span>'}<label class="btn" style="cursor:pointer">${E.logo?'Trocar':'Enviar'} logotipo<input type="file" accept="image/*" id="logoFile" hidden></label></div></div>`)}
+async function logoUpload(file){const img=new Image(),url=URL.createObjectURL(file);await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});const s=Math.min(1,420/img.width,140/img.height),cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+  const data=cv.toDataURL('image/jpeg',0.85);let o=S.tab.find(y=>y.id==='cfg-empresa');if(!o){o={id:'cfg-empresa',lista:'cfg',...dadosEmpresa()};S.tab.push(o)}o.logo=data;save();toast('Logotipo salvo.');close();empresaForm()}
