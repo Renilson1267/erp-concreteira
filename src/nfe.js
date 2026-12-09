@@ -1,0 +1,82 @@
+/* ---------- Contas a pagar: importar XML da NF-e e ler QR code / código de barras ---------- */
+const xq=(el,path)=>{let n=el;for(const p of path.split('/')){if(!n)return null;n=[...n.children].find(c=>c.localName===p)||null}return n};
+const xt=(el,path)=>xq(el,path)?.textContent?.trim()||'';
+function lerNFe(txt){const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('XML inválido');
+  const inf=[...doc.getElementsByTagName('*')].find(e=>e.localName==='infNFe');if(!inf)throw new Error('não é uma NF-e');
+  const emit=xq(inf,'emit'),ee=xq(emit,'enderEmit'),tot=xq(inf,'total/ICMSTot'),cobr=xq(inf,'cobr');
+  const dups=cobr?[...cobr.children].filter(c=>c.localName==='dup').map(d=>({n:xt(d,'nDup'),venc:xt(d,'dVenc'),valor:num(xt(d,'vDup'))})):[];
+  const itens=[...inf.children].filter(c=>c.localName==='det').map(d=>({nome:xt(d,'prod/xProd'),q:num(xt(d,'prod/qCom')),un:xt(d,'prod/uCom'),v:num(xt(d,'prod/vProd'))}));
+  const tp=xt(inf,'pag/detPag/tPag');
+  return {chave:(inf.getAttribute('Id')||'').replace(/\D/g,''),nNF:xt(inf,'ide/nNF'),serie:xt(inf,'ide/serie'),emi:(xt(inf,'ide/dhEmi')||xt(inf,'ide/dEmi')).slice(0,10),
+    cnpj:xt(emit,'CNPJ')||xt(emit,'CPF'),nome:xt(emit,'xNome'),fant:xt(emit,'xFant'),ie:xt(emit,'IE'),
+    end:{rua:xt(ee,'xLgr'),num:xt(ee,'nro'),bairro:xt(ee,'xBairro'),cidade:xt(ee,'xMun'),uf:xt(ee,'UF'),cep:xt(ee,'CEP'),fone:xt(ee,'fone')},
+    valor:num(xt(tot,'vNF')),dups,itens,forma:{'01':'Dinheiro','03':'Cartão de crédito','04':'Cartão de débito','15':'Boleto','16':'Depósito','17':'PIX','18':'Transferência'}[tp]||(dups.length?'Boleto':'')}}
+function fornecedorDe(d,extra={}){const dg=dig(d);let e=S.cli.find(c=>dig(c.doc)===dg);if(e)return e;
+  e={id:'E-'+dg,tipo:'Fornecedor',pessoa:dg.length===11?'F':'J',nome:String(extra.nome||'FORNECEDOR '+fmtDoc(dg)).toUpperCase(),fant:extra.fant||'',doc:fmtDoc(dg),ie:extra.ie||'',
+    rua:extra.end?.rua||'',num:extra.end?.num||'',bairro:extra.end?.bairro||'',cidade:extra.end?.cidade||'',uf:extra.end?.uf||'',cep:extra.end?.cep?fmtCep(extra.end.cep):'',fone:extra.end?.fone||'',email:'',st:'Ativo',lim:0,desc:0,obs:extra.obs||'',...carimbo()};
+  S.cli.push(e);return e}
+/* importar XML */
+XA.nfeXml=()=>{const i=document.createElement('input');i.type='file';i.accept='.xml,text/xml,application/xml';i.multiple=true;i.onchange=async()=>{const fs=[...i.files];const notas=[];
+  for(const f of fs){try{notas.push({f,n:lerNFe(await f.text())})}catch(e){toast(`${f.name}: ${e.message}.`)}}if(notas.length)nfeConfirmar(notas,0)};i.click()};
+function nfeConfirmar(notas,k){if(k>=notas.length)return;const {f,n}=notas[k];
+  const ja=n.chave&&S.pag.some(t=>t.chave===n.chave);if(ja){toast(`NF-e ${n.nNF} já foi lançada.`);return nfeConfirmar(notas,k+1)}
+  const ex=S.cli.find(c=>dig(c.doc)===dig(n.cnpj)),pars=n.dups.length?n.dups:[{n:'001',venc:addD(n.emi||today(),30),valor:n.valor}];
+  const tab=`<div class="cb"><div class="small mute" style="margin-bottom:6px">PARCELAS ${n.dups.length?'DA NOTA':'(a nota não traz duplicatas: 1 parcela em 30 dias, ajuste se precisar)'}</div><table><thead><tr><th>Parcela</th><th>Vencimento</th><th class="n">Valor</th></tr></thead><tbody>${pars.map((p,i)=>`<tr><td>${i+1}/${pars.length}${p.n?' · '+esc(p.n):''}</td><td><input type="date" name="v_${i}" value="${esc(p.venc)}" style="border:0;border-bottom:1px solid var(--line);background:none;min-height:32px"></td><td class="n"><input type="number" step="any" name="p_${i}" value="${p.valor}" style="width:110px;text-align:right;border:0;border-bottom:1px solid var(--line);background:none;min-height:32px"></td></tr>`).join('')}</tbody></table>
+   ${n.itens.length?`<div class="small mute" style="margin:10px 0 4px">ITENS (${n.itens.length})</div><div class="small">${n.itens.slice(0,8).map(x=>`${esc(x.nome)} · ${fmt0(x.q)} ${esc(x.un)} · ${fmt(x.v)}`).join('<br>')}${n.itens.length>8?`<br>… e mais ${n.itens.length-8}`:''}</div>`:''}
+   <div class="small mute" style="margin-top:8px">${ex?'Fornecedor já cadastrado.':'Fornecedor novo: será cadastrado com os dados do XML.'} O XML fica anexado às parcelas.${notas.length>1?` Nota ${k+1} de ${notas.length}.`:''}</div></div>`;
+  form(`NF-e ${n.nNF}${n.serie?'/'+n.serie:''} · ${n.fant||n.nome}`,[{k:'forn',l:'Credor',v:`${n.nome} · ${fmtDoc(n.cnpj)}`,ro:1,w:1},{k:'num',l:'Nº documento',v:'NFe '+n.nNF,req:1},{k:'emi',l:'Emissão',t:'date',v:n.emi},{k:'total',l:'Valor da nota',v:brl(n.valor),ro:1},
+    {k:'conta',l:'Conta',opts:contasOpt('D'),v:ex?.conta||''},{k:'cc',l:'Centro de custo',opts:tabL('cc').map(x=>[x.nome,x.nome]),v:ex?.cc||''},{k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:n.forma||'Boleto'},
+    {k:'veic',l:'Veículo',opts:S.fro.map(v=>[v.id,`${v.id} · ${v.placa}`])},{k:'obs',l:'Observações',v:`Chave ${n.chave}`,w:1}],d=>{
+    const e=fornecedorDe(n.cnpj,{nome:n.nome,fant:n.fant,ie:n.ie,end:n.end,obs:'Cadastrado pelo XML da NF-e'});const N=pars.length;
+    const ts=pars.map((p,i)=>({...carimbo(),id:uid('P'),tp:'P',num:d.num,emp:e.id,doc:'Nota Fiscal',comp:'',emi:d.emi||today(),forma:d.forma,banco:'',conta:d.conta,cc:d.cc,veic:d.veic||'',vend:'',obs:d.obs,origem:'XML NF-e',chave:n.chave,
+      valor:r2(num(d['p_'+i])),venc:d['v_'+i]||p.venc,parc:`${i+1}/${N}`,desc:0,acr:0,hist:[]}));
+    if(ts.some(t=>!(t.valor>0)||!t.venc)){toast('Confira vencimentos e valores das parcelas.');return false}
+    S.pag.push(...ts);toast(`NF-e ${n.nNF}: ${N} parcela(s) lançada(s) para ${e.fant||e.nome}.`);if(ASSETS)anexarEm(ts,[f]);
+    setTimeout(()=>nfeConfirmar(notas,k+1),400)},'Lançar no contas a pagar',tab)}
+/* QR code, código de barras, linha digitável, PIX copia e cola, chave da NF-e */
+function lerCodigo(raw){const s=String(raw||'').trim();
+  if(/^000201/.test(s)){const tlv=(t)=>{const o={};let i=0;while(i+4<=t.length){const id=t.substr(i,2),l=+t.substr(i+2,2);o[id]=t.substr(i+4,l);i+=4+l}return o};const o=tlv(s),m=tlv(o['26']||'');
+    return {tipo:'PIX',nome:o['59']||'',cidade:o['60']||'',valor:num(o['54']||0),chavePix:m['01']||'',forma:'PIX'}}
+  const ch=(s.match(/\d{44}/)||[])[0];
+  if(ch&&/^(5[0-3]|1[1-7]|2[1-9]|3[1-5]|4[1-3])\d{4}\d{14}(55|65)/.test(ch))return {tipo:'NF-e',chave:ch,cnpj:ch.slice(6,20),nNF:String(+ch.slice(25,34)),emi:`20${ch.slice(2,4)}-${ch.slice(4,6)}-01`};
+  const d=dig(s);let bar='';
+  if(d.length===47)bar=d.slice(0,4)+d.slice(32,47)+d.slice(4,9)+d.slice(10,20)+d.slice(21,31);
+  else if(d.length===48)bar=d.slice(0,11)+d.slice(12,23)+d.slice(24,35)+d.slice(36,47);
+  else if(d.length===44)bar=d;
+  if(bar){if(bar[0]==='8'){const v=['6','7','8','9'].includes(bar[2])?num(bar.slice(4,15))/100:0;return {tipo:'Convênio / concessionária',valor:v,codigo:d,forma:'Boleto'}}
+    const fator=+bar.slice(5,9),valor=num(bar.slice(9,19))/100;let venc='';
+    if(fator){const a=addD('1997-10-07',fator),b=addD('2025-02-22',fator-1000),hoje=today(),dd=x=>Math.abs((new Date(x)-new Date(hoje))/864e5);venc=fator>=1000&&dd(b)<dd(a)?b:a}
+    return {tipo:'Boleto',valor,venc,banco:bar.slice(0,3),codigo:d,forma:'Boleto'}}
+  return null}
+let CAM=null;
+function camParar(){try{CAM?.stream?.getTracks().forEach(t=>t.stop())}catch(e){}if(CAM)CAM.on=false;CAM=null}
+XA.codLer=()=>{dlg.innerHTML=`<h3>Ler QR code ou código de barras</h3><div class="cb"><div id="camBox" style="background:#000;border-radius:6px;overflow:hidden;display:none;margin-bottom:10px"><video id="camV" playsinline muted style="width:100%;max-height:300px;display:block"></video></div>
+  <div class="bar1" style="margin-bottom:10px"><button type="button" class="btn p" data-act="camAbrir">${I('M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2zM12 17a4 4 0 100-8 4 4 0 000 8z')}Usar a câmera</button><span class="small mute" id="camMsg">QR code do PIX ou da NFC-e, código de barras do boleto.</span></div>
+  <label style="display:grid;gap:4px"><span class="small mute">OU COLE / DIGITE: linha digitável do boleto, PIX copia e cola ou chave da NF-e (44 números)</span><textarea id="codTxt" rows="3" style="width:100%" placeholder="Com a pistola leitora, é só ler o código aqui"></textarea></label></div>
+  <div class="acts"><button type="button" class="btn" data-act="camFechar">Cancelar</button><button type="button" class="btn p" data-act="codUsar">Usar código</button></div>`;onSave=null;ov.classList.add('on');setTimeout(()=>document.getElementById('codTxt')?.focus(),50)};
+XA.camFechar=()=>{camParar();close()};
+XA.codUsar=()=>{const v=document.getElementById('codTxt')?.value;codAplicar(v)};
+XA.camAbrir=async()=>{const msg=document.getElementById('camMsg');try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('sem câmera');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v=document.getElementById('camV');v.srcObject=stream;await v.play();document.getElementById('camBox').style.display='block';CAM={stream,on:true};
+    let det=null;if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code','itf','code_128','ean_13']})}catch(e){}}
+    if(!det&&!window.jsQR){msg.textContent='Carregando leitor…';await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+    msg.textContent=det?'Aponte para o QR code ou o código de barras.':'Aponte para o QR code (código de barras de boleto: digite a linha digitável).';
+    const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+    const loop=async()=>{if(!CAM?.on)return;try{let val='';if(det){const r=await det.detect(v);val=r[0]?.rawValue||''}else if(v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);const im=cx.getImageData(0,0,cv.width,cv.height),r=window.jsQR(im.data,im.width,im.height);val=r?.data||''}
+      if(val){camParar();codAplicar(val);return}}catch(e){}setTimeout(loop,250)};loop()}
+  catch(e){msg.textContent='Não foi possível abrir a câmera neste aparelho. Digite ou cole o código abaixo.'}};
+function codAplicar(v){const r=lerCodigo(v);if(!r){toast('Código não reconhecido. Confira a linha digitável, o PIX copia e cola ou a chave da NF-e.');return}camParar();close();
+  let e=null;if(r.cnpj){e=fornecedorDe(r.cnpj);save()}
+  setTimeout(()=>{titNovo('P');const s=(k,x)=>{const i=dlg.querySelector(`[name=${k}]`);if(i&&x!==undefined&&x!=='')i.value=x};
+    if(e)s('emp',empVal(e.id));else if(r.nome)s('emp',r.nome);
+    if(r.tipo==='NF-e')s('num','NFe '+r.nNF);if(r.valor)s('valor',r.valor);if(r.forma)s('forma',r.forma);
+    if(r.venc){s('cond','__n');s('np',1);s('p1',r.venc)}
+    s('obs',[r.tipo,r.chave&&'chave '+r.chave,r.codigo&&'código '+r.codigo,r.chavePix&&'chave PIX '+r.chavePix,r.cidade].filter(Boolean).join(' · '));
+    toast(`${r.tipo} lido${r.valor?': '+brl(r.valor):''}${r.venc?' · vence '+br(r.venc):''}.${!e&&r.nome?' Escolha o credor na lista (cadastre se for novo).':''}`)},150)}
+/* pistola leitora (leitor USB/Bluetooth que digita o código e aperta Enter) */
+(()=>{let buf='',ult=0;document.addEventListener('keydown',e=>{const t=e.target,campo=t.closest?.('input,textarea,select');
+  if(t.id==='codTxt'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();XA.codUsar();return}
+  if(campo||cur!=='pagar'||REC||ov.classList.contains('on'))return;const ag=Date.now();if(ag-ult>80)buf='';ult=ag;
+  if(e.key==='Enter'){if(buf.replace(/\D/g,'').length>=40||/^000201/.test(buf)){e.preventDefault();const v=buf;buf='';if(pode('pagar','c'))codAplicar(v);else toast('Seu grupo não pode lançar contas a pagar.')}buf='';return}
+  if(e.key.length===1)buf+=e.key})})();

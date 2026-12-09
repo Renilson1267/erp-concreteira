@@ -36,7 +36,7 @@ const GATE={obraNova:['comercial','c'],obraNovaDoPed:['comercial','c'],pedDaObra
   aprovar:['comercial','aprovar'],reprovar:['comercial','aprovar'],aprovarSel:['comercial','aprovar'],empNova:['empresas','c'],empRem:['empresas','a'],vendNovo:['empresas','c'],vendEd:['empresas','c'],regNova:['comercial','c'],regEd:['comercial','c'],
   ocNova:['compras','c'],ocAprovar:['compras','c'],ocCanc:['compras','a'],ocReceber:['compras','receber'],adv:['producao','c'],umidSalvar:['producao','c'],remCancel:['faturamento','cancelar'],romper:['laboratorio','c'],labAbrir:['laboratorio','v'],
   faturar:['faturamento','faturar'],fatCliJa:['faturamento','faturar'],fatCanc:['faturamento','cancelar'],osVia:['faturamento','c'],
-  titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
+  titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],nfeXml:['pagar','c'],codLer:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
   antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:['tabelas','c'],auxRem:['tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
   insNovo:['produtos','c'],insEd:['produtos','c'],inv:['produtos','estoque'],trNovo:['produtos','c'],veNovo:['frota','c'],unidNova:['config','c'],unidEd:['config','c'],seedDb:['config','c'],anexoRem:[()=>modDe(cur),'a'],
   usrEd:['config','c'],usrNovo:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
