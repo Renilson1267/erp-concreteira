@@ -124,7 +124,7 @@ function pedRec(){
   ${fld('Condição de pagamento','cond',p.cond,{opts:tabL('cond').map(x=>[x.id,x.nome])})}${fld('Forma de pagamento','forma',p.forma,{opts:tabL('forma').map(x=>[x.nome,x.nome])})}
   ${fld('Tipo faturamento','fat',p.fat,{opts:[['Nota Fiscal','Nota Fiscal'],['Recibo','Recibo']],blank:false})}${fld('Vendedor','vend',p.vend,{opts:S.vend.map(v=>[v.id,v.nome])})}
   ${fld('Pagamento do frete','frete',p.frete||'Entrega (CIF)',{opts:[['Entrega (CIF)','Entrega (CIF)'],['Retira (FOB)','Retira (FOB)']],blank:false})}${fld('Origem','',p.origem?'PED '+p.origem:'—',{ro:1})}${fld('Conta','conta',p.conta,{opts:contasOpt('R')})}${fld('Centro de custo','cc',p.cc,{opts:tabL('cc').map(x=>[x.nome,x.nome])})}
-  ${fld('Observações','obs',p.obs,{t:'area',w:1})}</div>
+  ${fld('Insumos no orçamento e na OS','insumos',p.insumos||'',{opts:[['','Não incluir'],['qtd','Sim – quantidades'],['val','Sim – quantidades e valores']],blank:false})}${fld('Observações','obs',p.obs,{t:'area',w:1})}</div>
   <div class="sec"><div class="ch">Entrega</div><div class="ff">${fld('Endereço','end',p.end,{w:1})}${fld('Cidade','cidade',p.cidade,{btn:'cidade',data:'data-p=""'})}${fld('UF','uf',p.uf,{opts:UFS.map(u=>[u,u])})}${fld('Região de preço','reg',p.reg,{opts:S.reg.map(r=>[r.id,`${r.nome} (+${brl(r.adic)}/m³)`]),blank:false})}${fld('Tempo até a obra (min)','ida',p.ida,{t:'number'})}</div></div>
   <div class="sec"><div class="ch">Itens (${1+(p.itens||[]).length}) ${locked?'<span class="small">bloqueado após a 1ª remessa</span>':''}</div><div class="ff">
    ${locked?fld('Produto','',t?.cod,{ro:1,w:1})+fld('Quantidade','',fmt0(p.vol)+' m³',{ro:1})+fld('R$ unitário','',fmt(p.preco),{ro:1})+fld('Intervalo entre cargas','',p.int+' min',{ro:1}):
@@ -149,7 +149,7 @@ function pedCapture(f){
   if(cli!==p.cli){d.obraId=obrasDo(cli)[0]?.id||''}
   const ob=S.obras.find(x=>x.id===d.obraId),trocou=(d.obraId||'')!==(p.obraId||'');p.obraId=d.obraId||'';
   if(ob&&trocou){d.end=[[ob.rua,ob.num].filter(Boolean).join(', '),ob.bairro].filter(Boolean).join(' - ');d.cidade=ob.cidade;d.uf=ob.uf;d.reg=ob.reg||d.reg;d.ida=ob.ida||d.ida;d.contato=d.contato||ob.contato}
-  Object.assign(p,{cli,obra:d.obra??p.obra,contato:d.contato,data:d.data,hora:d.hora,cond:d.cond||ce?.cond||'',forma:d.forma,fat:d.fat,frete:d.frete,vend:d.vend||ce?.vend||'',conta:d.conta,cc:d.cc,obs:d.obs,end:d.end||[ce?.ent_rua||ce?.rua,ce?.ent_num||ce?.num].filter(Boolean).join(', '),cidade:d.cidade||ce?.ent_cidade||ce?.cidade||'',uf:d.cidade?d.uf:(ce?.ent_uf||ce?.uf||d.uf),reg:d.reg,ida:num(d.ida)||30});
+  Object.assign(p,{cli,obra:d.obra??p.obra,contato:d.contato,data:d.data,hora:d.hora,cond:d.cond||ce?.cond||'',forma:d.forma,fat:d.fat,frete:d.frete,vend:d.vend||ce?.vend||'',conta:d.conta,cc:d.cc,obs:d.obs,insumos:d.insumos||'',end:d.end||[ce?.ent_rua||ce?.rua,ce?.ent_num||ce?.num].filter(Boolean).join(', '),cidade:d.cidade||ce?.ent_cidade||ce?.cidade||'',uf:d.cidade?d.uf:(ce?.ent_uf||ce?.uf||d.uf),reg:d.reg,ida:num(d.ida)||30});
   if(!started&&p.st==='Aberto'&&d.tr!==undefined){p.tr=d.tr;p.int=num(d.int);p.precoDig=d.preco;const vol=num(d.vol);
     if(vol>0&&(vol!==p.vol||!p.cargas.length)){p.vol=vol;p.cargas=[];let r=vol,n=1;while(r>0.01){const v=Math.min(CAP,r);p.cargas.push({n:n++,vol:r2(v),st:'Programada'});r-=v}}
     p.preco=num(d.preco)||(cli?precoTab(d.tr,d.reg,cli):0)}

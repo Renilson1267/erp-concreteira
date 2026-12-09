@@ -172,7 +172,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261209153936';</script><script>
+<script>window.__BUILD='20261209154903';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -678,7 +678,7 @@ function pedRec(){
   ${fld('Condição de pagamento','cond',p.cond,{opts:tabL('cond').map(x=>[x.id,x.nome])})}${fld('Forma de pagamento','forma',p.forma,{opts:tabL('forma').map(x=>[x.nome,x.nome])})}
   ${fld('Tipo faturamento','fat',p.fat,{opts:[['Nota Fiscal','Nota Fiscal'],['Recibo','Recibo']],blank:false})}${fld('Vendedor','vend',p.vend,{opts:S.vend.map(v=>[v.id,v.nome])})}
   ${fld('Pagamento do frete','frete',p.frete||'Entrega (CIF)',{opts:[['Entrega (CIF)','Entrega (CIF)'],['Retira (FOB)','Retira (FOB)']],blank:false})}${fld('Origem','',p.origem?'PED '+p.origem:'—',{ro:1})}${fld('Conta','conta',p.conta,{opts:contasOpt('R')})}${fld('Centro de custo','cc',p.cc,{opts:tabL('cc').map(x=>[x.nome,x.nome])})}
-  ${fld('Observações','obs',p.obs,{t:'area',w:1})}</div>
+  ${fld('Insumos no orçamento e na OS','insumos',p.insumos||'',{opts:[['','Não incluir'],['qtd','Sim – quantidades'],['val','Sim – quantidades e valores']],blank:false})}${fld('Observações','obs',p.obs,{t:'area',w:1})}</div>
   <div class="sec"><div class="ch">Entrega</div><div class="ff">${fld('Endereço','end',p.end,{w:1})}${fld('Cidade','cidade',p.cidade,{btn:'cidade',data:'data-p=""'})}${fld('UF','uf',p.uf,{opts:UFS.map(u=>[u,u])})}${fld('Região de preço','reg',p.reg,{opts:S.reg.map(r=>[r.id,`${r.nome} (+${brl(r.adic)}/m³)`]),blank:false})}${fld('Tempo até a obra (min)','ida',p.ida,{t:'number'})}</div></div>
   <div class="sec"><div class="ch">Itens (${1+(p.itens||[]).length}) ${locked?'<span class="small">bloqueado após a 1ª remessa</span>':''}</div><div class="ff">
    ${locked?fld('Produto','',t?.cod,{ro:1,w:1})+fld('Quantidade','',fmt0(p.vol)+' m³',{ro:1})+fld('R$ unitário','',fmt(p.preco),{ro:1})+fld('Intervalo entre cargas','',p.int+' min',{ro:1}):
@@ -703,7 +703,7 @@ function pedCapture(f){
   if(cli!==p.cli){d.obraId=obrasDo(cli)[0]?.id||''}
   const ob=S.obras.find(x=>x.id===d.obraId),trocou=(d.obraId||'')!==(p.obraId||'');p.obraId=d.obraId||'';
   if(ob&&trocou){d.end=[[ob.rua,ob.num].filter(Boolean).join(', '),ob.bairro].filter(Boolean).join(' - ');d.cidade=ob.cidade;d.uf=ob.uf;d.reg=ob.reg||d.reg;d.ida=ob.ida||d.ida;d.contato=d.contato||ob.contato}
-  Object.assign(p,{cli,obra:d.obra??p.obra,contato:d.contato,data:d.data,hora:d.hora,cond:d.cond||ce?.cond||'',forma:d.forma,fat:d.fat,frete:d.frete,vend:d.vend||ce?.vend||'',conta:d.conta,cc:d.cc,obs:d.obs,end:d.end||[ce?.ent_rua||ce?.rua,ce?.ent_num||ce?.num].filter(Boolean).join(', '),cidade:d.cidade||ce?.ent_cidade||ce?.cidade||'',uf:d.cidade?d.uf:(ce?.ent_uf||ce?.uf||d.uf),reg:d.reg,ida:num(d.ida)||30});
+  Object.assign(p,{cli,obra:d.obra??p.obra,contato:d.contato,data:d.data,hora:d.hora,cond:d.cond||ce?.cond||'',forma:d.forma,fat:d.fat,frete:d.frete,vend:d.vend||ce?.vend||'',conta:d.conta,cc:d.cc,obs:d.obs,insumos:d.insumos||'',end:d.end||[ce?.ent_rua||ce?.rua,ce?.ent_num||ce?.num].filter(Boolean).join(', '),cidade:d.cidade||ce?.ent_cidade||ce?.cidade||'',uf:d.cidade?d.uf:(ce?.ent_uf||ce?.uf||d.uf),reg:d.reg,ida:num(d.ida)||30});
   if(!started&&p.st==='Aberto'&&d.tr!==undefined){p.tr=d.tr;p.int=num(d.int);p.precoDig=d.preco;const vol=num(d.vol);
     if(vol>0&&(vol!==p.vol||!p.cargas.length)){p.vol=vol;p.cargas=[];let r=vol,n=1;while(r>0.01){const v=Math.min(CAP,r);p.cargas.push({n:n++,vol:r2(v),st:'Programada'});r-=v}}
     p.preco=num(d.preco)||(cli?precoTab(d.tr,d.reg,cli):0)}
@@ -1210,7 +1210,7 @@ function osHTML(p,c){const e=emp(p.cli),o=S.obras.find(x=>x.id===p.obraId),t=trc
   <div class="hd"><div class="lg">${E.logo?`<img src="${E.logo}" alt="">`:''}</div><div class="nm">${esc(E.nome)}</div><div class="nr"><b>${tit} Nº ${esc(nro)}</b></div>
    <div class="ad">${esc([E.end,[E.cidade,E.uf].filter(Boolean).join(', ')].filter(Boolean).join(' - '))}<br>${esc([E.fone&&'Telefone: '+E.fone,E.doc&&'CNPJ: '+E.doc].filter(Boolean).join(' - '))}</div><div class="de">Data de emissão: ${dt}</div></div>
   <div class="box"><div class="bt">DADOS DO DESTINATÁRIO</div><table class="kv"><tr><td>Nome:</td><td colspan="3">${esc(e?.nome||empN(p.cli))}</td></tr><tr><td>Endereço:</td><td>${esc(endDest)}</td><td>Bairro:</td><td>${esc(bai)}</td></tr><tr><td>Município:</td><td>${esc(mun)}</td><td>CEP:</td><td>${esc(cep)}</td></tr><tr><td>CNPJ/CPF:</td><td>${esc(e?.doc||'')}</td><td>Telefone:</td><td>${esc(o?.fone||e?.fone||'')}</td></tr></table>
-   <table class="it"><tr class="ih"><td>Quantidade</td><td>Unidade</td><td>Discriminação</td></tr><tr><td class="q">${fmt(c.vol)}</td><td>m3</td><td>${esc(t?.cod||'')}${o?` · OBRA: ${esc(o.nome)}`:''}</td></tr></table></div>
+   <table class="it"><tr class="ih"><td>Quantidade</td><td>Unidade</td><td>Discriminação</td></tr><tr><td class="q">${fmt(c.vol)}</td><td>m3</td><td>${esc(t?.cod||'')}${o?` · OBRA: ${esc(o.nome)}`:''}</td></tr></table>${p.insumos&&t?`<table class="it"><tr class="ih"><td>Insumo</td><td>Por m³</td><td>Na carga (${fmt0(c.vol)} m³)</td>${p.insumos==='val'?'<td>R$/m³</td><td>R$ na carga</td>':''}</tr>${S.ins.filter(i=>(t[i.id]||0)>0).map(i=>`<tr><td>${esc(i.nome)}</td><td>${fmt0(t[i.id],2)} ${esc(i.un)}</td><td>${fmt0(t[i.id]*c.vol,1)} ${esc(i.un)}</td>${p.insumos==='val'?`<td>${fmt(t[i.id]*(i.preco||0))}</td><td>${fmt(t[i.id]*(i.preco||0)*c.vol)}</td>`:''}</tr>`).join('')}</table>`:''}</div>
   <table class="g"><tr><th colspan="5">VERIFICAÇÃO SLUMP - CENTRAL</th></tr><tr>${cel('SLUMP MEDIDO')}${cel('SLUMP SAÍDA')}${cel('ÁGUA ADIC. (LITROS)')}${cel('MOLDAGEM')}${cel('VISTO MOTORISTA')}</tr><tr>${cel('SLUMP MEDIDO')}${cel('SLUMP SAÍDA')}${cel('ÁGUA ADIC. (LITROS)')}${cel('PEÇA CONCRETADA',p.obra)}${cel('VISTO MOTORISTA')}</tr></table>
   <table class="g"><tr><th colspan="6">DADOS DE TRANSPORTE</th></tr><tr>${cel('PLACA',c.placa,'c')}${cel('MOTORISTA',c.mot,'c')}${cel('LACRE',c.lacre,'c')}${cel('KM INICIAL')}${cel('KM FINAL')}${cel('HORA CARGA',c.hs,'c')}</tr>
    <tr>${cel('SAÍDA CENTRAL')}${cel('CHEGADA OBRA')}${cel('INÍCIO DESCARGA')}${cel('FIM DESCARGA')}${cel('SAÍDA OBRA')}${cel('CHEGADA CENTRAL')}</tr><tr>${cel('VISTO OBRA')}<td></td><td></td><td></td><td></td><td></td></tr></table>
@@ -1534,12 +1534,12 @@ function orcTexto(p,op){const d=orcDados(p),E=d.E;
     `Pagamento: ${tabN(p.cond)||'a combinar'} · ${p.forma||''}`,`Validade: ${fmt0(num(op.validade)||7,0)} dias`].join('\n')}
 let ORCOP=null;
 XA.orcDoc=(b,id)=>{const p=S.ped.find(x=>x.id===id);if(!p)return toast('Salve o orçamento antes de gerar a proposta.');const cfg=orcCfg();
-  form(`Proposta para o cliente · ${p.id}`,[{k:'espec',l:'Mostrar especificações técnicas (fck, slump)',t:'check',v:cfg.espec??true},{k:'comp',l:'Mostrar composição do traço (insumos por m³)',t:'check',v:cfg.comp??false},
-    {k:'valores',l:'Mostrar valores dos insumos (R$)',t:'check',v:cfg.valores??false},{k:'validade',l:'Validade da proposta (dias)',t:'number',v:cfg.validade??7},{k:'obs',l:'Observações / condições técnicas',t:'area',w:1,v:cfg.obs??ORC_OBS}],d=>{
+  form(`Proposta para o cliente · ${p.id}`,[{k:'espec',l:'Mostrar especificações técnicas (fck, slump)',t:'check',v:cfg.espec??true},{k:'comp',l:'Mostrar composição do traço (insumos por m³)',t:'check',v:!!p.insumos},
+    {k:'valores',l:'Mostrar valores dos insumos (R$)',t:'check',v:p.insumos==='val'},{k:'validade',l:'Validade da proposta (dias)',t:'number',v:cfg.validade??7},{k:'obs',l:'Observações / condições técnicas',t:'area',w:1,v:cfg.obs??ORC_OBS}],d=>{
     ORCOP={espec:!!d.espec,comp:!!d.comp||!!d.valores,valores:!!d.valores,validade:num(d.validade)||7,obs:d.obs};
-    let c=S.tab.find(x=>x.id==='cfg-orcamento');if(!c){c={id:'cfg-orcamento',lista:'cfg',nome:'Proposta'};S.tab.push(c)}Object.assign(c,ORCOP);save();
+    let c=S.tab.find(x=>x.id==='cfg-orcamento');if(!c){c={id:'cfg-orcamento',lista:'cfg',nome:'Proposta'};S.tab.push(c)}Object.assign(c,{espec:ORCOP.espec,validade:ORCOP.validade,obs:ORCOP.obs});save();
     setTimeout(()=>orcVer(p.id),50)},'Ver proposta',
-    `<div class="cb small mute">"Valores dos insumos" mostra o custo de cada material: use só quando quiser abrir a composição de preço para o cliente. As escolhas ficam salvas para as próximas propostas.</div>`)};
+    `<div class="cb small mute">"Valores dos insumos" mostra o custo de cada material: use só quando quiser abrir a composição de preço para o cliente. Os insumos vêm do campo "Insumos no orçamento e na OS" do pedido (padrão: não incluir).</div>`)};
 function orcVer(id){const p=S.ped.find(x=>x.id===id),op=ORCOP,c=emp(p.cli),fone=dig(c?.fone||'');
   dlg.innerHTML=`<h3>Proposta ${esc(p.id)} · ${esc(empN(p.cli))}</h3><div class="cb" style="background:#e9ebec;overflow:auto;max-height:62vh;padding:12px"><style>${ORCCSS}</style><div style="box-shadow:0 1px 6px rgba(0,0,0,.2)">${orcHTML(p,op)}</div></div>
   <div class="acts"><button type="button" class="btn" data-act="orcDoc" data-id="${esc(p.id)}">Opções</button><button type="button" class="btn" data-act="orcZap" data-id="${esc(p.id)}" data-f="${esc(fone)}">WhatsApp</button><button type="button" class="btn" data-act="orcBaixar" data-id="${esc(p.id)}">Baixar</button><button type="button" class="btn p" data-act="orcPrint" data-id="${esc(p.id)}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir / PDF</button></div>`;

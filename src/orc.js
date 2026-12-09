@@ -49,12 +49,12 @@ function orcTexto(p,op){const d=orcDados(p),E=d.E;
     `Pagamento: ${tabN(p.cond)||'a combinar'} · ${p.forma||''}`,`Validade: ${fmt0(num(op.validade)||7,0)} dias`].join('\n')}
 let ORCOP=null;
 XA.orcDoc=(b,id)=>{const p=S.ped.find(x=>x.id===id);if(!p)return toast('Salve o orçamento antes de gerar a proposta.');const cfg=orcCfg();
-  form(`Proposta para o cliente · ${p.id}`,[{k:'espec',l:'Mostrar especificações técnicas (fck, slump)',t:'check',v:cfg.espec??true},{k:'comp',l:'Mostrar composição do traço (insumos por m³)',t:'check',v:cfg.comp??false},
-    {k:'valores',l:'Mostrar valores dos insumos (R$)',t:'check',v:cfg.valores??false},{k:'validade',l:'Validade da proposta (dias)',t:'number',v:cfg.validade??7},{k:'obs',l:'Observações / condições técnicas',t:'area',w:1,v:cfg.obs??ORC_OBS}],d=>{
+  form(`Proposta para o cliente · ${p.id}`,[{k:'espec',l:'Mostrar especificações técnicas (fck, slump)',t:'check',v:cfg.espec??true},{k:'comp',l:'Mostrar composição do traço (insumos por m³)',t:'check',v:!!p.insumos},
+    {k:'valores',l:'Mostrar valores dos insumos (R$)',t:'check',v:p.insumos==='val'},{k:'validade',l:'Validade da proposta (dias)',t:'number',v:cfg.validade??7},{k:'obs',l:'Observações / condições técnicas',t:'area',w:1,v:cfg.obs??ORC_OBS}],d=>{
     ORCOP={espec:!!d.espec,comp:!!d.comp||!!d.valores,valores:!!d.valores,validade:num(d.validade)||7,obs:d.obs};
-    let c=S.tab.find(x=>x.id==='cfg-orcamento');if(!c){c={id:'cfg-orcamento',lista:'cfg',nome:'Proposta'};S.tab.push(c)}Object.assign(c,ORCOP);save();
+    let c=S.tab.find(x=>x.id==='cfg-orcamento');if(!c){c={id:'cfg-orcamento',lista:'cfg',nome:'Proposta'};S.tab.push(c)}Object.assign(c,{espec:ORCOP.espec,validade:ORCOP.validade,obs:ORCOP.obs});save();
     setTimeout(()=>orcVer(p.id),50)},'Ver proposta',
-    `<div class="cb small mute">"Valores dos insumos" mostra o custo de cada material: use só quando quiser abrir a composição de preço para o cliente. As escolhas ficam salvas para as próximas propostas.</div>`)};
+    `<div class="cb small mute">"Valores dos insumos" mostra o custo de cada material: use só quando quiser abrir a composição de preço para o cliente. Os insumos vêm do campo "Insumos no orçamento e na OS" do pedido (padrão: não incluir).</div>`)};
 function orcVer(id){const p=S.ped.find(x=>x.id===id),op=ORCOP,c=emp(p.cli),fone=dig(c?.fone||'');
   dlg.innerHTML=`<h3>Proposta ${esc(p.id)} · ${esc(empN(p.cli))}</h3><div class="cb" style="background:#e9ebec;overflow:auto;max-height:62vh;padding:12px"><style>${ORCCSS}</style><div style="box-shadow:0 1px 6px rgba(0,0,0,.2)">${orcHTML(p,op)}</div></div>
   <div class="acts"><button type="button" class="btn" data-act="orcDoc" data-id="${esc(p.id)}">Opções</button><button type="button" class="btn" data-act="orcZap" data-id="${esc(p.id)}" data-f="${esc(fone)}">WhatsApp</button><button type="button" class="btn" data-act="orcBaixar" data-id="${esc(p.id)}">Baixar</button><button type="button" class="btn p" data-act="orcPrint" data-id="${esc(p.id)}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir / PDF</button></div>`;
