@@ -172,7 +172,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261209150314';</script><script>
+<script>window.__BUILD='20261209152530';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1451,7 +1451,7 @@ V.usuarios=()=>{const lst=window.__usrLista||[];if(!window.__usrLista&&USRAPI?.l
     cols:[{h:'Nome',f:u=>`<b>${esc(u.name||'')}</b>`,t:u=>u.name},{h:'E-mail',f:u=>esc(u.email||''),t:u=>u.email},{h:'Grupo de acesso',f:u=>u.gerente?'<b>Gerente (acesso total)</b>':esc(gs.find(g=>g.id===(u.a?.grupo||PERFIL_GRUPO[norm(u.perfil||'')]))?.nome||'Sem grupo')},{h:'Função',f:u=>esc(u.a?.funcao||'')},{h:'Status',f:u=>chip(u.a?.ativo===false?'Inativo':'Ativo')}],rows,open:'usrEd'})};
 XA.usrEd=(b,id)=>{const u=(window.__usrLista||[]).find(x=>x.id===id);if(!u)return;const a=atrib(id)||{};
   form(`Usuário · ${u.name||u.email}`,[{k:'nome',l:'Nome',v:u.name||'',ro:1},{k:'email',l:'E-mail',v:u.email||'',ro:1},{k:'senha',l:'Nova senha (deixe em branco para manter)',t:'password'},{k:'grupo',l:'Grupo de acesso',opts:grupos().map(g=>[g.id,g.nome]),v:a.grupo||PERFIL_GRUPO[norm(u.perfil||'')]||'',req:1},{k:'funcao',l:'Função',opts:FUNCOES.map(x=>[x,x]),v:a.funcao||''},{k:'ativo',l:'Ativo',t:'check',v:a.ativo!==false}],d=>{
-    if(d.senha){if(d.senha.length<8){toast('A senha precisa ter pelo menos 8 caracteres.');return false}USRAPI.alterar(id,{password:d.senha,passwordConfirm:d.senha}).then(()=>toast('Senha alterada.')).catch(e=>toast('Não foi possível trocar a senha: '+(e.status===403||e.status===404?'falta a permissão de gerente na coleção users do PocketHost':e.message)))}
+    if(d.senha){if(d.senha.length<8){toast('A senha precisa ter pelo menos 8 caracteres.');return false}USRAPI.alterar(id,{password:d.senha,passwordConfirm:d.senha}).then(()=>toast('Senha alterada.')).catch(e=>setTimeout(()=>erroDlg('Não foi possível trocar a senha',e),300))}
     let r=atrib(id);if(!r){r={id:'usr-'+docId(id),lista:'usr',uid:id};S.tab.push(r)}Object.assign(r,{nome:u.name||u.email,email:u.email,grupo:d.grupo,funcao:d.funcao,ativo:!!d.ativo,...carimbo()});toast('Usuário atualizado.')},'Salvar',
     u.gerente?'<div class="cb small mute">Este usuário tem "gerente" marcado no PocketHost: o acesso dele é total, independente do grupo.</div>':'')};
 V.grupos=()=>list({acts:`<button class="btn p" data-act="grupoNovo">${I('M12 5v14M5 12h14')}Novo grupo</button><span class="small mute">Defina o que cada grupo pode ver, criar/editar e apagar em cada módulo, como no SIGA.</span>`,sel:false,
@@ -1477,7 +1477,9 @@ XA.colunas=(b)=>{const hs=JSON.parse(b.dataset.h||'[]'),oc=colOcultas();
 XA.usrNovo=()=>form('Novo usuário',[{k:'nome',l:'Nome',req:1,w:1},{k:'email',l:'E-mail (login)',t:'email',req:1},{k:'senha',l:'Senha inicial (mín. 8)',t:'password',req:1},{k:'grupo',l:'Grupo de acesso',opts:grupos().map(g=>[g.id,g.nome]),req:1},{k:'funcao',l:'Função',opts:FUNCOES.map(x=>[x,x])}],d=>{
   if(d.senha.length<8){toast('A senha precisa ter pelo menos 8 caracteres.');return false}
   USRAPI.criar(d).then(u=>{S.tab.push({id:'usr-'+docId(u.id),lista:'usr',uid:u.id,nome:d.nome,email:d.email,grupo:d.grupo,funcao:d.funcao,ativo:true,...carimbo()});save();window.__usrLista=null;toast(`Usuário ${d.nome} criado. Login: ${d.email}.`);render()})
-    .catch(e=>{const m=e.data?.data?.email?.message;toast(m?'E-mail: '+m:e.status===403||e.status===400&&!m?'Não foi possível criar: falta a permissão de gerente na coleção users do PocketHost (veja o LEIA-ME).':'Não foi possível criar: '+e.message)})},'Criar usuário');
+    .catch(e=>erroDlg('Não foi possível criar o usuário',e))},'Criar usuário');
+function erroDlg(t,e){const campos=Object.entries(e?.data?.data||{}).map(([k,v])=>`<li><b>${esc(k)}</b>: ${esc(v?.message||JSON.stringify(v))}</li>`).join('');
+  dlg.innerHTML=`<h3>${esc(t)}</h3><div class="cb"><p>${esc(e?.message||String(e))}${e?.status?` <span class="small mute">(código ${e.status})</span>`:''}</p>${campos?`<ul>${campos}</ul>`:''}${e?.status===403||e?.status===404?'<p class="small">O servidor recusou: confira se o seu usuário tem "gerente" marcado e se as regras da coleção users foram salvas. Depois saia e entre de novo no app.</p>':''}</div><div class="acts"><button type="button" class="btn p" data-act="close">Fechar</button></div>`;onSave=null;ov.classList.add('on')}
 /* ---------- render e navegação ---------- */
 let keepRec=false;
 const modOf=v=>{const m=MODS.find(([k,,tb])=>k===mod&&tb.some(t=>t[0]===v))||MODS.find(([,,tb])=>tb.some(t=>t[0]===v));return m?m[0]:mod};
