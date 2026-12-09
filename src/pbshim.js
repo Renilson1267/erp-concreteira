@@ -43,11 +43,22 @@ async function tempoReal(){
     if(action==='delete')delete s[r.chave];else s[r.chave]=r;avisa(r.col)});
   es.onerror=()=>{if(es.readyState===2){setTimeout(tempoReal,3000)}};
   window.__pbES=es}
+/* gravação em lote: junta as alterações e envia num só pedido (Batch API do PocketBase), para não estourar o limite de pedidos por hora */
+let fila=[],tmr=null,loteOk=true;
+function enfileirar(col,chave,id,data){return new Promise((res,rej)=>{fila.push({col,chave,id,data,res,rej});clearTimeout(tmr);tmr=setTimeout(enviar,250)})}
+async function umPorUm(it){const s=(store[it.col]=store[it.col]||{}),body={col:it.col,chave:it.chave,data:it.data},
+  patch=()=>api(`/api/collections/${COL}/records/${it.id}`,{method:'PATCH',json:body}),post=()=>api(`/api/collections/${COL}/records`,{method:'POST',json:{id:it.id,...body}});
+  let r;if(s[it.chave]){try{r=await patch()}catch(e){if(e.status!==404)throw e;r=await post()}}else{try{r=await post()}catch(e){if(e.status!==400)throw e;r=await patch()}}s[it.chave]=r}
+async function enviar(){const lote=fila.splice(0,50);if(!lote.length)return;if(fila.length)tmr=setTimeout(enviar,50);
+  if(loteOk&&lote.length>1){try{const j=await api('/api/batch',{method:'POST',json:{requests:lote.map(it=>({method:'PUT',url:`/api/collections/${COL}/records`,body:{id:it.id,col:it.col,chave:it.chave,data:it.data}}))}});
+      lote.forEach((it,k)=>{const r=j?.[k]?.body;if(r&&r.id)(store[it.col]=store[it.col]||{})[it.chave]=r;it.res()});return}
+    catch(e){if(e.status===429){lote.forEach(it=>it.rej(new Error('limite de pedidos do servidor atingido; tente em alguns minutos')));return}
+      if(e.status===400||e.status===403||e.status===404)loteOk=false;else{lote.forEach(it=>it.rej(e));return}}}
+  for(const it of lote){try{await umPorUm(it);it.res()}catch(e){it.rej(e)}}}
 const db={collection(col){return {
   onSnapshot(cb,err){(ouv[col]=ouv[col]||[]).push({cb});(carregado=carregado||carregar()).then(()=>avisa(col)).catch(e=>{console.error(e);err&&err(e)});return ()=>{ouv[col]=ouv[col].filter(x=>x.cb!==cb)}},
   doc(chave){const id=rid(col+'/'+chave);return {
-    async set(data){const body={col,chave,data},s=(store[col]=store[col]||{}),patch=()=>api(`/api/collections/${COL}/records/${id}`,{method:'PATCH',json:body}),post=()=>api(`/api/collections/${COL}/records`,{method:'POST',json:{id,...body}});
-      let r;if(s[chave]){try{r=await patch()}catch(e){if(e.status!==404)throw e;r=await post()}}else{try{r=await post()}catch(e){if(e.status!==400)throw e;r=await patch()}}s[chave]=r},
+    set(data){return enfileirar(col,chave,id,data)},
     async delete(){try{await api(`/api/collections/${COL}/records/${id}`,{method:'DELETE'})}catch(e){if(e.status!==404)throw e}if(store[col])delete store[col][chave]}}}}}};
 /* ---------- usuários: nome de quem lançou e perfil de gerente ---------- */
 const usuario={id:async()=>user?.id||'',

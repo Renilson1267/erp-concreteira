@@ -128,7 +128,8 @@ function demo(){MODE='demo';let d=null;try{d=JSON.parse(localStorage.getItem(KEY
 function save(){
   if(MODE==='demo'){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
   if(MODE!=='db')return;
-  Object.entries(COLS).forEach(([k,col])=>(S[k]||[]).forEach(o=>{const key=col+'/'+docId(o.id),j=JSON.stringify(o);if(last[key]!==j){last[key]=j;const data=JSON.parse(j);wq=wq.then(()=>DB.collection(col).doc(docId(o.id)).set(data)).catch(e=>{delete last[key];toast('Não foi possível salvar: '+(e?.message||'sem permissão para editar'))})}}));
+  const ops=[];Object.entries(COLS).forEach(([k,col])=>(S[k]||[]).forEach(o=>{const key=col+'/'+docId(o.id),j=JSON.stringify(o);if(last[key]!==j){last[key]=j;const data=JSON.parse(j);ops.push(()=>DB.collection(col).doc(docId(o.id)).set(data).catch(e=>{delete last[key];throw e}))}}));
+  if(ops.length)wq=wq.then(()=>Promise.all(ops.map(f=>f()))).catch(e=>toast('Não foi possível salvar: '+(e?.message||'sem permissão para editar')));
 }
 function del(k,id){S[k]=S[k].filter(x=>x.id!==id);if(MODE==='db'){const col=COLS[k],key=col+'/'+docId(id);delete last[key];wq=wq.then(()=>DB.collection(col).doc(docId(id)).delete()).catch(()=>toast('Não foi possível remover.'))}else save()}
 async function connect(){
