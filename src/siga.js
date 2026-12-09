@@ -143,3 +143,8 @@ document.addEventListener('change',async e=>{if(e.target.id!=='backupFile'||!e.t
   confirmar(`Restaurar ${n} registros do backup de ${fmtEm(o.em)}? Registros com o mesmo código são substituídos; os outros continuam.`,()=>{
     Object.keys(COLS).forEach(k=>(o[k]||[]).forEach(r=>{const i=(S[k]=S[k]||[]).findIndex(x=>x.id===r.id);if(i>=0)Object.assign(S[k][i],r);else S[k].push(r)}));toast(`${n} registros restaurados.`)},'Restaurar')});
 
+
+/* marca da empresa no menu lateral e no título da aba */
+function marca(){const x=S.tab.find(y=>y.id==='cfg-empresa'),el=document.querySelector('nav .logo');if(!el)return;const nm=x?.fant||x?.nome||'',k=(x?.logo||'')+'|'+nm;if(el.dataset.k===k)return;el.dataset.k=k;
+  el.innerHTML=x?.logo?`<img src="${x.logo}" alt="${esc(nm)}" style="max-height:40px;max-width:180px;border-radius:3px;background:#fff">`:nm?`${esc(nm.length>14?nm.slice(0,14):nm)}<small>ERP concreto</small>`:'USINA<small>ERP concreto</small>';
+  if(nm)document.title=nm+' · ERP Concreteira'}
