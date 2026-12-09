@@ -5,7 +5,7 @@ const normPB=u=>{u=String(u||'').trim().replace(/\s+/g,'');if(!u)return '';if(!/
 if(qs.get('pb'))try{localStorage.setItem('erp.pb',normPB(qs.get('pb')))}catch(e){}
 const LOCAL=!location.protocol.startsWith('http');
 const PB_PADRAO='https://gcmix.pockethost.io',salvo=(()=>{try{return localStorage.getItem('erp.pb')}catch(e){return ''}})();
-const PB=/\.pockethost\.io$/.test(location.hostname)?location.origin:(normPB(salvo)||PB_PADRAO);
+const PB=(window.__PB_MESMA_ORIGEM&&!LOCAL)||/\.pockethost\.io$/.test(location.hostname)?location.origin:(normPB(salvo)||PB_PADRAO);
 const COL='erp_docs',ARQ='erp_arquivos';
 let token='',user=null;try{const a=JSON.parse(localStorage.getItem('erp.auth')||'null');if(a){token=a.token;user=a.record}}catch(e){}
 const guarda=()=>{try{localStorage.setItem('erp.auth',JSON.stringify(token?{token,record:user}:null))}catch(e){}};
@@ -34,14 +34,15 @@ function avisa(col){(ouv[col]||[]).forEach(f=>{clearTimeout(f.t);f.t=setTimeout(
 async function carregar(){const todos=[];let page=1;
   for(;;){const j=await api(`/api/collections/${COL}/records?page=${page}&perPage=500&skipTotal=1&sort=col`);todos.push(...j.items);if(j.items.length<500)break;page++}
   todos.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r});tempoReal()}
+let espera=5000;
 async function tempoReal(){
   const es=new EventSource(PB+'/api/realtime');
-  es.addEventListener('PB_CONNECT',async ev=>{const id=JSON.parse(ev.data).clientId;
+  es.addEventListener('PB_CONNECT',async ev=>{espera=5000;const id=JSON.parse(ev.data).clientId;
     try{await api('/api/realtime',{method:'POST',json:{clientId:id,subscriptions:[COL+'/*']}})}catch(e){console.warn('realtime',e)}
     if(prontos.has('reconectar'))carregar().then(()=>Object.keys(ouv).forEach(avisa)).catch(()=>{});prontos.add('reconectar')});
   es.addEventListener(COL+'/*',ev=>{const {action,record:r}=JSON.parse(ev.data);const s=(store[r.col]=store[r.col]||{});
     if(action==='delete')delete s[r.chave];else s[r.chave]=r;avisa(r.col)});
-  es.onerror=()=>{if(es.readyState===2){setTimeout(tempoReal,3000)}};
+  es.onerror=()=>{if(es.readyState===2){setTimeout(tempoReal,espera);espera=Math.min(espera*2,300000)}};
   window.__pbES=es}
 /* gravação em lote: junta as alterações e envia num só pedido (Batch API do PocketBase), para não estourar o limite de pedidos por hora */
 let fila=[],tmr=null,loteOk=true;
