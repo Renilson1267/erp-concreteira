@@ -50,7 +50,9 @@ function enfileirar(col,chave,id,data){return new Promise((res,rej)=>{fila.push(
 async function umPorUm(it){const s=(store[it.col]=store[it.col]||{}),body={col:it.col,chave:it.chave,data:it.data},
   patch=()=>api(`/api/collections/${COL}/records/${it.id}`,{method:'PATCH',json:body}),post=()=>api(`/api/collections/${COL}/records`,{method:'POST',json:{id:it.id,...body}});
   let r;if(s[it.chave]){try{r=await patch()}catch(e){if(e.status!==404)throw e;r=await post()}}else{try{r=await post()}catch(e){if(e.status!==400)throw e;r=await patch()}}s[it.chave]=r}
-async function enviar(){const lote=fila.splice(0,50);if(!lote.length)return;if(fila.length)tmr=setTimeout(enviar,50);
+let enviando=false;
+async function enviar(){if(enviando)return;enviando=true;try{while(fila.length)await enviarLote(fila.splice(0,50))}finally{enviando=false}}
+async function enviarLote(lote){
   if(loteOk&&lote.length>1){try{const j=await api('/api/batch',{method:'POST',json:{requests:lote.map(it=>({method:'PUT',url:`/api/collections/${COL}/records`,body:{id:it.id,col:it.col,chave:it.chave,data:it.data}}))}});
       lote.forEach((it,k)=>{const r=j?.[k]?.body;if(r&&r.id)(store[it.col]=store[it.col]||{})[it.chave]=r;it.res()});return}
     catch(e){if(e.status===429){lote.forEach(it=>it.rej(new Error('limite de pedidos do servidor atingido; tente em alguns minutos')));return}
