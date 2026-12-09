@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261209185714';</script><script>
+<script>window.__BUILD='20261209195730';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -194,7 +194,7 @@ function rid(s){let h1=0x811c9dc5,h2=0x1b873593;for(let i=0;i<s.length;i++){cons
 /* ---------- tela de login ---------- */
 function login(msg){return new Promise(res=>{const d=document.createElement('div');d.id='pblogin';
   d.innerHTML=`<style>#pblogin{position:fixed;inset:0;z-index:9999;background:#2b2e31;display:grid;place-items:center;font-family:Roboto,Arial,sans-serif}#pblogin form{background:#fff;border-radius:8px;padding:28px;width:min(92vw,360px);display:grid;gap:14px}#pblogin h1{margin:0;font-size:22px}#pblogin label{display:grid;gap:4px;font-size:12px;color:#666;text-transform:uppercase}#pblogin input{font-size:16px;padding:10px;border:1px solid #ccc;border-radius:6px}#pblogin button{background:#43a047;color:#fff;border:0;border-radius:6px;padding:12px;font-size:15px;font-weight:500;cursor:pointer}#pblogin .m{color:#c62828;font-size:13px;min-height:16px}#pblogin small{color:#888}</style>
-  <form><h1>USINA <small>ERP concreto</small></h1>${LOCAL?`<label>Servidor<input name="srv" value="${PB}" placeholder="https://gcmix.pockethost.io" required></label>`:''}<label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><div class="m">${msg||''}</div><button>Entrar</button><small>Acesso criado pelo administrador no painel do PocketHost.</small></form>`;
+  <form>${(()=>{let lg='';try{lg=localStorage.getItem('erp.logo')||''}catch(e){}const src=lg||(LOCAL?'':'logo.jpg');return src?`<img src="${src}" alt="" style="width:100%;max-height:110px;object-fit:contain;border-radius:6px" onerror="this.remove();document.getElementById('pbtit').style.display=''"><h1 id="pbtit" style="display:none">USINA <small>ERP concreto</small></h1>`:'<h1>USINA <small>ERP concreto</small></h1>'})()}${LOCAL?`<label>Servidor<input name="srv" value="${PB}" placeholder="https://gcmix.pockethost.io" required></label>`:''}<label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><div class="m">${msg||''}</div><button>Entrar</button><small>Acesso criado pelo administrador no painel do PocketHost.</small></form>`;
   document.body.appendChild(d);d.querySelector('input').focus();
   d.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),m=d.querySelector('.m');m.textContent='Entrando…';
     try{if(LOCAL&&normPB(f.get('srv'))!==PB){localStorage.setItem('erp.pb',normPB(f.get('srv')));location.replace(location.href.split('?')[0]);return}
@@ -1403,7 +1403,7 @@ document.addEventListener('change',async e=>{if(e.target.id!=='backupFile'||!e.t
 /* marca da empresa no menu lateral e no título da aba */
 function marca(){const x=S.tab.find(y=>y.id==='cfg-empresa'),el=document.querySelector('nav .logo');if(!el)return;const nm=x?.fant||x?.nome||'',k=(x?.logo||'')+'|'+nm;if(el.dataset.k===k)return;el.dataset.k=k;
   el.innerHTML=x?.logo?`<img src="${x.logo}" alt="${esc(nm)}" style="max-height:40px;max-width:180px;border-radius:3px;background:#fff">`:nm?`${esc(nm.length>14?nm.slice(0,14):nm)}<small>ERP concreto</small>`:'USINA<small>ERP concreto</small>';
-  if(nm)document.title=nm+' · ERP Concreteira'}
+  if(nm)document.title=nm+' · ERP Concreteira';try{if(x?.logo)localStorage.setItem('erp.logo',x.logo)}catch(e){}}
 /* ---------- Usuários, grupos de acesso e permissões (modelo do SIGA: Ver / Criar-editar / Apagar + ações especiais) ---------- */
 const PMODS=[['empresas','Empresas'],['comercial','Comercial',[['aprovar','Aprovar pedidos']]],['compras','Compras',[['receber','Receber compra (entrada no estoque)']]],
   ['producao','Produção',[]],['laboratorio','Laboratório'],['faturamento','Faturamento',[['faturar','Faturar'],['cancelar','Cancelar OS / fatura']]],
