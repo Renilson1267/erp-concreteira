@@ -99,7 +99,7 @@ const REL={
     v:[['Títulos',()=>1,fmt0],['Valor',t=>t.valor,fmt],['Recebido',t=>pago(t),fmt],['Saldo',t=>saldo(t),fmt]],det:t=>[t.num+' '+t.parc,br(t.venc),empN(t.emp),venc(t)?'Vencido':tSt(t)]},
   recebimentos:{t:'Recebimentos (caixa)',src:(a,b)=>S.rec.flatMap(t=>(t.hist||[]).filter(h=>!h.est&&!h.ant&&h.d>=a&&h.d<=b).map(h=>({t,h}))),dt:x=>x.h.d,g:{Dia:x=>br(x.h.d),Forma:x=>x.h.forma||'—',Banco:x=>x.h.banco||'—',Cliente:x=>empN(x.t.emp),'Mês':x=>mes(x.h.d)},v:[['Lançamentos',()=>1,fmt0],['Valor',x=>x.h.valor,fmt],['Descontos',x=>x.h.desc||0,fmt],['Juros/multa',x=>x.h.acr||0,fmt]],det:x=>[x.t.num+' '+x.t.parc,br(x.h.d),empN(x.t.emp),x.h.forma]},
   pagar:{t:'Contas a pagar (por vencimento)',src:(a,b)=>S.pag.filter(t=>t.venc>=a&&t.venc<=b),dt:t=>t.venc,
-    g:{Credor:t=>empN(t.emp),Conta:t=>tabN(t.conta)||'—','Centro de custo':t=>t.cc||'—','Veículo':t=>t.veic||'—',Status:t=>venc(t)?'Vencido':tSt(t),'Mês':t=>mes(t.venc)},
+    g:{Credor:t=>empN(t.emp),Conta:t=>tabN(t.conta)||'—','Centro de custo':t=>t.cc||'—','Veículo':t=>t.veic,Status:t=>venc(t)?'Vencido':tSt(t),'Mês':t=>mes(t.venc)},so:{'Veículo':t=>!!t.veic},
     v:[['Títulos',()=>1,fmt0],['Valor',t=>t.valor,fmt],['Pago',t=>pago(t),fmt],['Saldo',t=>saldo(t),fmt]],det:t=>[t.num+' '+t.parc,br(t.venc),empN(t.emp),venc(t)?'Vencido':tSt(t)]},
   pagamentos:{t:'Pagamentos (caixa)',src:(a,b)=>S.pag.flatMap(t=>(t.hist||[]).filter(h=>!h.est&&h.d>=a&&h.d<=b).map(h=>({t,h}))),dt:x=>x.h.d,g:{Conta:x=>tabN(x.t.conta)||'—','Centro de custo':x=>x.t.cc||'—',Dia:x=>br(x.h.d),Banco:x=>x.h.banco||'—',Credor:x=>empN(x.t.emp)},v:[['Lançamentos',()=>1,fmt0],['Valor',x=>x.h.valor,fmt]],det:x=>[x.t.num+' '+x.t.parc,br(x.h.d),empN(x.t.emp),x.h.forma]},
   compras:{t:'Compras',src:(a,b)=>S.comp.filter(c=>c.data>=a&&c.data<=b),dt:c=>c.data,g:{Fornecedor:c=>empN(c.forn),Insumo:c=>insN(c.ins)?.nome||c.ins,Status:c=>c.st,'Mês':c=>mes(c.data)},v:[['Ordens',()=>1,fmt0],['Quantidade',c=>c.qtd,fmt0],['Valor',c=>c.valor,fmt]],det:c=>[c.id,br(c.data),empN(c.forn),insN(c.ins)?.nome]},
@@ -110,7 +110,7 @@ const RELDH={comercial:['Pedido','Data','Cliente','Traço','Vendedor'],orcamento
 const RELMOD={comercial:['comercial','orcamentos'],producao:['producao'],faturamento:['faturamento'],receber:['receber','recebimentos'],pagar:['pagar','pagamentos'],compras:['compras'],frota:['frota'],laboratorio:['laboratorio']};
 Object.entries(RELMOD).forEach(([m,rs])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m))M[2].splice(1,0,['rel-'+m,'Relatórios']);
   V['rel-'+m]=()=>{
-    const k=q('r',rs[0]),R0=REL[k],da=addD(today(),-30),db=addD(today(),k==='receber'||k==='pagar'?60:0),[a,b,pk]=perFaixa('data',da,db),gs=Object.keys(R0.g),gk=q('g',gs[0]),rows=R0.src(a,b);
+    const k=q('r',rs[0]),R0=REL[k],da=addD(today(),-30),db=addD(today(),k==='receber'||k==='pagar'?60:0),[a,b,pk]=perFaixa('data',da,db),gs=Object.keys(R0.g),gk=q('g',gs[0]),rows=R0.src(a,b).filter(r=>!R0.so?.[gk]||R0.so[gk](r));
     const grp={};if(gk!=='Detalhado')rows.forEach(r=>{const key=R0.g[gk](r)??'—';(grp[key]=grp[key]||R0.v.map(()=>0)).forEach((_,i)=>grp[key][i]+=R0.v[i][1](r)||0)});
     const tot=R0.v.map(([,f])=>rows.reduce((s,r)=>s+(f(r)||0),0));
     const isMedia=R0.v.map(([l])=>/^Média/.test(l));
