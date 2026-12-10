@@ -125,7 +125,7 @@ XA.ocNovaNF=(e,r)=>{compNova({emp:empVal(e.id),num:'NFe '+r.nNF,chave:r.chave});
   toast(`NF-e ${r.nNF} de ${e.fant||e.nome}. Para trazer os itens e o valor automaticamente, use "Importar XML NF-e".`)},150)};
 /* dias das parcelas: condição escolhida; se informar Nº de parcelas > 1, parcela nesse número (intervalo informado ou o da condição) */
 function compDias(d){const np=Math.round(num(d.np));const cd=d.cond&&d.cond!=='__n'?condDias(d.cond):[];
-  if(d.cond==='__n'||np>1){const n=Math.max(1,np||1),iv=num(d.int)||cd[0]||30;return {dias:[...Array(n)].map((_,i)=>i*iv),base:d.cond==='__n'&&d.p1?d.p1:addD(d.emi||today(),cd[0]??iv)}}
+  if(d.cond==='__n'||(np>1&&cd.length<=1)){const n=Math.max(1,np||1),iv=num(d.int)||cd[0]||30;return {dias:[...Array(n)].map((_,i)=>i*iv),base:d.cond==='__n'&&d.p1?d.p1:addD(d.emi||today(),cd[0]??iv)}}
   const c=cd.length?cd:[0];return {dias:c.map(x=>x-c[0]),base:addD(d.emi||today(),c[0])}}
 /* Nova compra: mesmos campos do lançamento do contas a pagar; grava a compra e lança as parcelas */
 function compNova(pre={}){
