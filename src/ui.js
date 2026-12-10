@@ -55,12 +55,24 @@ const fdata=f=>Object.fromEntries(new FormData(f));
 /* diálogo */
 const ov=document.getElementById('ov'),dlg=document.getElementById('dlg');let onSave=null;
 function form(title,fields,cb,ok='Salvar',extra=''){
-  dlg.innerHTML=`<h3>${esc(title)}</h3><div class="ff">${fields.map(f=>fld(f.l,f.k,f.v,f)).join('')}</div>${extra}<div class="acts"><button type="button" class="btn" data-act="close">Cancelar</button><button class="btn p">${esc(ok)}</button></div>`;
+  dlg.dataset.conf='form';dlg.innerHTML=`<h3>${esc(title)}</h3><div class="ff">${fields.map(f=>fld(f.l,f.k,f.v,f)).join('')}</div>${extra}<div class="acts"><button type="button" class="btn" data-act="close">Cancelar</button><button class="btn p">${esc(ok)}</button></div>`;
   onSave=cb;ov.classList.add('on');setTimeout(()=>dlg.querySelector('input:not([type=hidden]),select')?.focus(),30);
 }
-const close=()=>{ov.classList.remove('on');onSave=null};
-function confirmar(msg,cb,ok='Confirmar'){dlg.innerHTML=`<h3>Confirmar</h3><div class="cb">${msg}</div><div class="acts"><button type="button" class="btn" data-act="close">Voltar</button><button class="btn p">${esc(ok)}</button></div>`;onSave=()=>{cb()};ov.classList.add('on')}
+const close=()=>{ov.classList.remove('on');onSave=null;dlg.dataset.conf=''};
+function confirmar(msg,cb,ok='Confirmar'){dlg.dataset.conf='1';dlg.innerHTML=`<h3>Confirmar</h3><div class="cb">${msg}</div><div class="acts"><button type="button" class="btn" data-act="close">Voltar</button><button class="btn p">${esc(ok)}</button></div>`;onSave=()=>{cb()};ov.classList.add('on')}
+/* resumo dos campos para a tela de confirmação */
+function rotulo(el){const lb=el.closest('label');const sp=lb?.querySelector('span');if(sp&&sp.textContent.trim())return sp.textContent.replace(/\*/g,'').trim();
+  const td=el.closest('td');if(td){const tr=td.closest('tr'),i=[...tr.children].indexOf(td),th=td.closest('table')?.querySelectorAll('thead th')[i];const lin=tr.children[0]?.textContent.trim();return `${lin?lin+' · ':''}${th?.textContent.trim()||''}`.trim()}return el.name}
+function valorDe(el){if(el.type==='checkbox')return el.checked?'Sim':'Não';if(el.tagName==='SELECT')return el.selectedIndex>=0?el.options[el.selectedIndex].text:'';if(el.type==='date')return el.value?br(el.value):'';if(el.type==='file')return [...el.files].map(f=>f.name).join(', ');return el.value}
+function resumoHTML(els){const ls=els.map(el=>[rotulo(el),valorDe(el)]).filter(([,v])=>String(v).trim()!=='');
+  return `<div class="scroll" style="max-height:55vh"><table><tbody>${ls.map(([l,v])=>`<tr><td class="small mute" style="width:42%">${esc(l)}</td><td><b>${esc(v)}</b></td></tr>`).join('')||'<tr><td class="empty">Sem dados preenchidos.</td></tr>'}</tbody></table></div>`}
+function camposDe(root){return [...root.querySelectorAll('input[name],select[name],textarea[name],input[type=file]')].filter(el=>el.type!=='hidden'&&!el.closest('#confBox'))}
 dlg.addEventListener('submit',e=>{e.preventDefault();const bad=[...dlg.querySelectorAll('[required]')].find(i=>!String(i.value).trim());if(bad){bad.focus();toast('Preencha os campos obrigatórios.');return}
+  const conf=dlg.querySelector('#confBox');
+  if(dlg.dataset.conf==='form'&&!conf){const tit=dlg.querySelector('h3')?.textContent||'Confirmar';const box=document.createElement('div');box.id='confBox';
+    box.innerHTML=`<h3>Confirme: ${esc(tit)}</h3><div class="cb"><div class="small mute" style="margin-bottom:8px">Confira os dados antes de salvar.</div>${resumoHTML(camposDe(dlg))}</div><div class="acts"><button type="button" class="btn" data-act="confVoltar">Voltar e corrigir</button><button class="btn p">Confirmar e salvar</button></div>`;
+    [...dlg.children].forEach(c=>c.style.display='none');dlg.appendChild(box);box.querySelector('.btn.p').focus();return}
+  if(conf)conf.remove();[...dlg.children].forEach(c=>c.style.display='');
   const d=fdata(dlg);if(onSave&&onSave(d)!==false){close();save();render()}});
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 /* busca de cidade (lupa) */

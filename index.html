@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210173039';</script><script>
+<script>window.__BUILD='20261210174301';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -543,12 +543,24 @@ const fdata=f=>Object.fromEntries(new FormData(f));
 /* diálogo */
 const ov=document.getElementById('ov'),dlg=document.getElementById('dlg');let onSave=null;
 function form(title,fields,cb,ok='Salvar',extra=''){
-  dlg.innerHTML=`<h3>${esc(title)}</h3><div class="ff">${fields.map(f=>fld(f.l,f.k,f.v,f)).join('')}</div>${extra}<div class="acts"><button type="button" class="btn" data-act="close">Cancelar</button><button class="btn p">${esc(ok)}</button></div>`;
+  dlg.dataset.conf='form';dlg.innerHTML=`<h3>${esc(title)}</h3><div class="ff">${fields.map(f=>fld(f.l,f.k,f.v,f)).join('')}</div>${extra}<div class="acts"><button type="button" class="btn" data-act="close">Cancelar</button><button class="btn p">${esc(ok)}</button></div>`;
   onSave=cb;ov.classList.add('on');setTimeout(()=>dlg.querySelector('input:not([type=hidden]),select')?.focus(),30);
 }
-const close=()=>{ov.classList.remove('on');onSave=null};
-function confirmar(msg,cb,ok='Confirmar'){dlg.innerHTML=`<h3>Confirmar</h3><div class="cb">${msg}</div><div class="acts"><button type="button" class="btn" data-act="close">Voltar</button><button class="btn p">${esc(ok)}</button></div>`;onSave=()=>{cb()};ov.classList.add('on')}
+const close=()=>{ov.classList.remove('on');onSave=null;dlg.dataset.conf=''};
+function confirmar(msg,cb,ok='Confirmar'){dlg.dataset.conf='1';dlg.innerHTML=`<h3>Confirmar</h3><div class="cb">${msg}</div><div class="acts"><button type="button" class="btn" data-act="close">Voltar</button><button class="btn p">${esc(ok)}</button></div>`;onSave=()=>{cb()};ov.classList.add('on')}
+/* resumo dos campos para a tela de confirmação */
+function rotulo(el){const lb=el.closest('label');const sp=lb?.querySelector('span');if(sp&&sp.textContent.trim())return sp.textContent.replace(/\*/g,'').trim();
+  const td=el.closest('td');if(td){const tr=td.closest('tr'),i=[...tr.children].indexOf(td),th=td.closest('table')?.querySelectorAll('thead th')[i];const lin=tr.children[0]?.textContent.trim();return `${lin?lin+' · ':''}${th?.textContent.trim()||''}`.trim()}return el.name}
+function valorDe(el){if(el.type==='checkbox')return el.checked?'Sim':'Não';if(el.tagName==='SELECT')return el.selectedIndex>=0?el.options[el.selectedIndex].text:'';if(el.type==='date')return el.value?br(el.value):'';if(el.type==='file')return [...el.files].map(f=>f.name).join(', ');return el.value}
+function resumoHTML(els){const ls=els.map(el=>[rotulo(el),valorDe(el)]).filter(([,v])=>String(v).trim()!=='');
+  return `<div class="scroll" style="max-height:55vh"><table><tbody>${ls.map(([l,v])=>`<tr><td class="small mute" style="width:42%">${esc(l)}</td><td><b>${esc(v)}</b></td></tr>`).join('')||'<tr><td class="empty">Sem dados preenchidos.</td></tr>'}</tbody></table></div>`}
+function camposDe(root){return [...root.querySelectorAll('input[name],select[name],textarea[name],input[type=file]')].filter(el=>el.type!=='hidden'&&!el.closest('#confBox'))}
 dlg.addEventListener('submit',e=>{e.preventDefault();const bad=[...dlg.querySelectorAll('[required]')].find(i=>!String(i.value).trim());if(bad){bad.focus();toast('Preencha os campos obrigatórios.');return}
+  const conf=dlg.querySelector('#confBox');
+  if(dlg.dataset.conf==='form'&&!conf){const tit=dlg.querySelector('h3')?.textContent||'Confirmar';const box=document.createElement('div');box.id='confBox';
+    box.innerHTML=`<h3>Confirme: ${esc(tit)}</h3><div class="cb"><div class="small mute" style="margin-bottom:8px">Confira os dados antes de salvar.</div>${resumoHTML(camposDe(dlg))}</div><div class="acts"><button type="button" class="btn" data-act="confVoltar">Voltar e corrigir</button><button class="btn p">Confirmar e salvar</button></div>`;
+    [...dlg.children].forEach(c=>c.style.display='none');dlg.appendChild(box);box.querySelector('.btn.p').focus();return}
+  if(conf)conf.remove();[...dlg.children].forEach(c=>c.style.display='');
   const d=fdata(dlg);if(onSave&&onSave(d)!==false){close();save();render()}});
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 /* busca de cidade (lupa) */
@@ -1811,7 +1823,11 @@ document.addEventListener('change',e=>{const el=e.target;
   if(/^f_(\w+_)?cep$/.test(el.id))el.value=fmtCep(el.value);
 });
 document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='rf')return;e.preventDefault();const bad=[...f.querySelectorAll('[required]')].find(i=>!String(i.value).trim());if(bad){bad.focus();toast('Preencha os campos obrigatórios.');return}
-  ({emp:empSalvar,ped:pedSalvar,tit:titSalvar,obra:obraSalvar})[f.dataset.kind]?.(f)});
+  const run=()=>({emp:empSalvar,ped:pedSalvar,tit:titSalvar,obra:obraSalvar})[f.dataset.kind]?.(f);
+  const mud=camposDe(f).filter(el=>el.type==='checkbox'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.type==='file'?el.files.length:el.value!==el.defaultValue);
+  const tit=f.querySelector('.rec h2,.rec h3,h2')?.textContent?.trim()||'registro';
+  confirmar(`<div class="small mute" style="margin-bottom:8px">${mud.length?'Campos alterados:':(f.dataset.dirty?'Salvar as alterações feitas neste registro?':'Nenhum campo foi alterado. Salvar mesmo assim?')}</div>${mud.length?resumoHTML(mud):''}`,()=>{run()},'Confirmar e salvar');
+  const h=dlg.querySelector('h3');if(h)h.textContent='Confirme: salvar '+tit});
 function titSalvar(f){const L=cur==='receber'?S.rec:S.pag,t=L.find(x=>x.id===REC.id),d=fdata(f);
   ['num','emi','venc','banco','forma','doc','conta','cc','vend','veic','obs'].forEach(k=>{if(d[k]!==undefined)t[k]=d[k]});if(d.valor!==undefined&&!(t.hist||[]).length)t.valor=r2(num(d.valor));save();toast('Título salvo.');render()}
 ['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.target.closest?.('.drop'))return;e.preventDefault();if(ev==='drop'&&e.dataTransfer.files[0])readFile(e.dataTransfer.files[0]).catch(()=>toast('Não foi possível ler o arquivo.'))}));
@@ -1896,6 +1912,7 @@ document.addEventListener('click',e=>{
     titBaixarSel:()=>{const L=id==='R'?S.rec:S.pag,ts=L.filter(t=>SEL.has(t.id)&&tSt(t)!=='Baixada');if(!ts.length)return toast('Selecione títulos em aberto.');if(ts.length===1)return titBaixar(ts[0],id);
       const tot=ts.reduce((s,t)=>s+saldo(t),0);form(`Baixar ${ts.length} títulos · ${brl(tot)}`,[{k:'d',l:'Data',t:'date',v:today()},{k:'forma',l:'Forma',opts:tabL('forma').map(x=>[x.nome,x.nome])},{k:'banco',l:'Banco / caixa',opts:tabL('banco').map(x=>[x.nome,x.nome]),v:tabL('banco')[0]?.nome}],d=>{ts.forEach(t=>(t.hist=t.hist||[]).push({id:uid('h'),d:d.d,ev:id==='R'?'Recebimento':'Pagamento',forma:d.forma,banco:d.banco,valor:saldo(t),...carimbo()}));SEL.clear();toast(`${ts.length} títulos baixados.`)},'Baixar todos')},
     titPrintCC:()=>titPrintCC(id),
+    confVoltar:()=>{dlg.querySelector('#confBox')?.remove();[...dlg.children].forEach(c=>c.style.display='')},
     titCopiar:()=>{const L=id==='R'?S.rec:S.pag;copiar(['Pessoa\tDocumento\tVencimento\tValor\tSaldo\tStatus',...L.filter(t=>tSt(t)!=='Baixada').map(t=>[empN(t.emp),t.num+' '+t.parc,br(t.venc),fmt(t.valor),fmt(saldo(t)),venc(t)?'Vencido':tSt(t)].join('\t'))].join('\n'),'Lista copiada; cole numa planilha.')},
     titBaixar:()=>{const tp=cur==='receber'?'R':'P';titBaixar((tp==='R'?S.rec:S.pag).find(x=>x.id===id),tp)},
     titDividir:()=>{const tp=cur==='receber'?'R':'P';titDividir((tp==='R'?S.rec:S.pag).find(x=>x.id===id))},

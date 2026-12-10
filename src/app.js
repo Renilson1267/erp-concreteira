@@ -33,7 +33,11 @@ document.addEventListener('change',e=>{const el=e.target;
   if(/^f_(\w+_)?cep$/.test(el.id))el.value=fmtCep(el.value);
 });
 document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='rf')return;e.preventDefault();const bad=[...f.querySelectorAll('[required]')].find(i=>!String(i.value).trim());if(bad){bad.focus();toast('Preencha os campos obrigatórios.');return}
-  ({emp:empSalvar,ped:pedSalvar,tit:titSalvar,obra:obraSalvar})[f.dataset.kind]?.(f)});
+  const run=()=>({emp:empSalvar,ped:pedSalvar,tit:titSalvar,obra:obraSalvar})[f.dataset.kind]?.(f);
+  const mud=camposDe(f).filter(el=>el.type==='checkbox'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.type==='file'?el.files.length:el.value!==el.defaultValue);
+  const tit=f.querySelector('.rec h2,.rec h3,h2')?.textContent?.trim()||'registro';
+  confirmar(`<div class="small mute" style="margin-bottom:8px">${mud.length?'Campos alterados:':(f.dataset.dirty?'Salvar as alterações feitas neste registro?':'Nenhum campo foi alterado. Salvar mesmo assim?')}</div>${mud.length?resumoHTML(mud):''}`,()=>{run()},'Confirmar e salvar');
+  const h=dlg.querySelector('h3');if(h)h.textContent='Confirme: salvar '+tit});
 function titSalvar(f){const L=cur==='receber'?S.rec:S.pag,t=L.find(x=>x.id===REC.id),d=fdata(f);
   ['num','emi','venc','banco','forma','doc','conta','cc','vend','veic','obs'].forEach(k=>{if(d[k]!==undefined)t[k]=d[k]});if(d.valor!==undefined&&!(t.hist||[]).length)t.valor=r2(num(d.valor));save();toast('Título salvo.');render()}
 ['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.target.closest?.('.drop'))return;e.preventDefault();if(ev==='drop'&&e.dataTransfer.files[0])readFile(e.dataTransfer.files[0]).catch(()=>toast('Não foi possível ler o arquivo.'))}));
@@ -118,6 +122,7 @@ document.addEventListener('click',e=>{
     titBaixarSel:()=>{const L=id==='R'?S.rec:S.pag,ts=L.filter(t=>SEL.has(t.id)&&tSt(t)!=='Baixada');if(!ts.length)return toast('Selecione títulos em aberto.');if(ts.length===1)return titBaixar(ts[0],id);
       const tot=ts.reduce((s,t)=>s+saldo(t),0);form(`Baixar ${ts.length} títulos · ${brl(tot)}`,[{k:'d',l:'Data',t:'date',v:today()},{k:'forma',l:'Forma',opts:tabL('forma').map(x=>[x.nome,x.nome])},{k:'banco',l:'Banco / caixa',opts:tabL('banco').map(x=>[x.nome,x.nome]),v:tabL('banco')[0]?.nome}],d=>{ts.forEach(t=>(t.hist=t.hist||[]).push({id:uid('h'),d:d.d,ev:id==='R'?'Recebimento':'Pagamento',forma:d.forma,banco:d.banco,valor:saldo(t),...carimbo()}));SEL.clear();toast(`${ts.length} títulos baixados.`)},'Baixar todos')},
     titPrintCC:()=>titPrintCC(id),
+    confVoltar:()=>{dlg.querySelector('#confBox')?.remove();[...dlg.children].forEach(c=>c.style.display='')},
     titCopiar:()=>{const L=id==='R'?S.rec:S.pag;copiar(['Pessoa\tDocumento\tVencimento\tValor\tSaldo\tStatus',...L.filter(t=>tSt(t)!=='Baixada').map(t=>[empN(t.emp),t.num+' '+t.parc,br(t.venc),fmt(t.valor),fmt(saldo(t)),venc(t)?'Vencido':tSt(t)].join('\t'))].join('\n'),'Lista copiada; cole numa planilha.')},
     titBaixar:()=>{const tp=cur==='receber'?'R':'P';titBaixar((tp==='R'?S.rec:S.pag).find(x=>x.id===id),tp)},
     titDividir:()=>{const tp=cur==='receber'?'R':'P';titDividir((tp==='R'?S.rec:S.pag).find(x=>x.id===id))},
