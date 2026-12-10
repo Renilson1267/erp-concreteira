@@ -67,6 +67,8 @@ XA.camAbrir=async()=>{const msg=document.getElementById('camMsg');try{
       if(val){camParar();codAplicar(val);return}}catch(e){}setTimeout(loop,250)};loop()}
   catch(e){msg.textContent='Não foi possível abrir a câmera neste aparelho. Digite ou cole o código abaixo.'}};
 function codAplicar(v){const r=lerCodigo(v);if(!r){toast('Código não reconhecido. Confira a linha digitável, o PIX copia e cola ou a chave da NF-e.');return}camParar();close();
+  const modo=window.__codModo;window.__codModo='';
+  if(modo==='compras'&&r.tipo==='NF-e'){const e=fornecedorDe(r.cnpj);save();setTimeout(()=>{XA.ocNovaNF?.(e,r)},150);return}
   let e=null;if(r.cnpj){e=fornecedorDe(r.cnpj);save()}
   setTimeout(()=>{titNovo('P');const s=(k,x)=>{const i=dlg.querySelector(`[name=${k}]`);if(i&&x!==undefined&&x!=='')i.value=x};
     if(e)s('emp',empVal(e.id));else if(r.nome)s('emp',r.nome);
@@ -77,6 +79,36 @@ function codAplicar(v){const r=lerCodigo(v);if(!r){toast('Código não reconheci
 /* pistola leitora (leitor USB/Bluetooth que digita o código e aperta Enter) */
 (()=>{let buf='',ult=0;document.addEventListener('keydown',e=>{const t=e.target,campo=t.closest?.('input,textarea,select');
   if(t.id==='codTxt'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();XA.codUsar();return}
-  if(campo||cur!=='pagar'||REC||ov.classList.contains('on'))return;const ag=Date.now();if(ag-ult>80)buf='';ult=ag;
-  if(e.key==='Enter'){if(buf.replace(/\D/g,'').length>=40||/^000201/.test(buf)){e.preventDefault();const v=buf;buf='';if(pode('pagar','c'))codAplicar(v);else toast('Seu grupo não pode lançar contas a pagar.')}buf='';return}
+  if(campo||!['pagar','compras'].includes(cur)||REC||ov.classList.contains('on'))return;const ag=Date.now();if(ag-ult>80)buf='';ult=ag;
+  if(e.key==='Enter'){if(buf.replace(/\D/g,'').length>=40||/^000201/.test(buf)){e.preventDefault();const v=buf;buf='';if(cur==='compras'){window.__codModo='compras';codAplicar(v)}else if(pode('pagar','c'))codAplicar(v);else toast('Seu grupo não pode lançar contas a pagar.')}buf='';return}
   if(e.key.length===1)buf+=e.key})})();
+/* ---------- Compras: importar XML da NF-e (entrada de insumos + contas a pagar) e ler código ---------- */
+function insSug(nome){const n=norm(nome),w=n.split(/\s+/);const r=[[/cimento|cp ?ii|cpii|cp ?v/,/cimento|cp/],[/areia|po de pedra/,/areia|po de pedra/],[/brita|pedrisco|cascalh/,/brita|pedrisco/],[/aditiv|plastific|superplast|polifunc/,/aditiv/],[/agua/,/agua/]];
+  for(const [a,b] of r)if(a.test(n)){const c=S.ins.filter(i=>b.test(norm(i.nome)));if(c.length===1)return c[0].id;if(c.length){const m=/brita ?(\d)/.exec(n);if(m){const x=c.find(i=>norm(i.nome).includes('brita '+m[1])||norm(i.nome).includes('b'+m[1]));if(x)return x.id}return c[0].id}}
+  return S.ins.find(i=>w.some(p=>p.length>3&&norm(i.nome).includes(p)))?.id||''}
+XA.compXml=()=>{const i=document.createElement('input');i.type='file';i.accept='.xml,text/xml,application/xml';i.multiple=true;i.onchange=async()=>{const notas=[];
+  for(const f of [...i.files]){try{notas.push({f,n:lerNFe(await f.text())})}catch(e){toast(`${f.name}: ${e.message}.`)}}if(notas.length)compNfe(notas,0)};i.click()};
+function compNfe(notas,k){if(k>=notas.length)return;const {f,n}=notas[k];
+  if(n.chave&&(S.comp.some(c=>c.chave===n.chave)||S.pag.some(t=>t.chave===n.chave))){toast(`NF-e ${n.nNF} já foi lançada.`);return compNfe(notas,k+1)}
+  const ex=S.cli.find(c=>dig(c.doc)===dig(n.cnpj)),pars=n.dups.length?n.dups:[{n:'001',venc:addD(n.emi||today(),30),valor:n.valor}];
+  const insOpts=`<option value="">— não dá entrada no estoque —</option>`+S.ins.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} (${esc(x.un)})</option>`).join('');
+  const itens=`<div class="cb"><div class="small mute" style="margin-bottom:6px">ITENS DA NOTA → INSUMO DO ESTOQUE (confira a quantidade na unidade do insumo)</div><div class="scroll"><table><thead><tr><th>Item da nota</th><th class="n">Qtd nota</th><th class="n">Valor</th><th>Insumo</th><th class="n">Qtd entrada</th></tr></thead><tbody>
+    ${n.itens.map((x,i)=>{const s=insSug(x.nome);return `<tr><td>${esc(x.nome)}</td><td class="n">${fmt0(x.q,3)} ${esc(x.un)}</td><td class="n">${fmt(x.v)}</td><td><select name="i_${i}" class="btn">${insOpts.replace(`value="${esc(s)}"`,`value="${esc(s)}" selected`)}</select></td><td class="n"><input type="number" step="any" name="q_${i}" value="${x.q}" style="width:100px"></td></tr>`}).join('')}</tbody></table></div>
+    <div class="small mute" style="margin:10px 0 4px">PARCELAS ${n.dups.length?'DA NOTA':'(sem duplicatas na nota: 1 parcela em 30 dias, ajuste se precisar)'}</div><table><tbody>${pars.map((p,i)=>`<tr><td>${i+1}/${pars.length}</td><td><input type="date" name="v_${i}" value="${p.venc}"></td><td class="n"><input type="number" step="0.01" name="p_${i}" value="${p.valor}" style="width:120px"></td></tr>`).join('')}</tbody></table>
+    <div class="small mute" style="margin-top:8px">${ex?'Fornecedor já cadastrado.':'Fornecedor novo: será cadastrado com os dados do XML.'} Gera a compra como recebida, dá entrada no estoque dos itens ligados a um insumo e lança as parcelas no contas a pagar. O XML fica anexado.${notas.length>1?` Nota ${k+1} de ${notas.length}.`:''}</div></div>`;
+  form(`Compra · NF-e ${n.nNF}${n.serie?'/'+n.serie:''} · ${n.fant||n.nome}`,[{k:'forn',l:'Fornecedor',v:`${n.nome} · ${fmtDoc(n.cnpj)}`,ro:1,w:1},{k:'emi',l:'Emissão',t:'date',v:n.emi},{k:'total',l:'Valor da nota',v:brl(n.valor),ro:1},
+    {k:'conta',l:'Conta',opts:contasOpt('D'),v:ex?.conta||''},{k:'cc',l:'Centro de custo',opts:tabL('cc').map(x=>[x.nome,x.nome]),v:ex?.cc||'USINA (PRODUÇÃO)'},{k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:n.forma||'Boleto'}],d=>{
+    const e=fornecedorDe(n.cnpj,{nome:n.nome,fant:n.fant,ie:n.ie,end:n.end,obs:'Cadastrado pelo XML da NF-e'});const N=pars.length;
+    const ts=pars.map((p,i)=>({...carimbo(),id:uid('P'),tp:'P',num:'NFe '+n.nNF,emp:e.id,doc:'Nota Fiscal',comp:'',emi:d.emi||today(),forma:d.forma,banco:'',conta:d.conta,cc:d.cc,veic:'',vend:'',obs:`Compra NF-e ${n.nNF} · chave ${n.chave}`,origem:'Compra XML NF-e',chave:n.chave,
+      valor:r2(num(d['p_'+i])),venc:d['v_'+i]||p.venc,parc:`${i+1}/${N}`,desc:0,acr:0,hist:[]}));
+    if(ts.some(t=>!(t.valor>0)||!t.venc)){toast('Confira vencimentos e valores das parcelas.');return false}
+    const ocs=[];n.itens.forEach((x,i)=>{const ins=d['i_'+i]||'',q=num(d['q_'+i]);const id=nextNum([...S.comp,...ocs],'id','OC-',4);
+      const oc={...carimbo(),id,forn:e.id,ins,item:x.nome,qtd:q||x.q,valor:r2(x.v),data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:'',nf:n.nNF,chave:n.chave,origem:'XML NF-e'};ocs.push(oc);
+      const I_=S.ins.find(y=>y.id===ins);if(I_&&q>0){I_.est=(+I_.est||0)+q;I_.preco=+(x.v/q).toFixed(4)}});
+    S.comp.push(...ocs);ts.forEach(t=>t.obs+=` · ${ocs.map(o=>o.id).join(', ')}`);S.pag.push(...ts);
+    toast(`NF-e ${n.nNF}: ${ocs.length} item(ns) em compras, ${ocs.filter(o=>o.ins).length} com entrada no estoque, ${N} parcela(s) no contas a pagar.`);if(ASSETS)anexarEm(ts,[f]);
+    setTimeout(()=>compNfe(notas,k+1),400)},'Lançar compra',itens)}
+XA.compCod=()=>{XA.codLer();window.__codModo='compras'};
+/* NF-e lida pelo código de barras do DANFE: abre a ordem de compra com o fornecedor e o nº da nota */
+XA.ocNovaNF=(e,r)=>{XA.ocNovaBase?XA.ocNovaBase():document.querySelector('[data-act=ocNova]')?.click();setTimeout(()=>{const s=(k,x)=>{const i=dlg.querySelector(`[name=${k}]`);if(i&&x)i.value=x};s('forn',empVal(e.id));s('nf',r.nNF);s('chave',r.chave);
+  toast(`NF-e ${r.nNF} de ${e.fant||e.nome}. Para trazer os itens e o valor automaticamente, use "Importar XML NF-e".`)},150)};
