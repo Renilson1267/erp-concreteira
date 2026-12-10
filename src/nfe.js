@@ -87,9 +87,16 @@ function insSug(nome){const n=norm(nome),w=n.split(/\s+/);const r=[[/cimento|cp 
   for(const [a,b] of r)if(a.test(n)){const c=S.ins.filter(i=>b.test(norm(i.nome)));if(c.length===1)return c[0].id;if(c.length){const m=/brita ?(\d)/.exec(n);if(m){const x=c.find(i=>norm(i.nome).includes('brita '+m[1])||norm(i.nome).includes('b'+m[1]));if(x)return x.id}return c[0].id}}
   return S.ins.find(i=>w.some(p=>p.length>3&&norm(i.nome).includes(p)))?.id||''}
 /* converte a quantidade da nota para a unidade do insumo (saco 50 kg → kg, tonelada → kg) */
+const DENS_PADRAO=[[/po de pedra|\bpo\b|areia artificial/,1500],[/areia/,1500],[/brita ?0|brita ?12|b0\b|pedrisco/,1380],[/brita ?1|brita ?19|b1\b/,1440]];
+function densDe(I_){if(+I_?.dens)return +I_.dens;const n=norm(I_?.nome||'');return (DENS_PADRAO.find(([r])=>r.test(n))||[])[1]||0}
+/* unidade → kg (massa) ou m³ (volume); converte entre elas pela densidade do insumo (kg/m³) */
+function paraBase(q,u){u=norm(u||'').replace('³','3');if(/^(kg|quilo)/.test(u))return {m:q};if(/^(t|ton|tn|tonelada)/.test(u))return {m:q*1000};if(/^(m3|mt3|metro)/.test(u))return {v:q};if(/^(l|lt|litro)$/.test(u))return {v:q/1000};return null}
+function converte(q,de,para,dens){const b=paraBase(q,de),t=paraBase(1,para);if(!b||!t)return null;let m=b.m,v=b.v;
+  if(t.m!==undefined){if(m===undefined){if(!dens)return null;m=v*dens}return m/t.m}if(v===undefined){if(!dens)return null;v=m/dens}return v/t.v}
+/* converte a quantidade da nota para a unidade do insumo (saco 50 kg → kg, t ↔ kg, m³ ↔ kg/t pela densidade) */
 function qtdConv(x,insId){const I_=S.ins.find(y=>y.id===insId);if(!I_)return x.q;const u=norm(I_.un||''),un=norm(x.un||''),nm=norm(x.nome||'');
-  if(u==='kg'){if(/^(sc|saco)/.test(un)){const m=/(\d+)\s*kg/.exec(nm);return x.q*(m?+m[1]:50)}if(/^(t|ton|tn)$/.test(un))return x.q*1000}
-  if(/^(t|ton|tn)$/.test(u)&&un==='kg')return x.q/1000;if(u==='l'&&/^(m3|m³)$/.test(un))return x.q*1000;return x.q}
+  if(/^(sc|saco)/.test(un)&&u==='kg'){const m=/(\d+)\s*kg/.exec(nm);return x.q*(m?+m[1]:50)}
+  const c=converte(x.q,un,u,densDe(I_));return c==null?x.q:c}
 XA.compXml=()=>{const i=document.createElement('input');i.type='file';i.accept='.xml,text/xml,application/xml';i.multiple=true;i.onchange=async()=>{const notas=[];
   for(const f of [...i.files]){try{notas.push({f,n:lerNFe(await f.text())})}catch(e){toast(`${f.name}: ${e.message}.`)}}if(notas.length)compNfe(notas,0)};i.click()};
 function compNfe(notas,k){if(k>=notas.length)return;const {f,n}=notas[k];
