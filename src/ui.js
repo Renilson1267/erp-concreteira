@@ -36,7 +36,7 @@ function list({acts='',filters='',cols,rows,open,sel=true,empty='Nenhum registro
   return `<div class="bar1">${acts}</div><div class="card"><div class="lbar"><label class="srch">${I('M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3')}<input type="search" data-q="s" value="${esc(q('s',''))}" placeholder="Pesquisar" aria-label="Pesquisar"></label><div class="bar1" style="margin:0">${filters}${todas.length>2?`<button type="button" class="btn" data-act="colunas" data-h="${esc(JSON.stringify(todas))}" title="Escolher colunas">${I('M4 6h16M4 12h16M4 18h16')}Colunas</button>`:''}</div></div>
   <div class="scroll"><table class="stack"><thead><tr>${sel?`<th class="ck"><input type="checkbox" data-act="selall" aria-label="Selecionar todos"></th>`:''}${cols.map(c=>`<th class="${c.n?'n':''}">${c.h}</th>`).join('')}</tr></thead><tbody>
   ${shown.map(r=>{const k=key(r);return `<tr class="rw ${SEL.has(k)?'sel':''}" ${open?`data-act="${open}" data-id="${esc(k)}"`:''}>${sel?`<td class="ck"><input type="checkbox" data-act="sel" data-id="${esc(k)}" ${SEL.has(k)?'checked':''} aria-label="Selecionar"></td>`:''}${cols.map(c=>`<td class="${c.n?'n':''}">${c.f(r)}</td>`).join('')}</tr>`}).join('')||`<tr><td colspan="${cols.length+1}" class="empty">${empty}</td></tr>`}
-  </tbody></table></div><div class="lfoot">${foot}${f.length>lim?`<button class="btn" data-act="mais">Mostrar mais</button>`:''}<span>${shown.length}/${f.length} registros</span></div></div>`;
+  </tbody></table></div><div class="lfoot">${typeof foot==='function'?foot(f):foot}${f.length>lim?`<button class="btn" data-act="mais">Mostrar mais</button>`:''}<span>${shown.length}/${f.length} registros</span></div></div>`;
 }
 /* campos de ficha */
 function fld(l,k,v,o={}){
