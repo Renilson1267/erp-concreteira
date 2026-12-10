@@ -1,5 +1,11 @@
 /* ---------- Recursos trazidos do SIGA: antecipações, limite de crédito, carregamento completo, carta traço, fatura detalhada ---------- */
 const XA={};
+let RELPRN=null;
+XA.relPrint=()=>{const P=RELPRN;if(!P)return;const E=dadosEmpresa(),r='style="text-align:right;white-space:nowrap"';
+  printDoc(`<style>@page{size:A4 portrait;margin:12mm}.rel{font:11px Arial,sans-serif;color:#000}.rel table{width:100%;border-collapse:collapse}.rel th{background:#e9ecef;text-align:left;padding:5px 6px;border-bottom:2px solid #333;font-size:10px;text-transform:uppercase}.rel td{padding:4px 6px;border-bottom:1px solid #ddd;vertical-align:top}.rel tr:nth-child(even) td{background:#fafafa}.rel tfoot td{font-weight:bold;border-top:2px solid #333;background:#fff}.rel .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #333;padding-bottom:6px;margin-bottom:8px}.rel .hd b{font-size:15px}</style>
+  <div class="rel"><div class="hd"><div>${E.logo?`<img src="${E.logo}" style="max-height:38px;display:block;margin-bottom:4px">`:''}<b>${esc(E.fant||E.nome||'')}</b><div>${esc(P.t)}</div><div>${esc(P.sub)}</div></div><div style="text-align:right">Emitido em ${br(today())} ${hm()}<div>${P.rows.length} linha(s)</div></div></div>
+  <table><thead><tr>${P.heads.map((h,i)=>`<th ${i>=P.nk?r:''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${P.rows.map(l=>`<tr>${l.map((v,i)=>`<td ${i>=P.nk?r:''}>${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${P.heads.length}">Nada no período.</td></tr>`}</tbody>
+  <tfoot><tr><td colspan="${P.nk}">TOTAL</td>${P.tot.map(v=>`<td ${r}>${esc(v)}</td>`).join('')}</tr></tfoot></table></div>`,(P.t+' '+P.sub).replace(/[^\w ]+/g,' ').replace(/\s+/g,' ').trim())};
 XA.relGrp=(b,id)=>{Q[cur+'.dk']=id||'';render()};
 /* Antecipações: crédito pago adiantado pelo cliente, consumido antes do limite */
 const antTits=cli=>S.rec.filter(t=>t.antec&&t.emp===cli&&!t.canc);
@@ -64,6 +70,8 @@ async function printDoc(html,nome){
   if(DESK?.window?.print){let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
     pa.innerHTML=`<style>${OSCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${html}`;
     try{await DESK.window.print();return}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}}
+  try{const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentDocument;d.open();d.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${OSCSS}body{margin:0}</style></head><body>${html}</body></html>`);d.close();
+    await new Promise(r=>setTimeout(r,400));f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000);return}catch(e){}
   await baixar(nome+'.html',`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${OSCSS}body{margin:0}</style></head><body onload="print()">${html}</body></html>`)}
 XA.carta=(b,id)=>{const p=S.ped.find(x=>x.id===id),c=p.cargas.find(x=>x.n==b.dataset.n)||(p.remCanc||[]).find(x=>x.n==b.dataset.n);
   dlg.innerHTML=`<h3>Carta traço · ${esc(c.rem||'carga '+c.n)}</h3><div class="cb" style="background:#fff;overflow:auto;color:#000"><style>${OSCSS}</style>${cartaHTML(p,c)}</div><div class="acts"><button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn p" data-act="cartaPrint" data-id="${esc(p.id)}" data-n="${c.n}">Imprimir carta traço</button></div>`;onSave=null;ov.classList.add('on')};

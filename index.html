@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210025441';</script><script>
+<script>window.__BUILD='20261210030305';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1181,9 +1181,10 @@ Object.entries(RELMOD).forEach(([m,rs])=>{const M=MODS.find(x=>x[0]===m);if(M&&!
     const heads=det?RELDH[k].slice(0,nk):[gk];
     const fv=(i,v,cnt)=>{const [l,,f]=R0.v[i];return isMedia[i]&&!det?f(cnt?v/cnt:0):f(v)};
     const mx=Math.max(...lines.map(l=>Math.abs(l[nk+(R0.v.length>2?2:1)])||0),1);
+    RELPRN={t:R0.t,sub:`${br(a)} a ${br(b)} · ${gk}${drill!=null?': '+drill+' (por data)':''}`,heads:[...heads,...R0.v.map(x=>x[0])],nk,rows:lines.map(l=>[...l.slice(0,nk).map(v=>String(v??'')),...l.slice(nk).map((v,i)=>fv(i,v,l[nk]))]),tot:tot.map((v,i)=>isMedia[i]?'':R0.v[i][2](v))};
     RELCSV=[[...heads,...R0.v.map(x=>x[0])].join(';'),...lines.map(l=>l.map((v,i)=>i<nk?`"${String(v??'').replace(/"/g,'""')}"`:String(r2(v)).replace('.',',')).join(';'))].join('\n');
     return `<div class="card"><div class="lbar"><div class="bar1" style="margin:0">${rs.length>1?seg('r',rs.map(x=>[x,REL[x].t]),k):`<b>${R0.t}</b>`}</div><div class="bar1" style="margin:0">${perUI('data',false,da,db)}
-     <select class="btn" data-q="g" aria-label="Agrupar por">${[...gs,'Detalhado'].map(x=>`<option ${x===gk?'selected':''}>${x}</option>`).join('')}</select><button class="btn" data-act="relCsv">Exportar CSV</button><button class="btn" data-act="imprimir">Imprimir</button></div></div>
+     <select class="btn" data-q="g" aria-label="Agrupar por">${[...gs,'Detalhado'].map(x=>`<option ${x===gk?'selected':''}>${x}</option>`).join('')}</select><button class="btn" data-act="relCsv">Exportar CSV</button><button class="btn" data-act="relPrint">Imprimir</button></div></div>
      ${drill!=null?`<div class="lbar" style="background:var(--bg2,#f4f6f8)"><div class="bar1" style="margin:0"><button type="button" class="btn" data-act="relGrp" data-id="">← Voltar</button><b>${esc(gk)}: ${esc(drill)}</b><span class="small mute">relação por data · ${rows.length} lançamento(s)</span></div></div>`:''}<div class="soimp"><b>${esc(R0.t)}</b> · ${br(a)} a ${br(b)} · ${esc(gk)}${drill!=null?': '+esc(drill)+' (por data)':''}</div><div class="kpis" style="padding:12px;margin:0">${R0.v.map(([l,,f],i)=>`<div class="kpi"><span>${l}</span><b>${isMedia[i]?f(rows.filter(r=>R0.v[i][1](r)).length?tot[i]/rows.filter(r=>R0.v[i][1](r)).length:0):f(tot[i])}</b></div>`).join('')}</div>
      <div class="scroll"><table class="stack"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}${R0.v.map(x=>`<th class="n">${x[0]}</th>`).join('')}${!det?'<th>Participação</th>':''}</tr></thead><tbody>
      ${lines.slice(0,500).map(l=>`<tr${!det?` class="rw" style="cursor:pointer" title="Ver a relação por data" data-act="relGrp" data-id="${esc(gk+'\u0001'+l[0])}"`:''}>${l.slice(0,nk).map((v,j)=>`<td>${j===0&&det&&(k==='orcamentos'||k==='comercial')&&S.ped.some(p=>p.id===v)?`${esc(v)} <button type="button" class="btn" data-act="orcDoc" data-id="${esc(v)}" title="Imprimir ${k==='orcamentos'?'orçamento':'proposta'}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir</button>`:esc(v)}</td>`).join('')}${l.slice(nk).map((v,i)=>`<td class="n">${fv(i,v,l[nk])}</td>`).join('')}${!det?`<td><div class="bar"><i style="width:${Math.abs(l[nk+(R0.v.length>2?2:1)])/mx*100}%"></i></div></td>`:''}</tr>`).join('')||`<tr><td colspan="9" class="empty">Nada no período.</td></tr>`}
@@ -1276,6 +1277,12 @@ async function logoUpload(file){const img=new Image(),url=URL.createObjectURL(fi
   const data=cv.toDataURL('image/jpeg',0.85);let o=S.tab.find(y=>y.id==='cfg-empresa');if(!o){o={id:'cfg-empresa',lista:'cfg',...dadosEmpresa()};S.tab.push(o)}o.logo=data;save();toast('Logotipo salvo.');close();empresaForm()}
 /* ---------- Recursos trazidos do SIGA: antecipações, limite de crédito, carregamento completo, carta traço, fatura detalhada ---------- */
 const XA={};
+let RELPRN=null;
+XA.relPrint=()=>{const P=RELPRN;if(!P)return;const E=dadosEmpresa(),r='style="text-align:right;white-space:nowrap"';
+  printDoc(`<style>@page{size:A4 portrait;margin:12mm}.rel{font:11px Arial,sans-serif;color:#000}.rel table{width:100%;border-collapse:collapse}.rel th{background:#e9ecef;text-align:left;padding:5px 6px;border-bottom:2px solid #333;font-size:10px;text-transform:uppercase}.rel td{padding:4px 6px;border-bottom:1px solid #ddd;vertical-align:top}.rel tr:nth-child(even) td{background:#fafafa}.rel tfoot td{font-weight:bold;border-top:2px solid #333;background:#fff}.rel .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #333;padding-bottom:6px;margin-bottom:8px}.rel .hd b{font-size:15px}</style>
+  <div class="rel"><div class="hd"><div>${E.logo?`<img src="${E.logo}" style="max-height:38px;display:block;margin-bottom:4px">`:''}<b>${esc(E.fant||E.nome||'')}</b><div>${esc(P.t)}</div><div>${esc(P.sub)}</div></div><div style="text-align:right">Emitido em ${br(today())} ${hm()}<div>${P.rows.length} linha(s)</div></div></div>
+  <table><thead><tr>${P.heads.map((h,i)=>`<th ${i>=P.nk?r:''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${P.rows.map(l=>`<tr>${l.map((v,i)=>`<td ${i>=P.nk?r:''}>${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${P.heads.length}">Nada no período.</td></tr>`}</tbody>
+  <tfoot><tr><td colspan="${P.nk}">TOTAL</td>${P.tot.map(v=>`<td ${r}>${esc(v)}</td>`).join('')}</tr></tfoot></table></div>`,(P.t+' '+P.sub).replace(/[^\w ]+/g,' ').replace(/\s+/g,' ').trim())};
 XA.relGrp=(b,id)=>{Q[cur+'.dk']=id||'';render()};
 /* Antecipações: crédito pago adiantado pelo cliente, consumido antes do limite */
 const antTits=cli=>S.rec.filter(t=>t.antec&&t.emp===cli&&!t.canc);
@@ -1340,6 +1347,8 @@ async function printDoc(html,nome){
   if(DESK?.window?.print){let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
     pa.innerHTML=`<style>${OSCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${html}`;
     try{await DESK.window.print();return}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}}
+  try{const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentDocument;d.open();d.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${OSCSS}body{margin:0}</style></head><body>${html}</body></html>`);d.close();
+    await new Promise(r=>setTimeout(r,400));f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000);return}catch(e){}
   await baixar(nome+'.html',`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${OSCSS}body{margin:0}</style></head><body onload="print()">${html}</body></html>`)}
 XA.carta=(b,id)=>{const p=S.ped.find(x=>x.id===id),c=p.cargas.find(x=>x.n==b.dataset.n)||(p.remCanc||[]).find(x=>x.n==b.dataset.n);
   dlg.innerHTML=`<h3>Carta traço · ${esc(c.rem||'carga '+c.n)}</h3><div class="cb" style="background:#fff;overflow:auto;color:#000"><style>${OSCSS}</style>${cartaHTML(p,c)}</div><div class="acts"><button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn p" data-act="cartaPrint" data-id="${esc(p.id)}" data-n="${c.n}">Imprimir carta traço</button></div>`;onSave=null;ov.classList.add('on')};
