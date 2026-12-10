@@ -63,7 +63,7 @@ function confirmar(msg,cb,ok='Confirmar'){dlg.dataset.conf='1';dlg.innerHTML=`<h
 /* campos de parcelamento só aparecem quando valem (Parcelado ou condição de parcela única) */
 function parcCampos(){const c=dlg.querySelector('[name=cond]');if(!c)return;const cd=c.value&&c.value!=='__n'?condDias(c.value):[];const on=c.value==='__n'||cd.length<=1;
   ['np','int','p1'].forEach(k=>{const l=dlg.querySelector(`[name=${k}]`)?.closest('label');if(l)l.style.display=on?'':'none'})}
-dlg.addEventListener('change',e=>{if(e.target.name==='cond')parcCampos();if(e.target.name==='cc')ccConta(dlg,e.target.value)});
+dlg.addEventListener('change',e=>{if(e.target.name==='conta')e.target.dataset.auto='0';if(e.target.name==='cond')parcCampos();if(e.target.name==='cc')ccConta(dlg,e.target.value)});
 document.addEventListener('change',e=>{if(e.target.name==='cc'&&e.target.closest('#rf'))ccConta(e.target.closest('#rf'),e.target.value)});
 /* centro de custo com conta padrão: preenche a conta se estiver vazia ou se foi preenchida por outro centro de custo */
 function ccConta(root,ccNome){const c=tabL('cc').find(x=>x.nome===ccNome),ct=root.querySelector('[name=conta]');if(!ct||!c?.conta)return;
