@@ -5,9 +5,10 @@ V.compras=()=>{const st=q('st','Pedido'),rows=S.comp.filter(c=>st==='Todos'||c.s
     cols:[{h:'Número',f:c=>`<b>${c.id}</b>`,t:c=>c.id},{h:'Fornecedor',f:c=>esc(empN(c.forn)),t:c=>empN(c.forn)},{h:'Insumo',f:c=>esc(insN(c.ins)?.nome),t:c=>insN(c.ins)?.nome},{h:'Quantidade',n:1,f:c=>`${fmt0(c.qtd,0)} ${insN(c.ins)?.un||''}`},{h:'Total',n:1,f:c=>fmt(c.valor)},{h:'Criado em',f:c=>br(c.data)},{h:'Previsão',f:c=>br(c.prev)},{h:'Condição',f:c=>esc(tabN(c.cond))},{h:'Nota fiscal',f:c=>esc(c.nf||'')},{h:'Criado por',f:c=>quem(c.por)},{h:'Status',f:c=>chip(c.st==='Orçamento'?'Orçamento':c.st)}],rows,per:c=>c.data});
 };
 /* ---------- Produção ---------- */
-V.producao=()=>{const d=q('d',today()),rows=S.ped.filter(p=>p.stage==='PED'&&aprovado(p)&&p.data===d&&p.st!=='Cancelado').sort((a,b)=>a.hora.localeCompare(b.hora));
+V.producao=()=>{const d=q('d',today()),[pa,pb,pk]=perFaixa('dia'),noDia=x=>pk==='dia'?x===d:x>=pa&&x<=pb,rows=S.ped.filter(p=>p.stage==='PED'&&aprovado(p)&&noDia(p.data)&&p.st!=='Cancelado').sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
   const prev=rows.reduce((s,p)=>s+p.vol,0),lib=rows.reduce((s,p)=>s+pedEnt(p),0);
-  return list({acts:`<input type="date" class="btn" data-q="d" value="${d}" aria-label="Data"><span class="mute">Total previsto: <b>${fmt0(prev)} m³</b> · liberado: <b>${fmt0(lib)} m³</b></span>`,
+  const [,,k0]=perFaixa('dia'),filtro=seg('per',[['dia','Dia'],['ant','Mês anterior'],['atual','Mês atual'],['data','Data']],k0)+(k0==='dia'?`<input type="date" class="btn" data-q="d" value="${d}" aria-label="Dia">`:k0==='data'?`<label class="small mute">De <input type="date" class="btn" data-q="pa" value="${pa}"></label><label class="small mute">até <input type="date" class="btn" data-q="pb" value="${pb}"></label>`:'');
+  return list({filters:filtro,acts:`<span class="mute">Total previsto: <b>${fmt0(prev)} m³</b> · liberado: <b>${fmt0(lib)} m³</b></span>`,
     cols:[{h:'Pedido',f:p=>`<b>${p.id}</b>`,t:p=>p.id},{h:'Cliente',f:p=>esc(empN(p.cli)),t:p=>empN(p.cli)},{h:'Previsão',f:p=>`${brs(p.data)} - ${p.hora}`},{h:'Quantidade',n:1,f:p=>fmt(p.vol)},{h:'Qtd. entregue',n:1,f:p=>fmt(pedEnt(p))},{h:'Produto',f:p=>esc(trc(p.tr)?.cod),t:p=>trc(p.tr)?.cod},{h:'Especificações',f:p=>`<span class="small">${esc(p.end)}, ${esc(p.cidade)}/${esc(p.uf)} · Vendedor: ${esc(vendN(p.vend))}${p.bomba?' · Bomba '+esc(p.bomba.veic||empN(p.bomba.emp)):''}</span>`}],rows,open:'selp',sel:false});
 };
 V.despacho=()=>{
