@@ -183,3 +183,26 @@ XA.serieCfg=()=>{const c=S.tab.find(x=>x.id==='cfg-geral')||{};form('Numeração
 function marca(){const x=S.tab.find(y=>y.id==='cfg-empresa'),el=document.querySelector('nav .logo');if(!el)return;const nm=x?.fant||x?.nome||'',k=(x?.logo||'')+'|'+nm;if(el.dataset.k===k)return;el.dataset.k=k;
   el.innerHTML=x?.logo?`<img src="${x.logo}" alt="${esc(nm)}" style="max-height:40px;max-width:180px;border-radius:3px;background:#fff">`:nm?`${esc(nm.length>14?nm.slice(0,14):nm)}<small>ERP concreto</small>`:'USINA<small>ERP concreto</small>';
   if(nm)document.title=nm+' · ERP Concreteira';try{if(x?.logo)localStorage.setItem('erp.logo',x.logo)}catch(e){}}
+
+/* ---------- Assistente de IA (orientação de uso) ---------- */
+const ASSIST_URL='https://saovgdnepweivuzzsvqr.supabase.co/functions/v1/erp-assistente';let ASSIST=[];
+const ASSIST_SUG=['Como lanço um pedido de concreto?','Como o balanceiro gera a remessa?','Como faturo as OS de um cliente?','Como dou baixa num título?','Como lanço uma compra parcelada 14/21?','Como vejo o relatório por centro de custo?'];
+function assistUI(){let b=document.getElementById('assistBtn');if(b)return;b=document.createElement('button');b.id='assistBtn';b.type='button';b.title='Assistente: tire dúvidas de como usar o ERP';
+  b.style.cssText='position:fixed;right:18px;bottom:18px;z-index:60;border:0;border-radius:24px;padding:12px 16px;background:var(--acc,#1f6f43);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';b.textContent='💬 Assistente';
+  b.onclick=assistAbrir;document.body.appendChild(b)}
+function assistMsgs(){return ASSIST.map(m=>`<div style="margin:6px 0;display:flex;justify-content:${m.role==='user'?'flex-end':'flex-start'}"><div style="max-width:85%;white-space:pre-wrap;padding:8px 10px;border-radius:10px;background:${m.role==='user'?'var(--acc,#1f6f43)':'#f1f3f5'};color:${m.role==='user'?'#fff':'#111'}">${esc(m.content)}</div></div>`).join('')||`<div class="small mute">Pergunte como fazer qualquer coisa no ERP. Exemplos:</div>${ASSIST_SUG.map(q=>`<button type="button" class="btn" style="margin:4px 4px 0 0" data-act="assistSug" data-id="${esc(q)}">${esc(q)}</button>`).join('')}`}
+function assistAbrir(){dlg.dataset.conf='';dlg.innerHTML=`<h3>Assistente do ERP</h3><div class="cb"><div id="assistLog" style="max-height:50vh;overflow:auto">${assistMsgs()}</div>
+  <div style="display:flex;gap:6px;margin-top:10px"><input id="assistIn" placeholder="Escreva sua dúvida…" style="flex:1" autocomplete="off"><button type="button" class="btn p" data-act="assistEnviar">Enviar</button></div>
+  <div class="small mute" style="margin-top:6px">O assistente orienta o uso do sistema; ele não vê nem altera os seus dados.</div></div><div class="acts"><button type="button" class="btn" data-act="assistLimpar">Nova conversa</button><button type="button" class="btn" data-act="close">Fechar</button></div>`;
+  onSave=null;ov.classList.add('on');const i=document.getElementById('assistIn');i.focus();i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();XA.assistEnviar()}}}
+XA.assistSug=(b,id)=>{const i=document.getElementById('assistIn');if(i){i.value=id;XA.assistEnviar()}};
+XA.assistLimpar=()=>{ASSIST=[];assistAbrir()};
+XA.assistEnviar=async()=>{const i=document.getElementById('assistIn'),q=(i?.value||'').trim();if(!q)return;i.value='';ASSIST.push({role:'user',content:q});const log=document.getElementById('assistLog');
+  const draw=()=>{const l=document.getElementById('assistLog');if(l){l.innerHTML=assistMsgs();l.scrollTop=l.scrollHeight}};draw();log&&(log.innerHTML+='<div class="small mute" id="assistWait">Pensando…</div>');
+  let tok='';try{tok=JSON.parse(localStorage.getItem('erp.auth')||'{}').token||''}catch(e){}
+  const tela=(document.querySelector('#tabs a.on')?.textContent||cur)+' ('+cur+')';
+  try{const r=await fetch(ASSIST_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,tela,nome:USRINFO?.name||'',messages:ASSIST.filter(m=>!String(m.content).startsWith('⚠'))})});const j=await r.json().catch(()=>({}));
+    ASSIST.push({role:'assistant',content:j.texto||('⚠ '+(j.erro||'Não foi possível falar com o assistente agora.'))})}
+  catch(e){ASSIST.push({role:'assistant',content:'⚠ Sem conexão com o assistente agora.'})}
+  draw()};
+setTimeout(assistUI,1500);
