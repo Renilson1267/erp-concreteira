@@ -50,7 +50,7 @@ const umid=()=>S.tab.find(x=>x.id==='cfg-umidade')||{areia:0,art:0};
 function salvarUmid(a,r){let u=S.tab.find(x=>x.id==='cfg-umidade');if(!u){u={id:'cfg-umidade',lista:'cfg',nome:'Umidades'};S.tab.push(u)}Object.assign(u,{areia:a,art:r,...carimbo()})}
 function cargaCampos(p,c,fs){const u=umid();return [
   {k:'vol',l:'Quantidade (m³)',t:'number',v:c.vol,req:1},{k:'umA',l:'Umidade areia (%)',t:'number',v:c.umA??u.areia,req:1},{k:'umAA',l:'Areia artificial (%)',t:'number',v:c.umAA??u.art,req:1},
-  {k:'cam',l:'Veículo',opts:fs.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:fs[0]?.id,blank:false,req:1},{k:'mot',l:'Motorista',v:fs[0]?.mot||'',req:1},{k:'hs',l:'Horário de saída',t:'time',v:hm()},
+  {k:'cam',l:'Veículo',opts:fs.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:fs[0]?.id,blank:false,req:1},{k:'mot',l:'Motorista',v:fs[0]?.mot||'',req:1,list:'dl_mot'},{k:'hs',l:'Horário de saída',t:'time',v:hm()},
   {k:'frete',l:'Frete',opts:[['Entrega (CIF)','Entrega (CIF)'],['Retira (FOB)','Retira (FOB)']],v:p.frete||'Entrega (CIF)',blank:false,req:1},
   {k:'bomb',l:'Bombista',v:empN(p.bomba?.emp)||'',list:'dl_bomb'},{k:'btipo',l:'Tipo bomba',opts:[['','Sem bomba'],['Bomba lança','Bomba lança'],['Bomba estacionária','Bomba estacionária']],v:p.bomba?.tipo||'',blank:false},
   {k:'compl',l:'Liberar saldo do pedido para complemento',t:'check',v:true},{k:'lacre',l:'Lacre',req:1},{k:'cp',l:'Gerar CP / laboratório',t:'check',v:c.n===1||c.n%3===0},{k:'dadic',l:'Dados adicionais',t:'area',w:1}]}

@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210162545';</script><script>
+<script>window.__BUILD='20261210163211';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -504,7 +504,7 @@ const MODS=[
  ['receber','Contas a receber',[['receber','Contas a receber'],...FIN]],
  ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial']]],
  ['produtos','Produtos',[['produtos','Produtos'],['servicos','Serviços']]],
- ['frota','Frota',[['frota','Frota']]]];
+ ['frota','Frota',[['frota','Frota'],['motoristas','Motoristas']]]];
 let cur='inicio',mod='inicio',REC=null,SEL=new Set(),Q={};
 const V={},R={};
 const seg=(key,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${val===v?'on':''}" data-act="seg" data-k="${key}" data-id="${v}">${l}</button>`).join('')}</div>`;
@@ -873,7 +873,7 @@ function titDividir(t){const s=saldo(t);
     S[tp2k(t)].push(...novos);REC=null;toast(`Saldo dividido em ${n} parcelas.`)},'Dividir')}
 const tp2k=t=>t.tp==='R'?'rec':'pag';
 /* ---------- tabelas auxiliares ---------- */
-const AUX={servicos:['serv','Serviço'],formas:['forma','Forma de pagamento'],condicoes:['cond','Condição de pagamento'],bancos:['banco','Banco / caixa'],plano:['conta','Conta'],centros:['cc','Centro de custo']};
+const AUX={servicos:['serv','Serviço'],formas:['forma','Forma de pagamento'],condicoes:['cond','Condição de pagamento'],bancos:['banco','Banco / caixa'],plano:['conta','Conta'],centros:['cc','Centro de custo'],motoristas:['mot','Motorista']};
 const DREG={RB:'Receita bruta',DED:'Deduções',CMP:'Matéria-prima',CPR:'Custo de produção',CEN:'Custo de entrega',CBO:'Bombeamento',DCO:'Desp. comerciais',DAD:'Desp. administrativas',DTR:'Desp. tributárias',RFR:'Receitas financeiras',DFI:'Despesas financeiras',ORE:'Outras receitas',IRC:'IR e CSLL',INV:'Investimento',MNO:'Não operacional'};
 const contasOpt=tp=>tabL('conta').filter(x=>!x.sint&&(!tp||x.tp===tp||(tp==='D'&&x.g==='MNO'))).map(x=>[x.id,x.nome]);
 const gDe=x=>x.g||(x.tp==='R'?'RB':'DAD');
@@ -881,12 +881,12 @@ function auxView(){const [l,n]=AUX[cur],rows=tabL(l);
   if(l==='conta'){Q[cur+'.lim']=Math.max(q('lim',50),400);return list({acts:`<button class="btn p" data-act="auxNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="auxRem">Remover</button><button class="btn" data-act="planoAplicar">Aplicar plano da concreteira</button><a class="btn" href="#dre">Ver DRE</a>`,
     cols:[{h:'Código',f:x=>`<span style="padding-left:${(String(x.cod||'').split('.').length-1)*14}px">${esc(x.cod||'')}</span>`,t:x=>x.cod},{h:'Conta',f:x=>x.sint?`<b>${esc(x.nome.replace(x.cod+' ',''))}</b>`:esc(x.nome.replace(x.cod+' ','')),t:x=>x.nome},{h:'Tipo',f:x=>x.sint?'':x.tp==='R'?'Receita':'Despesa'},{h:'Linha do DRE',f:x=>x.sint?'':esc(DREG[gDe(x)]||'')},{h:'Lançamentos',n:1,f:x=>x.sint?'':[...S.rec,...S.pag].filter(t=>t.conta===x.id).length}],rows,open:'auxEd'})}
   return list({acts:`<button class="btn p" data-act="auxNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="auxRem">Remover</button>${rows.length?'':'<button class="btn" data-act="auxPadrao">Usar lista padrão</button>'}`,
-    cols:[...(l==='conta'?[{h:'Código',f:x=>esc(x.cod),t:x=>x.cod}]:[]),{h:n,f:x=>`<b>${esc(l==='conta'?x.nome.replace(x.cod+' ',''):x.nome)}</b>`,t:x=>x.nome},...(l==='cond'?[{h:'Dias das parcelas',f:x=>esc(x.dias)}]:[]),...(l==='serv'?[{h:'Unidade',f:x=>esc(x.un)},{h:'Preço',n:1,f:x=>fmt(x.preco)}]:[]),...(l==='conta'?[{h:'Tipo',f:x=>x.tp==='R'?'Receita':'Despesa'}]:[]),{h:'Usos',n:1,f:x=>[...S.rec,...S.pag].filter(t=>t.conta===x.id||t.cc===x.nome||t.forma===x.nome||t.banco===x.nome).length+S.ped.filter(p=>p.cond===x.id).length}],rows,open:'auxEd'})}
+    cols:[...(l==='conta'?[{h:'Código',f:x=>esc(x.cod),t:x=>x.cod}]:[]),{h:n,f:x=>`<b>${esc(l==='conta'?x.nome.replace(x.cod+' ',''):x.nome)}</b>`,t:x=>x.nome},...(l==='cond'?[{h:'Dias das parcelas',f:x=>esc(x.dias)}]:[]),...(l==='serv'?[{h:'Unidade',f:x=>esc(x.un)},{h:'Preço',n:1,f:x=>fmt(x.preco)}]:[]),...(l==='mot'?[{h:'CPF',f:x=>esc(x.cpf||'')},{h:'Admissão',f:x=>br(x.adm)},{h:'Veículo',f:x=>esc(x.veic?`${x.veic} · ${S.fro.find(v=>v.id===x.veic)?.placa||''}`:'')},{h:'Cargas',n:1,f:x=>S.ped.reduce((s,p)=>s+p.cargas.filter(c=>c.rem&&norm(c.mot||'')===norm(x.nome)).length,0)}]:[]),...(l==='conta'?[{h:'Tipo',f:x=>x.tp==='R'?'Receita':'Despesa'}]:[]),{h:'Usos',n:1,f:x=>[...S.rec,...S.pag].filter(t=>t.conta===x.id||t.cc===x.nome||t.forma===x.nome||t.banco===x.nome).length+S.ped.filter(p=>p.cond===x.id).length}],rows,open:'auxEd'})}
 Object.keys(AUX).forEach(k=>V[k]=auxView);
 function auxForm(x){const [l,n]=AUX[cur];
-  form(x?`Editar ${n.toLowerCase()}`:`Nova ${n.toLowerCase()}`,[...(l==='conta'?[{k:'cod',l:'Código',v:x?.cod,req:1,ph:'2.1.5'}]:[]),{k:'nome',l:n,v:x?(l==='conta'?x.nome.replace(x.cod+' ',''):x.nome):'',req:1,w:l!=='conta'},...(l==='cond'?[{k:'dias',l:'Dias das parcelas, separados por vírgula',v:x?.dias||'0',ph:'0 = à vista · 28,56 = duas parcelas'}]:[]),...(l==='conta'?[{k:'tp',l:'Tipo',opts:[['R','Receita'],['D','Despesa']],v:x?.tp||'D',blank:false},{k:'g',l:'Linha do DRE (vazio = grupo sintético)',opts:Object.entries(DREG),v:x?(x.sint?'':gDe(x)):'DAD'}]:[]),...(l==='serv'?[{k:'un',l:'Unidade',v:x?.un||'un'},{k:'preco',l:'Preço padrão (R$)',t:'number',v:x?.preco||''}]:[])],d=>{
+  form(x?`Editar ${n.toLowerCase()}`:`Nova ${n.toLowerCase()}`,[...(l==='conta'?[{k:'cod',l:'Código',v:x?.cod,req:1,ph:'2.1.5'}]:[]),{k:'nome',l:n,v:x?(l==='conta'?x.nome.replace(x.cod+' ',''):x.nome):'',req:1,w:l!=='conta'},...(l==='cond'?[{k:'dias',l:'Dias das parcelas, separados por vírgula',v:x?.dias||'0',ph:'0 = à vista · 28,56 = duas parcelas'}]:[]),...(l==='mot'?[{k:'cpf',l:'CPF',v:x?.cpf||''},{k:'adm',l:'Data de admissão',t:'date',v:x?.adm||''},{k:'veic',l:'Veículo que dirige',opts:S.fro.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:x?.veic||''}]:[]),...(l==='conta'?[{k:'tp',l:'Tipo',opts:[['R','Receita'],['D','Despesa']],v:x?.tp||'D',blank:false},{k:'g',l:'Linha do DRE (vazio = grupo sintético)',opts:Object.entries(DREG),v:x?(x.sint?'':gDe(x)):'DAD'}]:[]),...(l==='serv'?[{k:'un',l:'Unidade',v:x?.un||'un'},{k:'preco',l:'Preço padrão (R$)',t:'number',v:x?.preco||''}]:[])],d=>{
     const nome=l==='conta'?`${d.cod} ${d.nome}`:d.nome;if(l==='cond'&&!/^\s*\d+(\s*,\s*\d+)*\s*$/.test(d.dias||'')){toast('Dias: use números separados por vírgula.');return false}
-    const ex=l==='serv'?{un:d.un,preco:num(d.preco)}:{};const ex2=l==='conta'?{g:d.g||'',sint:!d.g}:{};if(x)Object.assign(x,{nome,dias:d.dias,cod:d.cod,tp:d.tp,...ex,...ex2});else S.tab.push({id:l==='conta'?'conta-'+docId(d.cod):l+'-'+docId(norm(nome)),lista:l,nome,...ex2,...ex,...(l==='cond'?{dias:d.dias.replace(/\s/g,'')}:{}),...(l==='conta'?{cod:d.cod,tp:d.tp}:{})})})}
+    const ex=l==='serv'?{un:d.un,preco:num(d.preco)}:l==='mot'?{cpf:fmtDoc?fmtDoc(dig(d.cpf||'')):d.cpf,adm:d.adm||'',veic:d.veic||''}:{};if(l==='mot'){S.fro.forEach(v=>{if(norm(v.mot||'')===norm(x?.nome||d.nome)&&v.id!==d.veic)v.mot=''});const v=S.fro.find(y=>y.id===d.veic);if(v)v.mot=d.nome}const ex2=l==='conta'?{g:d.g||'',sint:!d.g}:{};if(x)Object.assign(x,{nome,dias:d.dias,cod:d.cod,tp:d.tp,...ex,...ex2});else S.tab.push({id:l==='conta'?'conta-'+docId(d.cod):l+'-'+docId(norm(nome)),lista:l,nome,...ex2,...ex,...(l==='cond'?{dias:d.dias.replace(/\s/g,'')}:{}),...(l==='conta'?{cod:d.cod,tp:d.tp}:{})})})}
 /* ---------- Indicadores ---------- */
 V.indicadores=()=>{const t=today(),d30=addD(t,-30);
   const box=(tt,body,open)=>`<details class="card acc" ${open?'open':''}><summary>${tt}</summary><div class="cb">${body}</div></details>`;
@@ -950,7 +950,7 @@ function advance(pid,n){
       if(d.cp)cpGerar(p,c,t);
       if(d.compl){const sd=rebalCargas(p);if(sd>0)setTimeout(()=>toast(`Saldo de ${fmt0(sd)} m³ liberado para complemento (${p.cargas.filter(x=>x.st==='Programada').length} carga(s)).`),1200)}
       toast(`${c.rem} emitida: carga ${c.n} em ${v.id}. Insumos baixados com umidade da areia ${fmt0(c.umA)}%.`);setTimeout(()=>osAbrir(p.id,c.n),350)},'Gerar recibo',
-      `${empList('dl_bomb','Bombista')}<div class="acts" style="justify-content:flex-start;padding-top:0"><button type="button" class="btn" data-act="cartaPrev" data-id="${esc(p.id)}" data-n="${c.n}">Carta traço</button><button type="button" class="btn" data-act="umidSalvar">Salvar umidades</button></div><div id="cartaBox"></div>`)}
+      `${empList('dl_bomb','Bombista')}<datalist id="dl_mot">${tabL('mot').map(m=>`<option value="${esc(m.nome)}">`).join('')}</datalist><div class="acts" style="justify-content:flex-start;padding-top:0"><button type="button" class="btn" data-act="cartaPrev" data-id="${esc(p.id)}" data-n="${c.n}">Carta traço</button><button type="button" class="btn" data-act="umidSalvar">Salvar umidades</button></div><div id="cartaBox"></div>`)}
   if(ST[i+1]==='Na obra')return form(`Chegada na obra · ${c.rem}`,[{k:'h',l:'Hora de chegada',t:'time',v:hm()},{k:'s',l:`Slump medido (cm) · traço ${trc(p.tr)?.slump||''}`,t:'number'},{k:'a',l:'Água adicionada na obra (L)',t:'number',v:0},{k:'r',l:'Quem recebeu na obra'}],d=>{
       Object.assign(c,{hChe:d.h,slumpM:d.s===''?null:num(d.s),agua:num(d.a),receb:d.r,st:'Na obra'});if(c.agua>0)toast(`Água adicionada registrada na remessa (${fmt0(c.agua)} L).`)},'Registrar chegada');
   c.st=ST[i+1];if(c.st==='Retornando')c.hDesc=hm();
@@ -1328,7 +1328,7 @@ const umid=()=>S.tab.find(x=>x.id==='cfg-umidade')||{areia:0,art:0};
 function salvarUmid(a,r){let u=S.tab.find(x=>x.id==='cfg-umidade');if(!u){u={id:'cfg-umidade',lista:'cfg',nome:'Umidades'};S.tab.push(u)}Object.assign(u,{areia:a,art:r,...carimbo()})}
 function cargaCampos(p,c,fs){const u=umid();return [
   {k:'vol',l:'Quantidade (m³)',t:'number',v:c.vol,req:1},{k:'umA',l:'Umidade areia (%)',t:'number',v:c.umA??u.areia,req:1},{k:'umAA',l:'Areia artificial (%)',t:'number',v:c.umAA??u.art,req:1},
-  {k:'cam',l:'Veículo',opts:fs.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:fs[0]?.id,blank:false,req:1},{k:'mot',l:'Motorista',v:fs[0]?.mot||'',req:1},{k:'hs',l:'Horário de saída',t:'time',v:hm()},
+  {k:'cam',l:'Veículo',opts:fs.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:fs[0]?.id,blank:false,req:1},{k:'mot',l:'Motorista',v:fs[0]?.mot||'',req:1,list:'dl_mot'},{k:'hs',l:'Horário de saída',t:'time',v:hm()},
   {k:'frete',l:'Frete',opts:[['Entrega (CIF)','Entrega (CIF)'],['Retira (FOB)','Retira (FOB)']],v:p.frete||'Entrega (CIF)',blank:false,req:1},
   {k:'bomb',l:'Bombista',v:empN(p.bomba?.emp)||'',list:'dl_bomb'},{k:'btipo',l:'Tipo bomba',opts:[['','Sem bomba'],['Bomba lança','Bomba lança'],['Bomba estacionária','Bomba estacionária']],v:p.bomba?.tipo||'',blank:false},
   {k:'compl',l:'Liberar saldo do pedido para complemento',t:'check',v:true},{k:'lacre',l:'Lacre',req:1},{k:'cp',l:'Gerar CP / laboratório',t:'check',v:c.n===1||c.n%3===0},{k:'dadic',l:'Dados adicionais',t:'area',w:1}]}
@@ -1466,7 +1466,7 @@ function grupoAtual(){if(!USRINFO||USRINFO.gerente||MODE!=='db')return null;cons
   const id=a?.grupo||PERFIL_GRUPO[norm(USRINFO.perfil||'')];return gs.find(g=>g.id===id)||{id:'_sem',nome:'Sem grupo',perm:{}}}
 function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if(!x)return false;return p==='v'?!!x.v:p==='c'?!!x.c:p==='a'?!!x.a:!!x.x?.[p]}
 const CFGV=['config','usuarios','grupos'];
-const VMOD={formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
+const VMOD={motoristas:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
 const modDe=v=>VMOD[v]||MODS.find(([,,tb])=>tb.some(t=>t[0]===v))?.[0];
 function viewOk(v){const g=grupoAtual();if(!g)return true;if(v==='inicio'||!v)return !g.soMotorista&&['pagar','receber','indicadores'].some(k=>pode(k,'v'));if(g.soMotorista)return v==='motorista';
   const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');return pode(m,'v')}
@@ -1480,7 +1480,7 @@ const GATE={obraNova:['comercial','c'],obraNovaDoPed:['comercial','c'],pedDaObra
   ocNova:['compras','c'],compXml:['compras','c'],compCod:['compras','c'],ocAprovar:['compras','c'],ocCanc:['compras','a'],ocReceber:['compras','receber'],adv:['producao','c'],umidSalvar:['producao','c'],remCancel:['faturamento','cancelar'],romper:['laboratorio','c'],labAbrir:['laboratorio','v'],
   faturar:['faturamento','faturar'],fatCliJa:['faturamento','faturar'],fatCanc:['faturamento','cancelar'],osVia:['faturamento','c'],
   titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],nfeXml:['pagar','c'],codLer:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
-  antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:['tabelas','c'],auxRem:['tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
+  antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:[()=>cur==='motoristas'?'frota':'tabelas','c'],auxRem:[()=>cur==='motoristas'?'frota':'tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
   insNovo:['produtos','c'],insEd:['produtos','c'],inv:['produtos','estoque'],trNovo:['produtos','c'],veNovo:['frota','c'],unidNova:['config','c'],unidEd:['config','c'],seedDb:['config','c'],anexoRem:[()=>modDe(cur),'a'],
   usrEd:['config','c'],usrNovo:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
 const PNOME={c:'criar/editar',a:'apagar',v:'ver'};

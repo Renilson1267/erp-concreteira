@@ -23,7 +23,7 @@ function grupoAtual(){if(!USRINFO||USRINFO.gerente||MODE!=='db')return null;cons
   const id=a?.grupo||PERFIL_GRUPO[norm(USRINFO.perfil||'')];return gs.find(g=>g.id===id)||{id:'_sem',nome:'Sem grupo',perm:{}}}
 function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if(!x)return false;return p==='v'?!!x.v:p==='c'?!!x.c:p==='a'?!!x.a:!!x.x?.[p]}
 const CFGV=['config','usuarios','grupos'];
-const VMOD={formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
+const VMOD={motoristas:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
 const modDe=v=>VMOD[v]||MODS.find(([,,tb])=>tb.some(t=>t[0]===v))?.[0];
 function viewOk(v){const g=grupoAtual();if(!g)return true;if(v==='inicio'||!v)return !g.soMotorista&&['pagar','receber','indicadores'].some(k=>pode(k,'v'));if(g.soMotorista)return v==='motorista';
   const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');return pode(m,'v')}
@@ -37,7 +37,7 @@ const GATE={obraNova:['comercial','c'],obraNovaDoPed:['comercial','c'],pedDaObra
   ocNova:['compras','c'],compXml:['compras','c'],compCod:['compras','c'],ocAprovar:['compras','c'],ocCanc:['compras','a'],ocReceber:['compras','receber'],adv:['producao','c'],umidSalvar:['producao','c'],remCancel:['faturamento','cancelar'],romper:['laboratorio','c'],labAbrir:['laboratorio','v'],
   faturar:['faturamento','faturar'],fatCliJa:['faturamento','faturar'],fatCanc:['faturamento','cancelar'],osVia:['faturamento','c'],
   titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],nfeXml:['pagar','c'],codLer:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
-  antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:['tabelas','c'],auxRem:['tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
+  antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:[()=>cur==='motoristas'?'frota':'tabelas','c'],auxRem:[()=>cur==='motoristas'?'frota':'tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
   insNovo:['produtos','c'],insEd:['produtos','c'],inv:['produtos','estoque'],trNovo:['produtos','c'],veNovo:['frota','c'],unidNova:['config','c'],unidEd:['config','c'],seedDb:['config','c'],anexoRem:[()=>modDe(cur),'a'],
   usrEd:['config','c'],usrNovo:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
 const PNOME={c:'criar/editar',a:'apagar',v:'ver'};
