@@ -123,6 +123,10 @@ XA.compCod=()=>{XA.codLer();window.__codModo='compras'};
 /* NF-e lida pelo código de barras do DANFE: abre a ordem de compra com o fornecedor e o nº da nota */
 XA.ocNovaNF=(e,r)=>{compNova({emp:empVal(e.id),num:'NFe '+r.nNF,chave:r.chave});setTimeout(()=>{
   toast(`NF-e ${r.nNF} de ${e.fant||e.nome}. Para trazer os itens e o valor automaticamente, use "Importar XML NF-e".`)},150)};
+/* dias das parcelas: condição escolhida; se informar Nº de parcelas > 1, parcela nesse número (intervalo informado ou o da condição) */
+function compDias(d){const np=Math.round(num(d.np));const cd=d.cond&&d.cond!=='__n'?condDias(d.cond):[];
+  if(d.cond==='__n'||np>1){const n=Math.max(1,np||1),iv=num(d.int)||cd[0]||30;return {dias:[...Array(n)].map((_,i)=>i*iv),base:d.p1||addD(d.emi||today(),iv)}}
+  const c=cd.length?cd:[0];return {dias:c.map(x=>x-c[0]),base:addD(d.emi||today(),c[0])}}
 /* Nova compra: mesmos campos do lançamento do contas a pagar; grava a compra e lança as parcelas */
 function compNova(pre={}){
   form('Nova compra',[
@@ -134,26 +138,32 @@ function compNova(pre={}){
     {k:'banco',l:'Banco',opts:tabL('banco').map(x=>[x.nome,x.nome])}],d=>{
     const e=empFrom(d.emp);if(!e){toast('Escolha da lista um cadastro de Empresas.');return false}
     const total=num(d.valor);if(!(total>0)){toast('Informe o valor.');return false}
-    let dias,base=d.p1||today();if(d.cond==='__n'){const n=Math.max(1,Math.round(num(d.np))),iv=num(d.int)||30;dias=[...Array(n)].map((_,i)=>i*iv)}else{const cd=condDias(d.cond);dias=cd.map(x=>x-cd[0]);base=addD(d.emi||today(),cd[0])}
-    const id=nextNum(S.comp,'id','OC-',4);
+    const {dias,base}=compDias(d);const id=nextNum(S.comp,'id','OC-',4);
     const ts=parcelas(total,dias,base,{...carimbo(),tp:'P',num:d.num,emp:e,doc:d.doc||'',comp:nomeEu(),emi:d.emi||today(),forma:d.forma,banco:d.banco||'',conta:d.conta,cc:d.cc,veic:'',vend:'',obs:'Compra '+id,origem:id,chave:pre.chave||undefined});
-    S.comp.push({...carimbo(),id,forn:e,ins:'',item:'',qtd:num(d.qtd)||0,un:d.un||'',valor:total,data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:d.cond==='__n'?'':d.cond,nf:d.num,doc:d.doc,conta:d.conta,cc:d.cc,forma:d.forma,banco:d.banco||'',tit:ts.map(t=>t.id),chave:pre.chave||''});
+    S.comp.push({...carimbo(),id,forn:e,ins:'',item:'',qtd:num(d.qtd)||0,un:d.un||'',valor:total,data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:d.cond,np:num(d.np)||0,int:num(d.int)||0,p1:d.p1||'',nf:d.num,doc:d.doc,conta:d.conta,cc:d.cc,forma:d.forma,banco:d.banco||'',tit:ts.map(t=>t.id),chave:pre.chave||''});
     S.pag.push(...ts);toast(`Compra ${id} registrada: ${ts.length} parcela(s) no contas a pagar (${ts.map(x=>brs(x.venc)+' '+fmt(x.valor)).join(' · ')}).`)},'Lançar compra',empList('dl_t',''))}
 /* ---------- Compras: ações por linha (editar, excluir, cancelar) ---------- */
 const compTits=c=>S.pag.filter(t=>(c.tit||[]).includes(t.id)||t.origem===c.id||(c.chave&&t.chave===c.chave));
 const compPago=c=>compTits(c).some(t=>(t.hist||[]).some(h=>!h.est));
 function compEstorno(c){const I_=insN(c.ins);if(I_&&c.st==='Recebido'&&c.qtd>0&&(c.origem==='XML NF-e'||c.nf)){I_.est=Math.max(0,(+I_.est||0)-c.qtd)}}
-XA.ocEd=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;const ts=compTits(c),pg=compPago(c);
-  form(`Editar compra ${c.id}`,[{k:'emp',l:'Credor',list:'dl_t',req:1,w:1,v:empVal(c.forn)},{k:'nf',l:'Nº documento',v:c.nf||''},{k:'data',l:'Emissão',t:'date',v:c.data||''},
+XA.ocEd=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;const ts=compTits(c),pg=compPago(c),t0=ts[0]||{};
+  const condOpts=[...tabL('cond').map(x=>[x.id,`${x.nome} (${x.dias})`]),['__n','Parcelado: informar abaixo']];
+  form(`Editar compra ${c.id}`,[{k:'emp',l:'Credor',list:'dl_t',req:1,w:1,v:empVal(c.forn)},{k:'num',l:'Nº documento',req:1,v:c.nf||t0.num||''},{k:'emi',l:'Emissão',t:'date',v:c.data||''},
     {k:'valor',l:`Valor total (R$)${pg?' – já tem pagamento, não muda':''}`,t:'number',v:c.valor,ro:pg},{k:'qtd',l:'Quantidade',t:'number',v:c.qtd||''},{k:'un',l:'Unidade',opts:[['m³','m³'],['t','t (tonelada)'],['kg','kg'],['L','L (litro)'],['sc','sc (saco)'],['un','un (unidade)']],v:c.un||insN(c.ins)?.un||'m³',blank:false},
-    {k:'conta',l:'Conta',opts:contasOpt('D'),v:c.conta||ts[0]?.conta||''},{k:'cc',l:'Centro de custo',opts:tabL('cc').map(x=>[x.nome,x.nome]),v:c.cc||ts[0]?.cc||''},
-    {k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:c.forma||ts[0]?.forma||''},{k:'doc',l:'Tipo faturamento',opts:['Nota Fiscal','Recibo','Boleto','Fatura','Outros'].map(x=>[x,x]),v:c.doc||ts[0]?.doc||'Nota Fiscal',blank:false},
-    {k:'banco',l:'Banco',opts:tabL('banco').map(x=>[x.nome,x.nome]),v:c.banco||ts[0]?.banco||''}],d=>{
+    ...(pg?[]:[{k:'cond',l:'Condição / parcelas',opts:condOpts,v:c.cond||(ts.length>1?'__n':tabL('cond')[0]?.id),blank:false},{k:'np',l:'Nº de parcelas (parcelado)',t:'number',v:c.np||(ts.length>1?ts.length:'')},{k:'int',l:'Intervalo em dias (parcelado)',t:'number',v:c.int||30},{k:'p1',l:'1º vencimento',t:'date',v:c.p1||t0.venc||addD(today(),30)}]),
+    {k:'conta',l:'Conta',opts:contasOpt('D'),v:c.conta||t0.conta||''},{k:'cc',l:'Centro de custo',opts:tabL('cc').map(x=>[x.nome,x.nome]),v:c.cc||t0.cc||''},
+    {k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:c.forma||t0.forma||''},{k:'doc',l:'Tipo faturamento',opts:['Nota Fiscal','Recibo','Boleto','Fatura','Outros'].map(x=>[x,x]),v:c.doc||t0.doc||'Nota Fiscal',blank:false},
+    {k:'banco',l:'Banco',opts:tabL('banco').map(x=>[x.nome,x.nome]),v:c.banco||t0.banco||''}],d=>{
     const e=empFrom(d.emp);if(!e){toast('Escolha o credor da lista de Empresas.');return false}
     const nv=pg?c.valor:num(d.valor);if(!(nv>0)){toast('Informe o valor.');return false}
-    const fat=c.valor?nv/c.valor:1;Object.assign(c,{forn:e,nf:d.nf,data:d.data||c.data,valor:r2(nv),qtd:num(d.qtd)||0,un:d.un,conta:d.conta,cc:d.cc,forma:d.forma,doc:d.doc,banco:d.banco||'',ed:carimbo()});
-    if(ts.length){let soma=0;ts.forEach((t,i)=>{Object.assign(t,{emp:e,num:d.nf||t.num,conta:d.conta,cc:d.cc,forma:d.forma,doc:d.doc,banco:d.banco||''});if(!pg&&fat!==1){t.valor=i===ts.length-1?r2(nv-soma):r2(t.valor*fat);soma+=t.valor}})}
-    toast(`Compra ${c.id} atualizada${ts.length?` · ${ts.length} parcela(s) no contas a pagar ajustada(s)`:''}.`)},'Salvar',empList('dl_t',''))};
+    Object.assign(c,{forn:e,nf:d.num,data:d.emi||c.data,prev:d.emi||c.prev,valor:r2(nv),qtd:num(d.qtd)||0,un:d.un,conta:d.conta,cc:d.cc,forma:d.forma,doc:d.doc,banco:d.banco||'',ed:carimbo()});
+    const comum={emp:e,num:d.num,emi:d.emi||c.data,conta:d.conta,cc:d.cc,forma:d.forma,doc:d.doc,banco:d.banco||''};
+    if(pg){ts.forEach(t=>Object.assign(t,comum));toast(`Compra ${c.id} atualizada. Como já tem pagamento, valor e parcelas não mudaram; os demais dados foram atualizados no contas a pagar.`);return}
+    Object.assign(c,{cond:d.cond,np:num(d.np)||0,int:num(d.int)||0,p1:d.p1||''});
+    const {dias,base}=compDias(d);const anexos=ts.flatMap(t=>t.anexos||[]);ts.forEach(t=>del('pag',t.id));
+    const novos=parcelas(nv,dias,base,{...carimbo(),tp:'P',...comum,comp:t0.comp||nomeEu(),veic:t0.veic||'',vend:'',obs:t0.obs||('Compra '+c.id),origem:c.id,chave:c.chave||undefined,...(anexos.length?{anexos}:{})});
+    S.pag.push(...novos);c.tit=novos.map(t=>t.id);
+    toast(`Compra ${c.id} atualizada: ${novos.length} parcela(s) no contas a pagar (${novos.map(x=>brs(x.venc)+' '+fmt(x.valor)).join(' · ')}).`)},'Salvar',empList('dl_t',''))};
 XA.ocExcluir=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;if(compPago(c))return toast('Esta compra já tem pagamento no contas a pagar. Estorne o pagamento antes de excluir, ou use Cancelar.');
   const ts=compTits(c);confirmar(`Excluir a compra ${c.id}${ts.length?` e as ${ts.length} parcela(s) dela no contas a pagar`:''}?${insN(c.ins)&&c.st==='Recebido'?' A entrada no estoque é desfeita.':''} Não dá para desfazer.`,()=>{compEstorno(c);ts.forEach(t=>del('pag',t.id));del('comp',c.id);SEL.delete(c.id)},'Excluir')};
 XA.ocCancelar1=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;if(c.st==='Cancelado')return toast('Compra já cancelada.');if(compPago(c))return toast('Esta compra já tem pagamento. Estorne o pagamento no contas a pagar antes de cancelar.');
