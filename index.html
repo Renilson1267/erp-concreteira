@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210221824';</script><script>
+<script>window.__BUILD='20261210222915';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -484,7 +484,9 @@ const tSt=t=>saldo(t)<=0.004?'Baixada':pago(t)>0?'Parcial':'Aberto';
 const venc=t=>tSt(t)!=='Baixada'&&t.venc<today();
 const condDias=id=>{const c=S.tab.find(x=>x.id===id);return c?String(c.dias||'0').split(',').map(x=>+x.trim()||0):[0]};
 function parcelas(total,dias,base,o){const n=dias.length,v=r2(total/n);return dias.map((d,i)=>({...o,id:uid(o.tp),valor:i===n-1?r2(total-v*(n-1)):v,venc:addD(base,d),parc:`${i+1}/${n}`,desc:0,acr:0,hist:[]}))}
-function nextPed(){const yy=String(new Date().getFullYear()).slice(2);let m=0;S.ped.forEach(p=>{const x=String(p.id).match(/^(\d+)\/(\d{2})$/);if(x&&x[2]===yy)m=Math.max(m,+x[1])});return String(m+1).padStart(6,'0')+'/'+yy}
+/* série própria do ERP (padrão "E") para não colidir com a numeração do SIGA enquanto ele estiver em uso; vazia = continua a sequência */
+const SERIE=()=>{const v=cfgGet('serie');return v==null?'E':String(v)};
+function nextPed(){const yy=String(new Date().getFullYear()).slice(2),se=SERIE();let m=0;const re=new RegExp('^'+se+'(\\d+)\\/(\\d{2})$');S.ped.forEach(p=>{const x=String(p.id).match(re);if(x&&x[2]===yy)m=Math.max(m,+x[1])});return se+String(m+1).padStart(se?5:6,'0')+'/'+yy}
 const itTot=p=>(p.itens||[]).reduce((s,i)=>s+(i.qtd||0)*(i.preco||0),0);
 function nextNum(list,f,prefix,w=6){let m=0;list.forEach(x=>{const k=+String(x[f]||'').replace(/\D/g,'');if(k>m)m=k});return prefix+String(m+1).padStart(w,'0')}
 const cfgGet=k=>(S.tab.find(x=>x.id==='cfg-geral')||{})[k];
@@ -815,8 +817,8 @@ function faturar(ids){
   Object.entries(by).forEach(([cli,g])=>{
     const peds=[...new Set(g.map(r=>r.p))],p0=peds[0],e=emp(cli);
     let extra=0;const det=[];peds.forEach(p=>{if(p.bomba?.valor&&!p.bombaFat){extra+=p.bomba.valor;det.push('bomba '+p.id)}if(!p.itensFat&&itTot(p)){extra+=itTot(p);det.push('serviços '+p.id)}});
-    const valor=r2(g.reduce((s,r)=>s+r.valor,0)+extra),numF=nextNum([...S.fat,...S.rec.filter(x=>/^FAT/.test(x.num))],'num','FAT '),cond=e?.cond||p0.cond;
-    const ts=parcelas(valor,condDias(cond),today(),{...carimbo(),tp:'R',num:numF,emp:cli,doc:p0.fat,emi:today(),forma:p0.forma,banco:'',conta:p0.conta,cc:p0.cc,veic:'',vend:p0.vend,obs:`OS ${g.map(r=>r.id.replace('REC ','')).join(', ')} · pedidos ${peds.map(p=>p.id).join(', ')}`,origem:peds.map(p=>p.id).join(', ')});
+    const valor=r2(g.reduce((s,r)=>s+r.valor,0)+extra),se=SERIE(),numF=nextNum(S.fat.filter(f=>se?String(f.num).startsWith('FAT '+se):/^FAT \d+$/.test(f.num)),'num','FAT '+se,se?5:6),cond=e?.cond||p0.cond;
+    const ts=parcelas(valor,condDias(cond),today(),{...carimbo(),tp:'R',num:numF.replace(/^FAT /,''),emp:cli,doc:p0.fat,emi:today(),forma:p0.forma,banco:'',conta:p0.conta,cc:p0.cc,veic:'',vend:p0.vend,obs:`OS ${g.map(r=>r.id.replace('REC ','')).join(', ')} · pedidos ${peds.map(p=>p.id).join(', ')}`,origem:peds.map(p=>p.id).join(', ')});
     S.rec.push(...ts);const antU=compAntec(cli,ts,numF);S.fat.push({id:docId(numF),num:numF,cli,antUsado:antU,ped:peds.map(p=>p.id).join(', '),rems:g.map(r=>r.id),m3:g.reduce((s,r)=>s+r.c.vol,0),valor,extra,...carimbo(),emi:today(),cond,tit:ts.map(t=>t.id)});
     g.forEach(r=>r.c.fat=numF);peds.forEach(p=>{if(p.bomba?.valor)p.bombaFat=p.bombaFat||numF;if(itTot(p))p.itensFat=p.itensFat||numF;if(p.cargas.every(c=>c.fat))p.st='Fechado'});
     feitas.push(`${numF} ${empN(cli)} ${brl(valor)} (${ts.length}x)${antU?` · ${brl(antU)} compensado da antecipação`:''}`)});
@@ -960,7 +962,7 @@ V.frota=()=>{const cst=id=>S.pag.filter(p=>p.veic===id).reduce((s,p)=>s+p.valor,
   return list({acts:`<button class="btn p" data-act="veNovo">${I('M12 5v14M5 12h14')}Adicionar</button><span class="small mute">Custo por m³ vem das contas a pagar lançadas no veículo.</span>`,sel:false,
     cols:[{h:'Descrição',f:f=>`<b>${esc(f.id)}</b>`,t:f=>f.id},{h:'Tipo',f:f=>esc(f.tipo)},{h:'Placa',f:f=>esc(f.placa),t:f=>f.placa},{h:'Marca / modelo',f:f=>esc(f.obs)},{h:'Motorista',f:f=>esc(f.mot),t:f=>f.mot},{h:'Km',n:1,f:f=>`${fmt0(f.km,0)}<div class="small mute">revisão ${fmt0(f.rev,0)}</div>`},{h:'m³ mês',n:1,f:f=>fmt0(f.m3||0,0)},{h:'Custos',n:1,f:f=>fmt(cst(f.id))},{h:'R$/m³',n:1,f:f=>f.m3?fmt(cst(f.id)/f.m3):'—'},{h:'Status',f:f=>chip(f.st)}],rows:S.fro,open:'veEd'})};
 /* ---------- Despacho: avançar carga e remessa ---------- */
-function nextRem(){let m=4830;S.ped.forEach(p=>p.cargas.forEach(c=>{if(c.rem)m=Math.max(m,+c.rem.replace(/\D/g,''))}));return 'REC '+String(m+1).padStart(6,'0')}
+function nextRem(){const se=SERIE();let m=se?0:4830;S.ped.forEach(p=>p.cargas.forEach(c=>{if(c.rem&&(se?c.rem.startsWith('REC '+se):/^REC \d+$/.test(c.rem)))m=Math.max(m,+c.rem.replace(/\D/g,''))}));return 'REC '+se+String(m+1).padStart(se?5:6,'0')}
 function advance(pid,n){
   const p=S.ped.find(x=>x.id===pid),c=p.cargas.find(x=>x.n==n),i=ST.indexOf(c.st);
   if(i===0){
@@ -1027,7 +1029,7 @@ function importar(){const {out}=parseRows(IMP.rows),k=IMP.tipo;
   let novos=0;out.forEach(o=>{const i=S[k].findIndex(x=>x.id===o.id);if(i>=0)S[k][i]={...S[k][i],...o,...(k==='fro'?{st:S[k][i].st,m3:S[k][i].m3}:{}),...(k==='ins'?{min:S[k][i].min}:{})};else{S[k].push(o);novos++}});
   save();IMP.rows=null;toast(`${out.length} registros importados (${novos} novos).`);render()}
 V.config=()=>`<div class="grid2"><div class="card"><h3>Consultas de CNPJ</h3><div class="cb" id="servbox">${servBox()}</div></div><div class="card"><h3>Unidades</h3><table><tbody>${tabL('unid').map(u=>`<tr class="rw" data-act="unidEd" data-id="${u.id}"><td>${esc(u.nome)}</td></tr>`).join('')}</tbody></table><div class="acts"><button class="btn" data-act="unidNova">Adicionar unidade</button></div></div>
- <div class="card"><h3>Dados</h3><div class="cb">${MODE==='db'?'Os dados ficam no banco compartilhado do aplicativo. Quem tem acesso de edição ao artefato vê e altera os mesmos registros.':'Modo demonstração: os dados ficam só neste navegador.'}<div class="bar1" style="margin-top:12px"><button class="btn" data-act="empresaCfg">Dados da empresa (cabeçalho da OS)</button><a class="btn" href="#importar">Importar cadastros</a><button class="btn" data-act="backupExp">Exportar backup (JSON)</button><label class="btn" style="cursor:pointer">Restaurar backup<input type="file" accept=".json,application/json" hidden id="backupFile"></label>${MODE==='db'&&!S.cli.length?'<button class="btn" data-act="seedDb">Carregar dados de exemplo</button>':''}</div></div></div></div>`;
+ <div class="card"><h3>Dados</h3><div class="cb">${MODE==='db'?'Os dados ficam no banco compartilhado do aplicativo. Quem tem acesso de edição ao artefato vê e altera os mesmos registros.':'Modo demonstração: os dados ficam só neste navegador.'}<div class="bar1" style="margin-top:12px"><button class="btn" data-act="empresaCfg">Dados da empresa (cabeçalho da OS)</button><a class="btn" href="#importar">Importar cadastros</a><button class="btn" data-act="backupExp">Exportar backup (JSON)</button><label class="btn" style="cursor:pointer">Restaurar backup<input type="file" accept=".json,application/json" hidden id="backupFile"></label><label class="btn" style="cursor:pointer" title="Mostra antes o que é novo, o que já existe e possíveis duplicidades">Importar lançamentos (com prévia)<input type="file" accept=".json,application/json" hidden id="importFile"></label><button class="btn" data-act="serieCfg">Numeração própria do ERP</button>${MODE==='db'&&!S.cli.length?'<button class="btn" data-act="seedDb">Carregar dados de exemplo</button>':''}</div></div></div></div>`;
 function servBox(){const pend=(S.cons||[]).filter(x=>x.st==='pendente').length,ok=(S.cons||[]).filter(x=>x.st==='ok').length;
   const base=`<p class="small mute">${MCP?'<b>Supabase conectado nesta conta:</b> as consultas de CNPJ e CEP saem direto pelo seu projeto. ':''}Sem o Supabase, no celular e no navegador o CNPJ é consultado por um computador da usina com o app instalado e aberto. Ele recebe o pedido, consulta a Receita (BrasilAPI) e devolve os dados em segundos. ${ok} CNPJ(s) já consultados ficam guardados por 30 dias.</p>`;
   if(MODE!=='db')return base+'<p>Disponível quando os dados estão no banco compartilhado.</p>';
@@ -1464,6 +1466,26 @@ document.addEventListener('change',async e=>{if(e.target.id!=='backupFile'||!e.t
     Object.keys(COLS).forEach(k=>(o[k]||[]).forEach(r=>{const i=(S[k]=S[k]||[]).findIndex(x=>x.id===r.id);if(i>=0)Object.assign(S[k][i],r);else S[k].push(k==='ins'?{est:0,min:0,preco:0,...r}:r)}));toast(`${n} registros restaurados.`)},'Restaurar')});
 
 
+/* Importação com prévia: novos × existentes × possíveis duplicidades (documento + vencimento + valor) */
+const dupKey=t=>`${String(t.num||'').replace(/\D/g,'').replace(/^0+/,'')}|${t.parc||'1/1'}|${t.venc}|${Math.round((+t.valor||0)*100)}|${t.tp||''}`;
+document.addEventListener('change',async e=>{if(e.target.id!=='importFile'||!e.target.files[0])return;let o;try{o=JSON.parse(await e.target.files[0].text())}catch(x){toast('Arquivo inválido.');return}e.target.value='';
+  if(o?.app!=='erp-concreteira'){toast('Formato não reconhecido (esperado arquivo de lançamentos do ERP).');return}
+  const lin=[],plano={};Object.entries(COLS).forEach(([k,col])=>{const L=o[k]||[];if(!L.length)return;const ex=S[k]||[],ids=new Set(ex.map(x=>x.id));
+    const fin=k==='rec'||k==='pag';const ks=fin?new Set(ex.map(dupKey)):null;const novos=[],exist=[],dup=[];
+    L.forEach(r=>{if(ids.has(r.id))exist.push(r);else if(fin&&ks.has(dupKey(r)))dup.push(r);else novos.push(r)});plano[k]={novos,exist,dup};
+    const sv=a=>fin?' · '+brl(a.reduce((s,t)=>s+(+t.valor||0),0)):'';
+    lin.push(`<tr><td><b>${esc(col)}</b></td><td class="n">${L.length}</td><td class="n" style="color:var(--ok,#1a7f37)">${novos.length}${sv(novos)}</td><td class="n">${exist.length}</td><td class="n" style="color:var(--bad,#c00)">${dup.length}${sv(dup)}</td></tr>`)});
+  if(!lin.length)return toast('O arquivo não tem lançamentos.');
+  const dups=Object.values(plano).flatMap(x=>x.dup).slice(0,15);
+  form('Importar lançamentos · prévia',[{k:'modo',l:'Registros que já existem (mesmo código)',opts:[['manter','Manter como estão no ERP (só importa os novos)'],['atualizar','Atualizar com os dados do arquivo']],v:'manter',blank:false,w:1},
+    {k:'dup',l:'Possíveis duplicidades (mesmo documento, parcela, vencimento e valor com outro código)',opts:[['pular','Não importar'],['importar','Importar mesmo assim']],v:'pular',blank:false,w:1}],d=>{
+    let n=0;Object.entries(plano).forEach(([k,p])=>{S[k]=S[k]||[];p.novos.forEach(r=>{S[k].push(k==='ins'?{est:0,min:0,preco:0,...r}:r);n++});if(d.dup==='importar')p.dup.forEach(r=>{S[k].push(r);n++});
+      if(d.modo==='atualizar')p.exist.forEach(r=>{const x=S[k].find(y=>y.id===r.id);if(x){Object.assign(x,r);n++}})});toast(`${n} registro(s) importado(s)/atualizado(s).`)},'Importar',
+    `<div class="cb"><div class="small mute">Arquivo de ${fmtEm(o.em)}. Nada foi gravado ainda.</div><table style="margin-top:8px"><thead><tr><th>Cadastro</th><th class="n">No arquivo</th><th class="n">Novos</th><th class="n">Já existem</th><th class="n">Possível duplicidade</th></tr></thead><tbody>${lin.join('')}</tbody></table>
+    ${dups.length?`<div class="small mute" style="margin:10px 0 4px">POSSÍVEIS DUPLICIDADES (primeiras ${dups.length})</div><table><tbody>${dups.map(t=>`<tr><td>${esc(empN(t.emp))}</td><td>${esc(t.num)} ${esc(t.parc||'')}</td><td>${br(t.venc)}</td><td class="n">${fmt(t.valor)}</td></tr>`).join('')}</tbody></table>`:''}</div>`)});
+XA.serieCfg=()=>{const c=S.tab.find(x=>x.id==='cfg-geral')||{};form('Numeração própria do ERP',[{k:'serie',l:'Série/prefixo dos pedidos, remessas e faturas criados no ERP',v:c.serie==null?'E':c.serie,ph:'E'}],d=>{let o=S.tab.find(x=>x.id==='cfg-geral');if(!o){o={id:'cfg-geral',lista:'cfg',nome:'Configurações gerais'};S.tab.push(o)}o.serie=String(d.serie||'').trim().toUpperCase();
+  toast(o.serie?`Novos documentos: pedido ${o.serie}00001/${String(new Date().getFullYear()).slice(2)}, remessa REC ${o.serie}00001, fatura FAT ${o.serie}00001.`:'Sem série: continua a sequência numérica (use só quando o SIGA não for mais usado).')},'Salvar',
+  '<div class="cb small mute">Enquanto o SIGA estiver em uso, a série evita que um número criado no ERP seja igual a um número do SIGA. Deixe vazio para continuar a sequência numérica.</div>')};
 /* marca da empresa no menu lateral e no título da aba */
 function marca(){const x=S.tab.find(y=>y.id==='cfg-empresa'),el=document.querySelector('nav .logo');if(!el)return;const nm=x?.fant||x?.nome||'',k=(x?.logo||'')+'|'+nm;if(el.dataset.k===k)return;el.dataset.k=k;
   el.innerHTML=x?.logo?`<img src="${x.logo}" alt="${esc(nm)}" style="max-height:40px;max-width:180px;border-radius:3px;background:#fff">`:nm?`${esc(nm.length>14?nm.slice(0,14):nm)}<small>ERP concreto</small>`:'USINA<small>ERP concreto</small>';
@@ -1509,7 +1531,7 @@ const GATE={obraNova:['comercial','c'],obraNovaDoPed:['comercial','c'],pedDaObra
   titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],nfeXml:['pagar','c'],codLer:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
   antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:[()=>cur==='motoristas'?'frota':'tabelas','c'],auxRem:[()=>cur==='motoristas'?'frota':'tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
   insNovo:['produtos','c'],insEd:['produtos','c'],inv:['produtos','estoque'],trNovo:['produtos','c'],veNovo:['frota','c'],unidNova:['config','c'],unidEd:['config','c'],seedDb:['config','c'],anexoRem:[()=>modDe(cur),'a'],
-  usrEd:['config','c'],usrNovo:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
+  usrEd:['config','c'],serieCfg:['config','c'],usrNovo:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
 const PNOME={c:'criar/editar',a:'apagar',v:'ver'};
 function bloqueado(a,b){const r=GATE[a];if(!r)return false;const m=typeof r[0]==='function'?r[0](b):r[0];if(pode(m,r[1]))return false;
   const x=PMODS.find(z=>z[0]===m);toast(`Seu grupo (${grupoAtual().nome}) não tem permissão para ${PNOME[r[1]]||(x?.[2]||[]).find(y=>y[0]===r[1])?.[1]?.toLowerCase()||r[1]} em ${x?.[1]||m}.`);return true}
@@ -1536,7 +1558,9 @@ XA.usrEd=(b,id)=>{const u=(window.__usrLista||[]).find(x=>x.id===id);if(!u)retur
     let r=atrib(id);if(!r){r={id:'usr-'+docId(id),lista:'usr',uid:id};S.tab.push(r)}Object.assign(r,{nome:u.name||u.email,email:u.email,grupo:d.grupo,funcao:d.funcao,equipe:d.equipe||'',ativo:!!d.ativo,...carimbo()});sincAdmin(id,d.grupo,u.gerente);toast('Usuário atualizado.')},'Salvar',
     '<div class="cb small mute">Grupos com "Configurações e usuários: criar/editar" marcado (como a Diretoria) podem criar usuários e trocar senhas; o app libera isso no servidor ao salvar.</div>')};
 /* grupos que administram usuários recebem a marca "gerente" no PocketHost, que é o que o servidor confere */
-function sincAdmin(id,grupoId,atual){const quer=!!grupos().find(g=>g.id===grupoId)?.perm?.config?.c;if(quer===!!atual||id===USRINFO?.id||!USRAPI?.alterar)return;
+/* acesso financeiro no servidor (campo "fin" do usuário, se existir no PocketBase): grupos que veem pagar/receber/faturamento/DRE */
+function sincFin(id,grupoId){const g=grupos().find(x=>x.id===grupoId)?.perm||{};const fin=!!(g.pagar?.v||g.receber?.v||g.faturamento?.v||g.indicadores?.v||g.config?.c);if(!USRAPI?.alterar||id===USRINFO?.id)return;USRAPI.alterar(id,{fin}).catch(()=>{})}
+function sincAdmin(id,grupoId,atual){sincFin(id,grupoId);const quer=!!grupos().find(g=>g.id===grupoId)?.perm?.config?.c;if(quer===!!atual||id===USRINFO?.id||!USRAPI?.alterar)return;
   USRAPI.alterar(id,{gerente:quer}).then(()=>{window.__usrLista=null;render()}).catch(e=>setTimeout(()=>erroDlg('O grupo foi salvo, mas não foi possível ajustar a permissão no servidor',e),300))}
 V.grupos=()=>list({acts:`<button class="btn p" data-act="grupoNovo">${I('M12 5v14M5 12h14')}Novo grupo</button><span class="small mute">Defina o que cada grupo pode ver, criar/editar e apagar em cada módulo, como no SIGA.</span>`,sel:false,
   cols:[{h:'Grupo',f:g=>`<b>${esc(g.nome)}</b>${g.padrao?' <span class="small mute">(padrão)</span>':''}`,t:g=>g.nome},{h:'Módulos que vê',f:g=>`<span class="small">${g.soMotorista?'Só o App do motorista':PMODS.filter(([k])=>g.perm?.[k]?.v).map(m=>m[1].split(' ')[0]).join(', ')||'—'}</span>`},{h:'Usuários',n:1,f:g=>S.tab.filter(x=>x.lista==='usr'&&x.grupo===g.id).length}],rows:grupos(),open:'grupoEd'});
@@ -1750,7 +1774,7 @@ function compNfe(notas,k){if(k>=notas.length)return;const {f,n}=notas[k];
     if(ts.some(t=>!(t.valor>0)||!t.venc)){toast('Confira vencimentos e valores das parcelas.');return false}
     const ocs=[];n.itens.forEach((x,i)=>{const ins=d['i_'+i]||'',q=num(d['q_'+i]);const id=nextNum([...S.comp,...ocs],'id','OC-',4);
       const oc={...carimbo(),id,forn:e.id,ins,item:x.nome,qtd:q||x.q,valor:r2(x.v),data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:'',nf:n.nNF,chave:n.chave,origem:'XML NF-e'};ocs.push(oc);
-      const I_=S.ins.find(y=>y.id===ins);if(I_&&q>0){I_.est=(+I_.est||0)+q;I_.preco=+(x.v/q).toFixed(4)}});
+      const I_=S.ins.find(y=>y.id===ins);if(I_&&q>0){oc.precoAnt=+I_.preco||0;I_.est=(+I_.est||0)+q;I_.preco=+(x.v/q).toFixed(4)}});
     S.comp.push(...ocs);ts.forEach(t=>t.obs+=` · ${ocs.map(o=>o.id).join(', ')}`);S.pag.push(...ts);
     toast(`NF-e ${n.nNF}: ${ocs.length} item(ns) em compras, ${ocs.filter(o=>o.ins).length} com entrada no estoque, ${N} parcela(s) no contas a pagar.`);if(ASSETS)anexarEm(ts,[f]);
     setTimeout(()=>compNfe(notas,k+1),400)},'Lançar compra',itens)}
@@ -1780,7 +1804,7 @@ function compNova(pre={}){
 /* ---------- Compras: ações por linha (editar, excluir, cancelar) ---------- */
 const compTits=c=>S.pag.filter(t=>(c.tit||[]).includes(t.id)||t.origem===c.id||(c.chave&&t.chave===c.chave));
 const compPago=c=>compTits(c).some(t=>(t.hist||[]).some(h=>!h.est));
-function compEstorno(c){const I_=insN(c.ins);if(I_&&c.st==='Recebido'&&c.qtd>0&&(c.origem==='XML NF-e'||c.nf)){I_.est=Math.max(0,(+I_.est||0)-c.qtd)}}
+function compEstorno(c){const I_=insN(c.ins);if(I_&&c.st==='Recebido'&&c.qtd>0&&(c.origem==='XML NF-e'||c.nf)){I_.est=Math.max(0,(+I_.est||0)-c.qtd);if(c.precoAnt!=null&&Math.abs((+I_.preco||0)-c.valor/c.qtd)<0.0001)I_.preco=c.precoAnt}}
 XA.ocEd=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;const ts=compTits(c),pg=compPago(c),t0=ts[0]||{};
   const condOpts=[...tabL('cond').map(x=>[x.id,`${x.nome} (${x.dias})`]),['__n','Parcelado: informar abaixo']];
   form(`Editar compra ${c.id}`,[{k:'emp',l:'Credor',list:'dl_t',req:1,w:1,v:empVal(c.forn)},{k:'num',l:'Nº documento',req:1,v:c.nf||t0.num||''},{k:'emi',l:'Emissão',t:'date',v:c.data||''},
@@ -1839,9 +1863,9 @@ document.addEventListener('change',e=>{const el=e.target;
 });
 document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='rf')return;e.preventDefault();const bad=[...f.querySelectorAll('[required]')].find(i=>!String(i.value).trim());if(bad){bad.focus();toast('Preencha os campos obrigatórios.');return}
   const run=()=>({emp:empSalvar,ped:pedSalvar,tit:titSalvar,obra:obraSalvar})[f.dataset.kind]?.(f);
-  const mud=camposDe(f).filter(el=>el.type==='checkbox'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.type==='file'?el.files.length:el.value!==el.defaultValue);
+  const novo=!REC?.id;const mud=novo?camposDe(f).filter(el=>valorDe(el)&&String(valorDe(el)).trim()!==''&&el.type!=='checkbox'||el.checked):camposDe(f).filter(el=>el.type==='checkbox'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.type==='file'?el.files.length:el.value!==el.defaultValue);
   const tit=f.querySelector('.rec h2,.rec h3,h2')?.textContent?.trim()||'registro';
-  confirmar(`<div class="small mute" style="margin-bottom:8px">${mud.length?'Campos alterados:':(f.dataset.dirty?'Salvar as alterações feitas neste registro?':'Nenhum campo foi alterado. Salvar mesmo assim?')}</div>${mud.length?resumoHTML(mud):''}`,()=>{run()},'Confirmar e salvar');
+  confirmar(`<div class="small mute" style="margin-bottom:8px">${mud.length?(novo?'Dados do novo registro:':'Campos alterados:'):(f.dataset.dirty?'Salvar as alterações feitas neste registro?':'Nenhum campo foi alterado. Salvar mesmo assim?')}</div>${mud.length?resumoHTML(mud):''}`,()=>{run()},'Confirmar e salvar');
   const h=dlg.querySelector('h3');if(h)h.textContent='Confirme: salvar '+tit});
 function titSalvar(f){const L=cur==='receber'?S.rec:S.pag,t=L.find(x=>x.id===REC.id),d=fdata(f);
   ['num','emi','venc','banco','forma','doc','conta','cc','vend','veic','obs'].forEach(k=>{if(d[k]!==undefined)t[k]=d[k]});if(d.valor!==undefined&&!(t.hist||[]).length)t.valor=r2(num(d.valor));save();toast('Título salvo.');render()}
@@ -1923,7 +1947,7 @@ document.addEventListener('click',e=>{
     osVia:()=>{e.stopPropagation();const p=S.ped.find(x=>x.id===id),c=p.cargas.find(x=>x.n==b.dataset.n);c.via2=c.via2?null:carimbo();save();render();toast(c.via2?'2ª via assinada registrada.':'Marcação removida.')},
     titNovo:()=>titNovo(id),
     titAbrir:()=>go(cur,{v:'tit',id}),
-    titRem:()=>{const L=id==='R'?S.rec:S.pag,ids=selRows().filter(x=>{const t=L.find(y=>y.id===x);return t&&!(t.hist||[]).filter(h=>!h.est).length});if(!ids.length)return toast('Selecione títulos sem baixa.');confirmar(`Remover ${ids.length} título(s)?`,()=>{ids.forEach(x=>del(id==='R'?'rec':'pag',x));SEL.clear()},'Remover')},
+    titRem:()=>{const L=id==='R'?S.rec:S.pag,sel=selRows(),ids=sel.filter(x=>{const t=L.find(y=>y.id===x);return t&&!(t.hist||[]).filter(h=>!h.est).length}),pg=sel.length-ids.length;if(!ids.length)return toast(pg?`Os ${pg} título(s) selecionado(s) já têm baixa. Estorne a baixa antes de remover.`:'Selecione títulos sem baixa.');confirmar(`Remover ${ids.length} título(s)?${pg?`<div class="small" style="margin-top:8px"><b>${pg} título(s) com baixa serão mantidos</b> (estorne a baixa antes, se quiser removê-los).</div>`:''}`,()=>{ids.forEach(x=>del(id==='R'?'rec':'pag',x));SEL.clear()},'Remover')},
     titBaixarSel:()=>{const L=id==='R'?S.rec:S.pag,ts=L.filter(t=>SEL.has(t.id)&&tSt(t)!=='Baixada');if(!ts.length)return toast('Selecione títulos em aberto.');if(ts.length===1)return titBaixar(ts[0],id);
       const tot=ts.reduce((s,t)=>s+saldo(t),0);form(`Baixar ${ts.length} títulos · ${brl(tot)}`,[{k:'d',l:'Data',t:'date',v:today()},{k:'forma',l:'Forma',opts:tabL('forma').map(x=>[x.nome,x.nome])},{k:'banco',l:'Banco / caixa',opts:tabL('banco').map(x=>[x.nome,x.nome]),v:tabL('banco')[0]?.nome}],d=>{ts.forEach(t=>(t.hist=t.hist||[]).push({id:uid('h'),d:d.d,ev:id==='R'?'Recebimento':'Pagamento',forma:d.forma,banco:d.banco,valor:saldo(t),...carimbo()}));SEL.clear();toast(`${ts.length} títulos baixados.`)},'Baixar todos')},
     titPrintCC:()=>titPrintCC(id),

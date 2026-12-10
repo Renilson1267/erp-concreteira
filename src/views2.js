@@ -54,8 +54,8 @@ function faturar(ids){
   Object.entries(by).forEach(([cli,g])=>{
     const peds=[...new Set(g.map(r=>r.p))],p0=peds[0],e=emp(cli);
     let extra=0;const det=[];peds.forEach(p=>{if(p.bomba?.valor&&!p.bombaFat){extra+=p.bomba.valor;det.push('bomba '+p.id)}if(!p.itensFat&&itTot(p)){extra+=itTot(p);det.push('serviços '+p.id)}});
-    const valor=r2(g.reduce((s,r)=>s+r.valor,0)+extra),numF=nextNum([...S.fat,...S.rec.filter(x=>/^FAT/.test(x.num))],'num','FAT '),cond=e?.cond||p0.cond;
-    const ts=parcelas(valor,condDias(cond),today(),{...carimbo(),tp:'R',num:numF,emp:cli,doc:p0.fat,emi:today(),forma:p0.forma,banco:'',conta:p0.conta,cc:p0.cc,veic:'',vend:p0.vend,obs:`OS ${g.map(r=>r.id.replace('REC ','')).join(', ')} · pedidos ${peds.map(p=>p.id).join(', ')}`,origem:peds.map(p=>p.id).join(', ')});
+    const valor=r2(g.reduce((s,r)=>s+r.valor,0)+extra),se=SERIE(),numF=nextNum(S.fat.filter(f=>se?String(f.num).startsWith('FAT '+se):/^FAT \d+$/.test(f.num)),'num','FAT '+se,se?5:6),cond=e?.cond||p0.cond;
+    const ts=parcelas(valor,condDias(cond),today(),{...carimbo(),tp:'R',num:numF.replace(/^FAT /,''),emp:cli,doc:p0.fat,emi:today(),forma:p0.forma,banco:'',conta:p0.conta,cc:p0.cc,veic:'',vend:p0.vend,obs:`OS ${g.map(r=>r.id.replace('REC ','')).join(', ')} · pedidos ${peds.map(p=>p.id).join(', ')}`,origem:peds.map(p=>p.id).join(', ')});
     S.rec.push(...ts);const antU=compAntec(cli,ts,numF);S.fat.push({id:docId(numF),num:numF,cli,antUsado:antU,ped:peds.map(p=>p.id).join(', '),rems:g.map(r=>r.id),m3:g.reduce((s,r)=>s+r.c.vol,0),valor,extra,...carimbo(),emi:today(),cond,tit:ts.map(t=>t.id)});
     g.forEach(r=>r.c.fat=numF);peds.forEach(p=>{if(p.bomba?.valor)p.bombaFat=p.bombaFat||numF;if(itTot(p))p.itensFat=p.itensFat||numF;if(p.cargas.every(c=>c.fat))p.st='Fechado'});
     feitas.push(`${numF} ${empN(cli)} ${brl(valor)} (${ts.length}x)${antU?` · ${brl(antU)} compensado da antecipação`:''}`)});

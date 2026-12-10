@@ -115,7 +115,7 @@ function compNfe(notas,k){if(k>=notas.length)return;const {f,n}=notas[k];
     if(ts.some(t=>!(t.valor>0)||!t.venc)){toast('Confira vencimentos e valores das parcelas.');return false}
     const ocs=[];n.itens.forEach((x,i)=>{const ins=d['i_'+i]||'',q=num(d['q_'+i]);const id=nextNum([...S.comp,...ocs],'id','OC-',4);
       const oc={...carimbo(),id,forn:e.id,ins,item:x.nome,qtd:q||x.q,valor:r2(x.v),data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:'',nf:n.nNF,chave:n.chave,origem:'XML NF-e'};ocs.push(oc);
-      const I_=S.ins.find(y=>y.id===ins);if(I_&&q>0){I_.est=(+I_.est||0)+q;I_.preco=+(x.v/q).toFixed(4)}});
+      const I_=S.ins.find(y=>y.id===ins);if(I_&&q>0){oc.precoAnt=+I_.preco||0;I_.est=(+I_.est||0)+q;I_.preco=+(x.v/q).toFixed(4)}});
     S.comp.push(...ocs);ts.forEach(t=>t.obs+=` · ${ocs.map(o=>o.id).join(', ')}`);S.pag.push(...ts);
     toast(`NF-e ${n.nNF}: ${ocs.length} item(ns) em compras, ${ocs.filter(o=>o.ins).length} com entrada no estoque, ${N} parcela(s) no contas a pagar.`);if(ASSETS)anexarEm(ts,[f]);
     setTimeout(()=>compNfe(notas,k+1),400)},'Lançar compra',itens)}
@@ -145,7 +145,7 @@ function compNova(pre={}){
 /* ---------- Compras: ações por linha (editar, excluir, cancelar) ---------- */
 const compTits=c=>S.pag.filter(t=>(c.tit||[]).includes(t.id)||t.origem===c.id||(c.chave&&t.chave===c.chave));
 const compPago=c=>compTits(c).some(t=>(t.hist||[]).some(h=>!h.est));
-function compEstorno(c){const I_=insN(c.ins);if(I_&&c.st==='Recebido'&&c.qtd>0&&(c.origem==='XML NF-e'||c.nf)){I_.est=Math.max(0,(+I_.est||0)-c.qtd)}}
+function compEstorno(c){const I_=insN(c.ins);if(I_&&c.st==='Recebido'&&c.qtd>0&&(c.origem==='XML NF-e'||c.nf)){I_.est=Math.max(0,(+I_.est||0)-c.qtd);if(c.precoAnt!=null&&Math.abs((+I_.preco||0)-c.valor/c.qtd)<0.0001)I_.preco=c.precoAnt}}
 XA.ocEd=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;const ts=compTits(c),pg=compPago(c),t0=ts[0]||{};
   const condOpts=[...tabL('cond').map(x=>[x.id,`${x.nome} (${x.dias})`]),['__n','Parcelado: informar abaixo']];
   form(`Editar compra ${c.id}`,[{k:'emp',l:'Credor',list:'dl_t',req:1,w:1,v:empVal(c.forn)},{k:'num',l:'Nº documento',req:1,v:c.nf||t0.num||''},{k:'emi',l:'Emissão',t:'date',v:c.data||''},

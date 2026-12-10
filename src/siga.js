@@ -159,6 +159,26 @@ document.addEventListener('change',async e=>{if(e.target.id!=='backupFile'||!e.t
     Object.keys(COLS).forEach(k=>(o[k]||[]).forEach(r=>{const i=(S[k]=S[k]||[]).findIndex(x=>x.id===r.id);if(i>=0)Object.assign(S[k][i],r);else S[k].push(k==='ins'?{est:0,min:0,preco:0,...r}:r)}));toast(`${n} registros restaurados.`)},'Restaurar')});
 
 
+/* Importação com prévia: novos × existentes × possíveis duplicidades (documento + vencimento + valor) */
+const dupKey=t=>`${String(t.num||'').replace(/\D/g,'').replace(/^0+/,'')}|${t.parc||'1/1'}|${t.venc}|${Math.round((+t.valor||0)*100)}|${t.tp||''}`;
+document.addEventListener('change',async e=>{if(e.target.id!=='importFile'||!e.target.files[0])return;let o;try{o=JSON.parse(await e.target.files[0].text())}catch(x){toast('Arquivo inválido.');return}e.target.value='';
+  if(o?.app!=='erp-concreteira'){toast('Formato não reconhecido (esperado arquivo de lançamentos do ERP).');return}
+  const lin=[],plano={};Object.entries(COLS).forEach(([k,col])=>{const L=o[k]||[];if(!L.length)return;const ex=S[k]||[],ids=new Set(ex.map(x=>x.id));
+    const fin=k==='rec'||k==='pag';const ks=fin?new Set(ex.map(dupKey)):null;const novos=[],exist=[],dup=[];
+    L.forEach(r=>{if(ids.has(r.id))exist.push(r);else if(fin&&ks.has(dupKey(r)))dup.push(r);else novos.push(r)});plano[k]={novos,exist,dup};
+    const sv=a=>fin?' · '+brl(a.reduce((s,t)=>s+(+t.valor||0),0)):'';
+    lin.push(`<tr><td><b>${esc(col)}</b></td><td class="n">${L.length}</td><td class="n" style="color:var(--ok,#1a7f37)">${novos.length}${sv(novos)}</td><td class="n">${exist.length}</td><td class="n" style="color:var(--bad,#c00)">${dup.length}${sv(dup)}</td></tr>`)});
+  if(!lin.length)return toast('O arquivo não tem lançamentos.');
+  const dups=Object.values(plano).flatMap(x=>x.dup).slice(0,15);
+  form('Importar lançamentos · prévia',[{k:'modo',l:'Registros que já existem (mesmo código)',opts:[['manter','Manter como estão no ERP (só importa os novos)'],['atualizar','Atualizar com os dados do arquivo']],v:'manter',blank:false,w:1},
+    {k:'dup',l:'Possíveis duplicidades (mesmo documento, parcela, vencimento e valor com outro código)',opts:[['pular','Não importar'],['importar','Importar mesmo assim']],v:'pular',blank:false,w:1}],d=>{
+    let n=0;Object.entries(plano).forEach(([k,p])=>{S[k]=S[k]||[];p.novos.forEach(r=>{S[k].push(k==='ins'?{est:0,min:0,preco:0,...r}:r);n++});if(d.dup==='importar')p.dup.forEach(r=>{S[k].push(r);n++});
+      if(d.modo==='atualizar')p.exist.forEach(r=>{const x=S[k].find(y=>y.id===r.id);if(x){Object.assign(x,r);n++}})});toast(`${n} registro(s) importado(s)/atualizado(s).`)},'Importar',
+    `<div class="cb"><div class="small mute">Arquivo de ${fmtEm(o.em)}. Nada foi gravado ainda.</div><table style="margin-top:8px"><thead><tr><th>Cadastro</th><th class="n">No arquivo</th><th class="n">Novos</th><th class="n">Já existem</th><th class="n">Possível duplicidade</th></tr></thead><tbody>${lin.join('')}</tbody></table>
+    ${dups.length?`<div class="small mute" style="margin:10px 0 4px">POSSÍVEIS DUPLICIDADES (primeiras ${dups.length})</div><table><tbody>${dups.map(t=>`<tr><td>${esc(empN(t.emp))}</td><td>${esc(t.num)} ${esc(t.parc||'')}</td><td>${br(t.venc)}</td><td class="n">${fmt(t.valor)}</td></tr>`).join('')}</tbody></table>`:''}</div>`)});
+XA.serieCfg=()=>{const c=S.tab.find(x=>x.id==='cfg-geral')||{};form('Numeração própria do ERP',[{k:'serie',l:'Série/prefixo dos pedidos, remessas e faturas criados no ERP',v:c.serie==null?'E':c.serie,ph:'E'}],d=>{let o=S.tab.find(x=>x.id==='cfg-geral');if(!o){o={id:'cfg-geral',lista:'cfg',nome:'Configurações gerais'};S.tab.push(o)}o.serie=String(d.serie||'').trim().toUpperCase();
+  toast(o.serie?`Novos documentos: pedido ${o.serie}00001/${String(new Date().getFullYear()).slice(2)}, remessa REC ${o.serie}00001, fatura FAT ${o.serie}00001.`:'Sem série: continua a sequência numérica (use só quando o SIGA não for mais usado).')},'Salvar',
+  '<div class="cb small mute">Enquanto o SIGA estiver em uso, a série evita que um número criado no ERP seja igual a um número do SIGA. Deixe vazio para continuar a sequência numérica.</div>')};
 /* marca da empresa no menu lateral e no título da aba */
 function marca(){const x=S.tab.find(y=>y.id==='cfg-empresa'),el=document.querySelector('nav .logo');if(!el)return;const nm=x?.fant||x?.nome||'',k=(x?.logo||'')+'|'+nm;if(el.dataset.k===k)return;el.dataset.k=k;
   el.innerHTML=x?.logo?`<img src="${x.logo}" alt="${esc(nm)}" style="max-height:40px;max-width:180px;border-radius:3px;background:#fff">`:nm?`${esc(nm.length>14?nm.slice(0,14):nm)}<small>ERP concreto</small>`:'USINA<small>ERP concreto</small>';

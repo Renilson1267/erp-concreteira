@@ -163,7 +163,9 @@ const tSt=t=>saldo(t)<=0.004?'Baixada':pago(t)>0?'Parcial':'Aberto';
 const venc=t=>tSt(t)!=='Baixada'&&t.venc<today();
 const condDias=id=>{const c=S.tab.find(x=>x.id===id);return c?String(c.dias||'0').split(',').map(x=>+x.trim()||0):[0]};
 function parcelas(total,dias,base,o){const n=dias.length,v=r2(total/n);return dias.map((d,i)=>({...o,id:uid(o.tp),valor:i===n-1?r2(total-v*(n-1)):v,venc:addD(base,d),parc:`${i+1}/${n}`,desc:0,acr:0,hist:[]}))}
-function nextPed(){const yy=String(new Date().getFullYear()).slice(2);let m=0;S.ped.forEach(p=>{const x=String(p.id).match(/^(\d+)\/(\d{2})$/);if(x&&x[2]===yy)m=Math.max(m,+x[1])});return String(m+1).padStart(6,'0')+'/'+yy}
+/* série própria do ERP (padrão "E") para não colidir com a numeração do SIGA enquanto ele estiver em uso; vazia = continua a sequência */
+const SERIE=()=>{const v=cfgGet('serie');return v==null?'E':String(v)};
+function nextPed(){const yy=String(new Date().getFullYear()).slice(2),se=SERIE();let m=0;const re=new RegExp('^'+se+'(\\d+)\\/(\\d{2})$');S.ped.forEach(p=>{const x=String(p.id).match(re);if(x&&x[2]===yy)m=Math.max(m,+x[1])});return se+String(m+1).padStart(se?5:6,'0')+'/'+yy}
 const itTot=p=>(p.itens||[]).reduce((s,i)=>s+(i.qtd||0)*(i.preco||0),0);
 function nextNum(list,f,prefix,w=6){let m=0;list.forEach(x=>{const k=+String(x[f]||'').replace(/\D/g,'');if(k>m)m=k});return prefix+String(m+1).padStart(w,'0')}
 const cfgGet=k=>(S.tab.find(x=>x.id==='cfg-geral')||{})[k];

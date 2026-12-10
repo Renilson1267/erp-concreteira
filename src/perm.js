@@ -39,7 +39,7 @@ const GATE={obraNova:['comercial','c'],obraNovaDoPed:['comercial','c'],pedDaObra
   titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],nfeXml:['pagar','c'],codLer:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
   antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:[()=>cur==='motoristas'?'frota':'tabelas','c'],auxRem:[()=>cur==='motoristas'?'frota':'tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
   insNovo:['produtos','c'],insEd:['produtos','c'],inv:['produtos','estoque'],trNovo:['produtos','c'],veNovo:['frota','c'],unidNova:['config','c'],unidEd:['config','c'],seedDb:['config','c'],anexoRem:[()=>modDe(cur),'a'],
-  usrEd:['config','c'],usrNovo:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
+  usrEd:['config','c'],serieCfg:['config','c'],usrNovo:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
 const PNOME={c:'criar/editar',a:'apagar',v:'ver'};
 function bloqueado(a,b){const r=GATE[a];if(!r)return false;const m=typeof r[0]==='function'?r[0](b):r[0];if(pode(m,r[1]))return false;
   const x=PMODS.find(z=>z[0]===m);toast(`Seu grupo (${grupoAtual().nome}) não tem permissão para ${PNOME[r[1]]||(x?.[2]||[]).find(y=>y[0]===r[1])?.[1]?.toLowerCase()||r[1]} em ${x?.[1]||m}.`);return true}
@@ -66,7 +66,9 @@ XA.usrEd=(b,id)=>{const u=(window.__usrLista||[]).find(x=>x.id===id);if(!u)retur
     let r=atrib(id);if(!r){r={id:'usr-'+docId(id),lista:'usr',uid:id};S.tab.push(r)}Object.assign(r,{nome:u.name||u.email,email:u.email,grupo:d.grupo,funcao:d.funcao,equipe:d.equipe||'',ativo:!!d.ativo,...carimbo()});sincAdmin(id,d.grupo,u.gerente);toast('Usuário atualizado.')},'Salvar',
     '<div class="cb small mute">Grupos com "Configurações e usuários: criar/editar" marcado (como a Diretoria) podem criar usuários e trocar senhas; o app libera isso no servidor ao salvar.</div>')};
 /* grupos que administram usuários recebem a marca "gerente" no PocketHost, que é o que o servidor confere */
-function sincAdmin(id,grupoId,atual){const quer=!!grupos().find(g=>g.id===grupoId)?.perm?.config?.c;if(quer===!!atual||id===USRINFO?.id||!USRAPI?.alterar)return;
+/* acesso financeiro no servidor (campo "fin" do usuário, se existir no PocketBase): grupos que veem pagar/receber/faturamento/DRE */
+function sincFin(id,grupoId){const g=grupos().find(x=>x.id===grupoId)?.perm||{};const fin=!!(g.pagar?.v||g.receber?.v||g.faturamento?.v||g.indicadores?.v||g.config?.c);if(!USRAPI?.alterar||id===USRINFO?.id)return;USRAPI.alterar(id,{fin}).catch(()=>{})}
+function sincAdmin(id,grupoId,atual){sincFin(id,grupoId);const quer=!!grupos().find(g=>g.id===grupoId)?.perm?.config?.c;if(quer===!!atual||id===USRINFO?.id||!USRAPI?.alterar)return;
   USRAPI.alterar(id,{gerente:quer}).then(()=>{window.__usrLista=null;render()}).catch(e=>setTimeout(()=>erroDlg('O grupo foi salvo, mas não foi possível ajustar a permissão no servidor',e),300))}
 V.grupos=()=>list({acts:`<button class="btn p" data-act="grupoNovo">${I('M12 5v14M5 12h14')}Novo grupo</button><span class="small mute">Defina o que cada grupo pode ver, criar/editar e apagar em cada módulo, como no SIGA.</span>`,sel:false,
   cols:[{h:'Grupo',f:g=>`<b>${esc(g.nome)}</b>${g.padrao?' <span class="small mute">(padrão)</span>':''}`,t:g=>g.nome},{h:'Módulos que vê',f:g=>`<span class="small">${g.soMotorista?'Só o App do motorista':PMODS.filter(([k])=>g.perm?.[k]?.v).map(m=>m[1].split(' ')[0]).join(', ')||'—'}</span>`},{h:'Usuários',n:1,f:g=>S.tab.filter(x=>x.lista==='usr'&&x.grupo===g.id).length}],rows:grupos(),open:'grupoEd'});
