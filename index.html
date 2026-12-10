@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210220900';</script><script>
+<script>window.__BUILD='20261210221824';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -467,7 +467,8 @@ const editing=()=>!!document.querySelector('main form.ff-form[data-dirty]');
 
 /* ---------- consultas ---------- */
 const emp=id=>S.cli.find(c=>c.id===id);
-const empN=id=>{const e=emp(id);return e?(e.fant||e.nome):(id||'—')};
+const eqMem=id=>S.tab.find(x=>x.lista==='mot'&&x.id===id);
+const empN=id=>{const e=emp(id);if(e)return e.fant||e.nome;const m=eqMem(id);return m?m.nome:(id||'—')};
 const trc=id=>S.tr.find(t=>t.id===id);
 const insN=id=>S.ins.find(i=>i.id===id);
 const vendN=id=>S.vend.find(v=>v.id===id)?.nome||'';
@@ -584,9 +585,9 @@ function cidadeBusca(uf,txt,cb){cityCb=cb;const u=CIDADES[uf]?uf:'PB';
     document.getElementById('cls').innerHTML=L?L.filter(c=>norm(c).includes(t)).slice(0,60).map(c=>`<button type="button" data-act="cpick" data-id="${esc(c)}" data-uf="${U}">${esc(c)} <span class="mute">${U}</span></button>`).join('')||'<div class="empty">Nenhuma cidade encontrada.</div>':`<div class="empty">A lista embutida cobre PB, PE, RN e CE. Para ${U}, digite a cidade e use o botão abaixo.<br><br><button type="button" class="btn" data-act="cpick" data-id="__txt" data-uf="${U}">Usar o texto digitado</button></div>`};
   document.getElementById('cuf').onchange=draw;document.getElementById('ctx').oninput=draw;draw();setTimeout(()=>document.getElementById('ctx').focus(),30)}
 /* seletor de empresa com busca (datalist) */
-const empList=(id,tipo)=>`<datalist id="${id}">${S.cli.filter(c=>!tipo||c.tipo===tipo).map(c=>`<option value="${esc(c.fant||c.nome)} · ${esc(c.doc||c.id)}"></option>`).join('')}</datalist>`;
-const empVal=id=>{const e=emp(id);return e?`${e.fant||e.nome} · ${e.doc||e.id}`:''};
-const empFrom=txt=>{const t=String(txt||'').trim();if(!t)return '';const d=t.split(' · ').pop();return (S.cli.find(c=>(c.doc||c.id)===d)||S.cli.find(c=>norm(c.fant||c.nome)===norm(t)))?.id||''};
+const empList=(id,tipo)=>`<datalist id="${id}">${tipo==='Bombista'?S.tab.filter(x=>x.lista==='mot'&&x.func==='BOMBISTA').map(m=>`<option value="${esc(m.nome)} · equipe"></option>`).join(''):''}${S.cli.filter(c=>!tipo||c.tipo===tipo).map(c=>`<option value="${esc(c.fant||c.nome)} · ${esc(c.doc||c.id)}"></option>`).join('')}</datalist>`;
+const empVal=id=>{const e=emp(id);if(e)return `${e.fant||e.nome} · ${e.doc||e.id}`;const m=eqMem(id);return m?`${m.nome} · equipe`:''};
+const empFrom=txt=>{const t=String(txt||'').trim();if(!t)return '';const d=t.split(' · ').pop();const e=(S.cli.find(c=>(c.doc||c.id)===d)||S.cli.find(c=>norm(c.fant||c.nome)===norm(t)))?.id;if(e)return e;const n=d==='equipe'?t.slice(0,-' · equipe'.length):t;return S.tab.find(x=>x.lista==='mot'&&norm(x.nome)===norm(n))?.id||''};
 /* ---------- Início ---------- */
 function plan(p,c){return toMin(p.hora)+(c.n-1)*p.int}
 function cycle(p){return LOAD_MIN+p.ida*2+DESC_MIN}
@@ -743,7 +744,7 @@ function pedCapture(f){
     if(vol>0&&(vol!==p.vol||!p.cargas.length)){p.vol=vol;p.cargas=[];let r=vol,n=1;while(r>0.01){const v=Math.min(CAP,r);p.cargas.push({n:n++,vol:r2(v),st:'Programada'});r-=v}}
     p.preco=num(d.preco)||(cli?precoTab(d.tr,d.reg,cli):0)}
   if(!p.itensFat)p.itens=(p.itens||[]).map((it,i)=>d['it_s_'+i]!==undefined?{s:d['it_s_'+i],qtd:num(d['it_q_'+i]),preco:num(d['it_p_'+i])}:it);
-  const be=empFrom(d.b_emp);p.bomba=be||d.b_veic||num(d.b_valor)?{emp:be,veic:d.b_veic,tipo:d.b_tipo,volMin:num(d.b_volMin),adic:num(d.b_adic),valor:num(d.b_valor)}:null;
+  const be=empFrom(d.b_emp)||(d.b_veic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.b_veic)?.id||'':'');p.bomba=be||d.b_veic||num(d.b_valor)?{emp:be,veic:d.b_veic,tipo:d.b_tipo,volMin:num(d.b_volMin),adic:num(d.b_adic),valor:num(d.b_valor)}:null;
   return {p,cli,vol:num(d.vol)};
 }
 function pedSalvar(f){
@@ -906,7 +907,7 @@ function auxView(){const [l,n]=AUX[cur],rows=tabL(l);
   if(l==='conta'){Q[cur+'.lim']=Math.max(q('lim',50),400);return list({acts:`<button class="btn p" data-act="auxNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="auxRem">Remover</button><button class="btn" data-act="planoAplicar">Aplicar plano da concreteira</button><a class="btn" href="#dre">Ver DRE</a>`,
     cols:[{h:'Código',f:x=>`<span style="padding-left:${(String(x.cod||'').split('.').length-1)*14}px">${esc(x.cod||'')}</span>`,t:x=>x.cod},{h:'Conta',f:x=>x.sint?`<b>${esc(x.nome.replace(x.cod+' ',''))}</b>`:esc(x.nome.replace(x.cod+' ','')),t:x=>x.nome},{h:'Tipo',f:x=>x.sint?'':x.tp==='R'?'Receita':'Despesa'},{h:'Linha do DRE',f:x=>x.sint?'':esc(DREG[gDe(x)]||'')},{h:'Lançamentos',n:1,f:x=>x.sint?'':[...S.rec,...S.pag].filter(t=>t.conta===x.id).length}],rows,open:'auxEd'})}
   return list({acts:`<button class="btn p" data-act="auxNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="auxRem">Remover</button>${rows.length?'':'<button class="btn" data-act="auxPadrao">Usar lista padrão</button>'}`,
-    cols:[...(l==='conta'?[{h:'Código',f:x=>esc(x.cod),t:x=>x.cod}]:[]),{h:n,f:x=>`<b>${esc(l==='conta'?x.nome.replace(x.cod+' ',''):x.nome)}</b>`,t:x=>x.nome},...(l==='cond'?[{h:'Dias das parcelas',f:x=>esc(x.dias)}]:[]),...(l==='cc'?[{h:'Conta padrão (plano de contas)',f:x=>esc(tabN(x.conta)||'')}]:[]),...(l==='serv'?[{h:'Unidade',f:x=>esc(x.un)},{h:'Preço',n:1,f:x=>fmt(x.preco)}]:[]),...(l==='mot'?[{h:'Função',f:x=>esc(x.func||'')},{h:'CPF',f:x=>esc(x.cpf||'')},{h:'Admissão',f:x=>br(x.adm)},{h:'Veículo',f:x=>esc(x.veic?`${x.veic} · ${S.fro.find(v=>v.id===x.veic)?.placa||''}`:'')},{h:'Cargas',n:1,f:x=>S.ped.reduce((s,p)=>s+p.cargas.filter(c=>c.rem&&norm(c.mot||'')===norm(x.nome)).length,0)}]:[]),...(l==='conta'?[{h:'Tipo',f:x=>x.tp==='R'?'Receita':'Despesa'}]:[]),{h:'Usos',n:1,f:x=>[...S.rec,...S.pag].filter(t=>t.conta===x.id||t.cc===x.nome||t.forma===x.nome||t.banco===x.nome).length+S.ped.filter(p=>p.cond===x.id).length}],rows,open:'auxEd'})}
+    cols:[...(l==='conta'?[{h:'Código',f:x=>esc(x.cod),t:x=>x.cod}]:[]),{h:n,f:x=>`<b>${esc(l==='conta'?x.nome.replace(x.cod+' ',''):x.nome)}</b>`,t:x=>x.nome},...(l==='cond'?[{h:'Dias das parcelas',f:x=>esc(x.dias)}]:[]),...(l==='cc'?[{h:'Conta padrão (plano de contas)',f:x=>esc(tabN(x.conta)||'')}]:[]),...(l==='serv'?[{h:'Unidade',f:x=>esc(x.un)},{h:'Preço',n:1,f:x=>fmt(x.preco)}]:[]),...(l==='mot'?[{h:'Função',f:x=>esc(x.func||'')},{h:'CPF',f:x=>esc(x.cpf||'')},{h:'Admissão',f:x=>br(x.adm)},{h:'Veículo',f:x=>esc(x.veic?`${x.veic} · ${S.fro.find(v=>v.id===x.veic)?.placa||''}`:'')},{h:'Usuário do sistema',f:x=>esc(S.tab.find(u=>u.lista==='usr'&&u.equipe===x.id)?.email||'')},{h:'Cargas',n:1,f:x=>S.ped.reduce((s,p)=>s+p.cargas.filter(c=>c.rem&&(norm(c.mot||'')===norm(x.nome)||(p.bomba?.emp===x.id))).length,0)}]:[]),...(l==='conta'?[{h:'Tipo',f:x=>x.tp==='R'?'Receita':'Despesa'}]:[]),{h:'Usos',n:1,f:x=>[...S.rec,...S.pag].filter(t=>t.conta===x.id||t.cc===x.nome||t.forma===x.nome||t.banco===x.nome).length+S.ped.filter(p=>p.cond===x.id).length}],rows,open:'auxEd'})}
 Object.keys(AUX).forEach(k=>V[k]=auxView);
 function auxForm(x){const [l,n]=AUX[cur];
   form(l==='mot'?(x?'Editar integrante da equipe':'Novo integrante da equipe'):x?`Editar ${n.toLowerCase()}`:`Nova ${n.toLowerCase()}`,[...(l==='conta'?[{k:'cod',l:'Código',v:x?.cod,req:1,ph:'2.1.5'}]:[]),{k:'nome',l:n,v:x?(l==='conta'?x.nome.replace(x.cod+' ',''):x.nome):'',req:1,w:l!=='conta'},...(l==='cond'?[{k:'dias',l:'Dias das parcelas, separados por vírgula',v:x?.dias||'0',ph:'0 = à vista · 28,56 = duas parcelas'}]:[]),...(l==='cc'?[{k:'conta',l:'Conta padrão (preenche sozinha nos lançamentos)',opts:contasOpt('D'),v:x?.conta||'',w:1}]:[]),...(l==='mot'?[{k:'func',l:'Função',opts:['MOTORISTA','BOMBISTA','BALANCEIRO','AJUDANTE','VENDEDOR','ADMINISTRATIVO','OUTRO'].map(f=>[f,f]),v:x?.func||'MOTORISTA',blank:false},{k:'cpf',l:'CPF',v:x?.cpf||''},{k:'adm',l:'Data de admissão',t:'date',v:x?.adm||''},{k:'veic',l:'Veículo que dirige',opts:S.fro.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:x?.veic||''}]:[]),...(l==='conta'?[{k:'tp',l:'Tipo',opts:[['R','Receita'],['D','Despesa']],v:x?.tp||'D',blank:false},{k:'g',l:'Linha do DRE (vazio = grupo sintético)',opts:Object.entries(DREG),v:x?(x.sint?'':gDe(x)):'DAD'}]:[]),...(l==='serv'?[{k:'un',l:'Unidade',v:x?.un||'un'},{k:'preco',l:'Preço padrão (R$)',t:'number',v:x?.preco||''}]:[])],d=>{
@@ -1034,7 +1035,8 @@ function servBox(){const pend=(S.cons||[]).filter(x=>x.st==='pendente').length,o
   return base+`<p id="servst">Este computador pode atender as consultas.${servCount?` Já atendeu ${servCount} nesta sessão.`:''}</p><div class="bar1"><button class="btn p" data-act="servAtivar">Ativar neste computador</button></div>`}
 /* ---------- App do motorista (celular) ---------- */
 let MEUCAM='';try{MEUCAM=localStorage.getItem('usina.cam')||''}catch(e){}
-V.motorista=()=>{
+function meuCamPadrao(){if(MEUCAM)return;try{const me=typeof ME!=='undefined'?ME:'';const r=S.tab.find(u=>u.lista==='usr'&&u.uid===me);const m=r&&S.tab.find(x=>x.lista==='mot'&&x.id===r.equipe);if(m?.veic)MEUCAM=m.veic}catch(e){}}
+V.motorista=()=>{meuCamPadrao();
   const bts=S.fro.filter(f=>f.tipo.startsWith('Betoneira'));
   const sel=`<label class="srch" style="max-width:420px"><span class="small mute">Minha betoneira</span><select data-act-change="cam" id="mcam" style="border:0;background:none;min-height:44px;flex:1;font-size:17px"><option value="">Escolher…</option>${bts.map(f=>`<option value="${esc(f.id)}" ${f.id===MEUCAM?'selected':''}>${esc(f.id)} · ${esc(f.placa)} · ${esc(f.mot)}</option>`).join('')}</select></label>`;
   if(!MEUCAM)return `<div class="card"><div class="cb">${sel}<p class="mute">Escolha a sua betoneira para ver a carga atual e registrar saída, chegada e descarga pelo celular.</p></div></div>`;
@@ -1236,15 +1238,15 @@ V.obras=()=>{
 function obraRec(){
   const o=REC.id?S.obras.find(x=>x.id===REC.id):{id:'',cli:REC.cli||'',nome:'',uf:'PB',reg:S.reg[0]?.id||'',ida:30,st:'Ativa'};if(!o)return '<div class="empty">Obra não encontrada.</div>';
   const peds=S.ped.filter(p=>p.obraId===o.id).sort((a,b)=>b.data.localeCompare(a.data));
-  return `<form class="ff-form" id="rf" data-kind="obra">${empList('dl_cli','Cliente')}<div class="rec"><div class="card">${recHead(o.id?'OBRA · '+esc(o.nome):'Nova obra',`${o.id?`<button type="button" class="btn" data-act="pedDaObra" data-id="${esc(o.id)}">Novo pedido</button>`:''}<button class="btn p">Salvar</button>`)}
+  return `<form class="ff-form" id="rf" data-kind="obra">${empList('dl_cli','Cliente')}${empList('dl_bomb','Bombista')}<div class="rec"><div class="card">${recHead(o.id?'OBRA · '+esc(o.nome):'Nova obra',`${o.id?`<button type="button" class="btn" data-act="pedDaObra" data-id="${esc(o.id)}">Novo pedido</button>`:''}<button class="btn p">Salvar</button>`)}
   <div class="ff">${fld('Cliente','cli',empVal(o.cli),{list:'dl_cli',req:1,w:1,ph:'Digite nome ou CNPJ do cliente já cadastrado'})}${fld('Nome da obra','nome',o.nome,{req:1,ph:'Ex.: Edifício Aurora'})}${fld('Código / CEI-CNO','cod',o.cod)}
-  ${fld('Engenheiro / responsável','resp',o.resp)}${fld('Contato na obra','contato',o.contato)}${fld('Telefone','fone',o.fone,{t:'tel'})}${fld('Status','st',o.st||'Ativa',{opts:[['Ativa','Ativa'],['Inativa','Inativa']],blank:false})}</div>
+  ${fld('Engenheiro / responsável','resp',o.resp)}${fld('Contato na obra','contato',o.contato)}${fld('Telefone','fone',o.fone,{t:'tel'})}${fld('Status','st',o.st||'Ativa',{opts:[['Ativa','Ativa'],['Inativa','Inativa']],blank:false})}${fld('Bombista padrão','bomb',empVal(o.bomb),{list:'dl_bomb',ph:'Sem bomba'})}${fld('Bomba padrão','bveic',o.bveic,{opts:S.fro.filter(f=>f.tipo.startsWith('Bomba')).map(f=>[f.id,`${f.id} · ${f.placa}`])})}</div>
   <div class="sec"><div class="ch">Endereço da obra</div><div class="ff">${endFields('',o)}${fld('Região de preço','reg',o.reg,{opts:S.reg.map(r=>[r.id,`${r.nome} (+${brl(r.adic)}/m³)`]),blank:false})}${fld('Tempo de viagem da usina (min)','ida',o.ida,{t:'number'})}${fld('Ponto de referência / acesso','obs',o.obs,{t:'area',w:1})}</div></div></div>
   <div class="side">${o.id?`<div class="card"><h3>Pedidos desta obra</h3><table><tbody>${peds.map(p=>`<tr class="rw" data-act="pedAbrir" data-id="${esc(p.id)}"><td>${esc(p.id)}<div class="small mute">${brs(p.data)} · ${fmt0(p.vol)} m³</div></td><td>${chip(aprSt(p))}</td></tr>`).join('')||'<tr><td class="empty">Nenhum pedido.</td></tr>'}</tbody></table></div>`:''}</div></div></form>`;
 }
 function obraSalvar(f){const d=fdata(f),cli=empFrom(d.cli);if(!cli){toast('Escolha um cliente já cadastrado (lista de Empresas).');return}
   const o=REC.id?S.obras.find(x=>x.id===REC.id):{id:uid('OB'),...carimbo()};
-  Object.assign(o,d,{cli,cep:fmtCep(d.cep),ida:num(d.ida)||30});if(!REC.id){S.obras.push(o);REC={v:'obra',id:o.id}}save();toast('Obra salva. Agora crie o pedido de concreto para ela.');render()}
+  Object.assign(o,d,{cli,cep:fmtCep(d.cep),ida:num(d.ida)||30,bomb:empFrom(d.bomb)||(d.bveic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.bveic)?.id||'':''),bveic:d.bveic||''});if(!REC.id){S.obras.push(o);REC={v:'obra',id:o.id}}save();toast('Obra salva. Agora crie o pedido de concreto para ela.');render()}
 /* Aprovação do gerente */
 V.aprovacao=()=>{
   const st=q('st','Pendente'),rows=S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&(st==='Todos'?p.aprov:(p.aprov?.st===st))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
@@ -1529,9 +1531,9 @@ V.usuarios=()=>{const lst=window.__usrLista||[];if(!window.__usrLista&&USRAPI?.l
   return list({acts:`${USRAPI?.criar&&pode('config','c')?`<button class="btn p" data-act="usrNovo">${I('M12 5v14M5 12h14')}Novo usuário</button>`:''}<span class="small mute">${window.__usrTodos?'':'Para criar usuários por aqui, o gerente precisa da permissão na coleção users do PocketHost (veja o LEIA-ME). '}Quem tem "gerente" marcado tem acesso total.</span>`,sel:false,
     cols:[{h:'Nome',f:u=>`<b>${esc(u.name||'')}</b>`,t:u=>u.name},{h:'E-mail',f:u=>esc(u.email||''),t:u=>u.email},{h:'Grupo de acesso',f:u=>u.gerente?'<b>Gerente (acesso total)</b>':esc(gs.find(g=>g.id===(u.a?.grupo||PERFIL_GRUPO[norm(u.perfil||'')]))?.nome||'Sem grupo')},{h:'Função',f:u=>esc(u.a?.funcao||'')},{h:'Status',f:u=>chip(u.a?.ativo===false?'Inativo':'Ativo')}],rows,open:'usrEd'})};
 XA.usrEd=(b,id)=>{const u=(window.__usrLista||[]).find(x=>x.id===id);if(!u)return;const a=atrib(id)||{};
-  form(`Usuário · ${u.name||u.email}`,[{k:'nome',l:'Nome',v:u.name||'',ro:1},{k:'email',l:'E-mail',v:u.email||'',ro:1},{k:'senha',l:'Nova senha (deixe em branco para manter)',t:'password'},{k:'grupo',l:'Grupo de acesso',opts:grupos().map(g=>[g.id,g.nome]),v:a.grupo||PERFIL_GRUPO[norm(u.perfil||'')]||'',req:1},{k:'funcao',l:'Função',opts:FUNCOES.map(x=>[x,x]),v:a.funcao||''},{k:'ativo',l:'Ativo',t:'check',v:a.ativo!==false}],d=>{
+  form(`Usuário · ${u.name||u.email}`,[{k:'nome',l:'Nome',v:u.name||'',ro:1},{k:'email',l:'E-mail',v:u.email||'',ro:1},{k:'senha',l:'Nova senha (deixe em branco para manter)',t:'password'},{k:'grupo',l:'Grupo de acesso',opts:grupos().map(g=>[g.id,g.nome]),v:a.grupo||PERFIL_GRUPO[norm(u.perfil||'')]||'',req:1},{k:'funcao',l:'Função',opts:FUNCOES.map(x=>[x,x]),v:a.funcao||''},{k:'equipe',l:'Integrante da equipe (Frota → Equipe)',opts:tabL('mot').map(m=>[m.id,`${m.nome} · ${m.func||''}${m.veic?' · '+m.veic:''}`]),v:a.equipe||''},{k:'ativo',l:'Ativo',t:'check',v:a.ativo!==false}],d=>{
     if(d.senha){if(d.senha.length<8){toast('A senha precisa ter pelo menos 8 caracteres.');return false}USRAPI.alterar(id,{password:d.senha,passwordConfirm:d.senha}).then(()=>toast('Senha alterada.')).catch(e=>setTimeout(()=>erroDlg('Não foi possível trocar a senha',e),300))}
-    let r=atrib(id);if(!r){r={id:'usr-'+docId(id),lista:'usr',uid:id};S.tab.push(r)}Object.assign(r,{nome:u.name||u.email,email:u.email,grupo:d.grupo,funcao:d.funcao,ativo:!!d.ativo,...carimbo()});sincAdmin(id,d.grupo,u.gerente);toast('Usuário atualizado.')},'Salvar',
+    let r=atrib(id);if(!r){r={id:'usr-'+docId(id),lista:'usr',uid:id};S.tab.push(r)}Object.assign(r,{nome:u.name||u.email,email:u.email,grupo:d.grupo,funcao:d.funcao,equipe:d.equipe||'',ativo:!!d.ativo,...carimbo()});sincAdmin(id,d.grupo,u.gerente);toast('Usuário atualizado.')},'Salvar',
     '<div class="cb small mute">Grupos com "Configurações e usuários: criar/editar" marcado (como a Diretoria) podem criar usuários e trocar senhas; o app libera isso no servidor ao salvar.</div>')};
 /* grupos que administram usuários recebem a marca "gerente" no PocketHost, que é o que o servidor confere */
 function sincAdmin(id,grupoId,atual){const quer=!!grupos().find(g=>g.id===grupoId)?.perm?.config?.c;if(quer===!!atual||id===USRINFO?.id||!USRAPI?.alterar)return;
@@ -1855,7 +1857,7 @@ document.addEventListener('click',e=>{
     obraNova:()=>{menu.classList.remove('on');go('obras',{v:'obra',id:'',cli:id||''})},
     obraAbrir:()=>go('obras',{v:'obra',id}),
     obraNovaDoPed:()=>{const f=document.getElementById('rf'),{p}=pedCapture(f);if(!p.cli){toast('Escolha o cliente primeiro.');return}go('obras',{v:'obra',id:'',cli:p.cli})},
-    pedDaObra:()=>{const o=S.obras.find(x=>x.id===id);pedNovo('PED');setTimeout(()=>{const p=REC.novo;Object.assign(p,{cli:o.cli,obraId:o.id,end:[[o.rua,o.num].filter(Boolean).join(', '),o.bairro].filter(Boolean).join(' - '),cidade:o.cidade,uf:o.uf,reg:o.reg||p.reg,ida:o.ida||30,contato:o.contato,cond:emp(o.cli)?.cond||'',vend:emp(o.cli)?.vend||''});render()},0)},
+    pedDaObra:()=>{const o=S.obras.find(x=>x.id===id);pedNovo('PED');setTimeout(()=>{const p=REC.novo;if(o.bomb||o.bveic)p.bomba={emp:o.bomb||'',veic:o.bveic||'',tipo:S.fro.find(f=>f.id===o.bveic)?.tipo||'Bomba estacionária',volMin:0,adic:0,valor:0};Object.assign(p,{cli:o.cli,obraId:o.id,end:[[o.rua,o.num].filter(Boolean).join(', '),o.bairro].filter(Boolean).join(' - '),cidade:o.cidade,uf:o.uf,reg:o.reg||p.reg,ida:o.ida||30,contato:o.contato,cond:emp(o.cli)?.cond||'',vend:emp(o.cli)?.vend||''});render()},0)},
     aprovar:()=>{if(!ehGerente())return toast('Só o gerente aprova.');const p=S.ped.find(x=>x.id===id);form(`Aprovar ${p.id} · ${empN(p.cli)}`,[{k:'obs',l:'Observação (opcional)',w:1}],d=>{p.aprov={st:'Aprovado',obs:d.obs,...carimbo()};toast(`${p.id} aprovado: já aparece na produção de ${brs(p.data)}.`)},'Aprovar')},
     reprovar:()=>{if(!ehGerente())return toast('Só o gerente reprova.');const p=S.ped.find(x=>x.id===id);form(`Reprovar ${p.id}`,[{k:'obs',l:'Motivo',req:1,w:1}],d=>{p.aprov={st:'Reprovado',obs:d.obs,...carimbo()};toast(`${p.id} reprovado.`)},'Reprovar')},
     aprovarSel:()=>{if(!ehGerente())return toast('Só o gerente aprova.');const ps=S.ped.filter(p=>SEL.has(p.id)&&p.aprov?.st==='Pendente');if(!ps.length)return toast('Selecione pedidos aguardando aprovação.');ps.forEach(p=>p.aprov={st:'Aprovado',...carimbo()});SEL.clear();save();toast(`${ps.length} pedido(s) aprovado(s).`);render()},

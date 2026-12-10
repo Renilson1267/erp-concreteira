@@ -146,7 +146,8 @@ const editing=()=>!!document.querySelector('main form.ff-form[data-dirty]');
 
 /* ---------- consultas ---------- */
 const emp=id=>S.cli.find(c=>c.id===id);
-const empN=id=>{const e=emp(id);return e?(e.fant||e.nome):(id||'—')};
+const eqMem=id=>S.tab.find(x=>x.lista==='mot'&&x.id===id);
+const empN=id=>{const e=emp(id);if(e)return e.fant||e.nome;const m=eqMem(id);return m?m.nome:(id||'—')};
 const trc=id=>S.tr.find(t=>t.id===id);
 const insN=id=>S.ins.find(i=>i.id===id);
 const vendN=id=>S.vend.find(v=>v.id===id)?.nome||'';

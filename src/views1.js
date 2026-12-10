@@ -154,7 +154,7 @@ function pedCapture(f){
     if(vol>0&&(vol!==p.vol||!p.cargas.length)){p.vol=vol;p.cargas=[];let r=vol,n=1;while(r>0.01){const v=Math.min(CAP,r);p.cargas.push({n:n++,vol:r2(v),st:'Programada'});r-=v}}
     p.preco=num(d.preco)||(cli?precoTab(d.tr,d.reg,cli):0)}
   if(!p.itensFat)p.itens=(p.itens||[]).map((it,i)=>d['it_s_'+i]!==undefined?{s:d['it_s_'+i],qtd:num(d['it_q_'+i]),preco:num(d['it_p_'+i])}:it);
-  const be=empFrom(d.b_emp);p.bomba=be||d.b_veic||num(d.b_valor)?{emp:be,veic:d.b_veic,tipo:d.b_tipo,volMin:num(d.b_volMin),adic:num(d.b_adic),valor:num(d.b_valor)}:null;
+  const be=empFrom(d.b_emp)||(d.b_veic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.b_veic)?.id||'':'');p.bomba=be||d.b_veic||num(d.b_valor)?{emp:be,veic:d.b_veic,tipo:d.b_tipo,volMin:num(d.b_volMin),adic:num(d.b_adic),valor:num(d.b_valor)}:null;
   return {p,cli,vol:num(d.vol)};
 }
 function pedSalvar(f){

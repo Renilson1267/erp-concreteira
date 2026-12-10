@@ -18,15 +18,15 @@ V.obras=()=>{
 function obraRec(){
   const o=REC.id?S.obras.find(x=>x.id===REC.id):{id:'',cli:REC.cli||'',nome:'',uf:'PB',reg:S.reg[0]?.id||'',ida:30,st:'Ativa'};if(!o)return '<div class="empty">Obra não encontrada.</div>';
   const peds=S.ped.filter(p=>p.obraId===o.id).sort((a,b)=>b.data.localeCompare(a.data));
-  return `<form class="ff-form" id="rf" data-kind="obra">${empList('dl_cli','Cliente')}<div class="rec"><div class="card">${recHead(o.id?'OBRA · '+esc(o.nome):'Nova obra',`${o.id?`<button type="button" class="btn" data-act="pedDaObra" data-id="${esc(o.id)}">Novo pedido</button>`:''}<button class="btn p">Salvar</button>`)}
+  return `<form class="ff-form" id="rf" data-kind="obra">${empList('dl_cli','Cliente')}${empList('dl_bomb','Bombista')}<div class="rec"><div class="card">${recHead(o.id?'OBRA · '+esc(o.nome):'Nova obra',`${o.id?`<button type="button" class="btn" data-act="pedDaObra" data-id="${esc(o.id)}">Novo pedido</button>`:''}<button class="btn p">Salvar</button>`)}
   <div class="ff">${fld('Cliente','cli',empVal(o.cli),{list:'dl_cli',req:1,w:1,ph:'Digite nome ou CNPJ do cliente já cadastrado'})}${fld('Nome da obra','nome',o.nome,{req:1,ph:'Ex.: Edifício Aurora'})}${fld('Código / CEI-CNO','cod',o.cod)}
-  ${fld('Engenheiro / responsável','resp',o.resp)}${fld('Contato na obra','contato',o.contato)}${fld('Telefone','fone',o.fone,{t:'tel'})}${fld('Status','st',o.st||'Ativa',{opts:[['Ativa','Ativa'],['Inativa','Inativa']],blank:false})}</div>
+  ${fld('Engenheiro / responsável','resp',o.resp)}${fld('Contato na obra','contato',o.contato)}${fld('Telefone','fone',o.fone,{t:'tel'})}${fld('Status','st',o.st||'Ativa',{opts:[['Ativa','Ativa'],['Inativa','Inativa']],blank:false})}${fld('Bombista padrão','bomb',empVal(o.bomb),{list:'dl_bomb',ph:'Sem bomba'})}${fld('Bomba padrão','bveic',o.bveic,{opts:S.fro.filter(f=>f.tipo.startsWith('Bomba')).map(f=>[f.id,`${f.id} · ${f.placa}`])})}</div>
   <div class="sec"><div class="ch">Endereço da obra</div><div class="ff">${endFields('',o)}${fld('Região de preço','reg',o.reg,{opts:S.reg.map(r=>[r.id,`${r.nome} (+${brl(r.adic)}/m³)`]),blank:false})}${fld('Tempo de viagem da usina (min)','ida',o.ida,{t:'number'})}${fld('Ponto de referência / acesso','obs',o.obs,{t:'area',w:1})}</div></div></div>
   <div class="side">${o.id?`<div class="card"><h3>Pedidos desta obra</h3><table><tbody>${peds.map(p=>`<tr class="rw" data-act="pedAbrir" data-id="${esc(p.id)}"><td>${esc(p.id)}<div class="small mute">${brs(p.data)} · ${fmt0(p.vol)} m³</div></td><td>${chip(aprSt(p))}</td></tr>`).join('')||'<tr><td class="empty">Nenhum pedido.</td></tr>'}</tbody></table></div>`:''}</div></div></form>`;
 }
 function obraSalvar(f){const d=fdata(f),cli=empFrom(d.cli);if(!cli){toast('Escolha um cliente já cadastrado (lista de Empresas).');return}
   const o=REC.id?S.obras.find(x=>x.id===REC.id):{id:uid('OB'),...carimbo()};
-  Object.assign(o,d,{cli,cep:fmtCep(d.cep),ida:num(d.ida)||30});if(!REC.id){S.obras.push(o);REC={v:'obra',id:o.id}}save();toast('Obra salva. Agora crie o pedido de concreto para ela.');render()}
+  Object.assign(o,d,{cli,cep:fmtCep(d.cep),ida:num(d.ida)||30,bomb:empFrom(d.bomb)||(d.bveic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.bveic)?.id||'':''),bveic:d.bveic||''});if(!REC.id){S.obras.push(o);REC={v:'obra',id:o.id}}save();toast('Obra salva. Agora crie o pedido de concreto para ela.');render()}
 /* Aprovação do gerente */
 V.aprovacao=()=>{
   const st=q('st','Pendente'),rows=S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&(st==='Todos'?p.aprov:(p.aprov?.st===st))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
