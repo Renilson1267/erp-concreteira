@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210024918';</script><script>
+<script>window.__BUILD='20261210025441';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1171,22 +1171,23 @@ const RELDH={comercial:['Pedido','Data','Cliente','Traço','Vendedor'],orcamento
 const RELMOD={comercial:['comercial','orcamentos'],producao:['producao'],faturamento:['faturamento'],receber:['receber','recebimentos'],pagar:['pagar','pagamentos'],compras:['compras'],frota:['frota'],laboratorio:['laboratorio']};
 Object.entries(RELMOD).forEach(([m,rs])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m))M[2].splice(1,0,['rel-'+m,'Relatórios']);
   V['rel-'+m]=()=>{
-    const k=q('r',rs[0]),R0=REL[k],da=addD(today(),-30),db=addD(today(),k==='receber'||k==='pagar'?60:0),[a,b,pk]=perFaixa('data',da,db),gs=Object.keys(R0.g),gk=q('g',gs[0]),rows=R0.src(a,b).filter(r=>!R0.so?.[gk]||R0.so[gk](r));
-    const grp={};if(gk!=='Detalhado')rows.forEach(r=>{const key=R0.g[gk](r)??'—';(grp[key]=grp[key]||R0.v.map(()=>0)).forEach((_,i)=>grp[key][i]+=R0.v[i][1](r)||0)});
+    const k=q('r',rs[0]),R0=REL[k],da=addD(today(),-30),db=addD(today(),k==='receber'||k==='pagar'?60:0),[a,b,pk]=perFaixa('data',da,db),gs=Object.keys(R0.g),gk=q('g',gs[0]);let rows=R0.src(a,b).filter(r=>!R0.so?.[gk]||R0.so[gk](r));
+    const [dg,dkey]=q('dk','').split('\u0001'),drill=gk!=='Detalhado'&&dg===gk&&dkey!=null?dkey:null;if(drill!=null)rows=rows.filter(r=>String(R0.g[gk](r)??'—')===drill);const det=gk==='Detalhado'||drill!=null;
+    const grp={};if(!det)rows.forEach(r=>{const key=R0.g[gk](r)??'—';(grp[key]=grp[key]||R0.v.map(()=>0)).forEach((_,i)=>grp[key][i]+=R0.v[i][1](r)||0)});
     const tot=R0.v.map(([,f])=>rows.reduce((s,r)=>s+(f(r)||0),0));
     const isMedia=R0.v.map(([l])=>/^Média/.test(l));
-    const lines=gk==='Detalhado'?rows.sort((x,y)=>String(R0.dt(y)).localeCompare(String(R0.dt(x)))).map(r=>[...R0.det(r),...R0.v.map(([,f])=>f(r))]):Object.entries(grp).sort((x,y)=>y[1][y[1].length>2?2:1]-x[1][x[1].length>2?2:1]).map(([key,vs])=>[key,...vs]);
-    const nk=gk==='Detalhado'?R0.det(rows[0]||{p:{},c:{},t:{},h:{}}).length:1;
-    const heads=gk==='Detalhado'?RELDH[k].slice(0,nk):[gk];
-    const fv=(i,v,cnt)=>{const [l,,f]=R0.v[i];return isMedia[i]&&gk!=='Detalhado'?f(cnt?v/cnt:0):f(v)};
+    const lines=det?rows.sort((x,y)=>drill!=null?String(R0.dt(x)).localeCompare(String(R0.dt(y))):String(R0.dt(y)).localeCompare(String(R0.dt(x)))).map(r=>[...R0.det(r),...R0.v.map(([,f])=>f(r))]):Object.entries(grp).sort((x,y)=>y[1][y[1].length>2?2:1]-x[1][x[1].length>2?2:1]).map(([key,vs])=>[key,...vs]);
+    const nk=det?R0.det(rows[0]||{p:{},c:{},t:{},h:{}}).length:1;
+    const heads=det?RELDH[k].slice(0,nk):[gk];
+    const fv=(i,v,cnt)=>{const [l,,f]=R0.v[i];return isMedia[i]&&!det?f(cnt?v/cnt:0):f(v)};
     const mx=Math.max(...lines.map(l=>Math.abs(l[nk+(R0.v.length>2?2:1)])||0),1);
     RELCSV=[[...heads,...R0.v.map(x=>x[0])].join(';'),...lines.map(l=>l.map((v,i)=>i<nk?`"${String(v??'').replace(/"/g,'""')}"`:String(r2(v)).replace('.',',')).join(';'))].join('\n');
     return `<div class="card"><div class="lbar"><div class="bar1" style="margin:0">${rs.length>1?seg('r',rs.map(x=>[x,REL[x].t]),k):`<b>${R0.t}</b>`}</div><div class="bar1" style="margin:0">${perUI('data',false,da,db)}
      <select class="btn" data-q="g" aria-label="Agrupar por">${[...gs,'Detalhado'].map(x=>`<option ${x===gk?'selected':''}>${x}</option>`).join('')}</select><button class="btn" data-act="relCsv">Exportar CSV</button><button class="btn" data-act="imprimir">Imprimir</button></div></div>
-     <div class="soimp"><b>${esc(R0.t)}</b> · ${br(a)} a ${br(b)} · ${esc(gk)}</div><div class="kpis" style="padding:12px;margin:0">${R0.v.map(([l,,f],i)=>`<div class="kpi"><span>${l}</span><b>${isMedia[i]?f(rows.filter(r=>R0.v[i][1](r)).length?tot[i]/rows.filter(r=>R0.v[i][1](r)).length:0):f(tot[i])}</b></div>`).join('')}</div>
-     <div class="scroll"><table class="stack"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}${R0.v.map(x=>`<th class="n">${x[0]}</th>`).join('')}${gk!=='Detalhado'?'<th>Participação</th>':''}</tr></thead><tbody>
-     ${lines.slice(0,500).map(l=>`<tr>${l.slice(0,nk).map((v,j)=>`<td>${j===0&&gk==='Detalhado'&&(k==='orcamentos'||k==='comercial')&&S.ped.some(p=>p.id===v)?`${esc(v)} <button type="button" class="btn" data-act="orcDoc" data-id="${esc(v)}" title="Imprimir ${k==='orcamentos'?'orçamento':'proposta'}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir</button>`:esc(v)}</td>`).join('')}${l.slice(nk).map((v,i)=>`<td class="n">${fv(i,v,l[nk])}</td>`).join('')}${gk!=='Detalhado'?`<td><div class="bar"><i style="width:${Math.abs(l[nk+(R0.v.length>2?2:1)])/mx*100}%"></i></div></td>`:''}</tr>`).join('')||`<tr><td colspan="9" class="empty">Nada no período.</td></tr>`}
-     </tbody><tfoot><tr><td colspan="${nk}"><b>Total</b></td>${tot.map((v,i)=>`<td class="n"><b>${isMedia[i]?'':R0.v[i][2](v)}</b></td>`).join('')}${gk!=='Detalhado'?'<td></td>':''}</tr></tfoot></table></div></div>`}});
+     ${drill!=null?`<div class="lbar" style="background:var(--bg2,#f4f6f8)"><div class="bar1" style="margin:0"><button type="button" class="btn" data-act="relGrp" data-id="">← Voltar</button><b>${esc(gk)}: ${esc(drill)}</b><span class="small mute">relação por data · ${rows.length} lançamento(s)</span></div></div>`:''}<div class="soimp"><b>${esc(R0.t)}</b> · ${br(a)} a ${br(b)} · ${esc(gk)}${drill!=null?': '+esc(drill)+' (por data)':''}</div><div class="kpis" style="padding:12px;margin:0">${R0.v.map(([l,,f],i)=>`<div class="kpi"><span>${l}</span><b>${isMedia[i]?f(rows.filter(r=>R0.v[i][1](r)).length?tot[i]/rows.filter(r=>R0.v[i][1](r)).length:0):f(tot[i])}</b></div>`).join('')}</div>
+     <div class="scroll"><table class="stack"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}${R0.v.map(x=>`<th class="n">${x[0]}</th>`).join('')}${!det?'<th>Participação</th>':''}</tr></thead><tbody>
+     ${lines.slice(0,500).map(l=>`<tr${!det?` class="rw" style="cursor:pointer" title="Ver a relação por data" data-act="relGrp" data-id="${esc(gk+'\u0001'+l[0])}"`:''}>${l.slice(0,nk).map((v,j)=>`<td>${j===0&&det&&(k==='orcamentos'||k==='comercial')&&S.ped.some(p=>p.id===v)?`${esc(v)} <button type="button" class="btn" data-act="orcDoc" data-id="${esc(v)}" title="Imprimir ${k==='orcamentos'?'orçamento':'proposta'}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir</button>`:esc(v)}</td>`).join('')}${l.slice(nk).map((v,i)=>`<td class="n">${fv(i,v,l[nk])}</td>`).join('')}${!det?`<td><div class="bar"><i style="width:${Math.abs(l[nk+(R0.v.length>2?2:1)])/mx*100}%"></i></div></td>`:''}</tr>`).join('')||`<tr><td colspan="9" class="empty">Nada no período.</td></tr>`}
+     </tbody><tfoot><tr><td colspan="${nk}"><b>Total</b></td>${tot.map((v,i)=>`<td class="n"><b>${isMedia[i]?'':R0.v[i][2](v)}</b></td>`).join('')}${!det?'<td></td>':''}</tr></tfoot></table></div></div>`}});
 let RELCSV='';
 /* ---------- Fluxo: obra → aprovação do gerente → produção → carregamento → ordem de serviço ---------- */
 const aprovado=p=>!p.aprov||p.aprov.st==='Aprovado';
@@ -1275,6 +1276,7 @@ async function logoUpload(file){const img=new Image(),url=URL.createObjectURL(fi
   const data=cv.toDataURL('image/jpeg',0.85);let o=S.tab.find(y=>y.id==='cfg-empresa');if(!o){o={id:'cfg-empresa',lista:'cfg',...dadosEmpresa()};S.tab.push(o)}o.logo=data;save();toast('Logotipo salvo.');close();empresaForm()}
 /* ---------- Recursos trazidos do SIGA: antecipações, limite de crédito, carregamento completo, carta traço, fatura detalhada ---------- */
 const XA={};
+XA.relGrp=(b,id)=>{Q[cur+'.dk']=id||'';render()};
 /* Antecipações: crédito pago adiantado pelo cliente, consumido antes do limite */
 const antTits=cli=>S.rec.filter(t=>t.antec&&t.emp===cli&&!t.canc);
 const antUsado=t=>(t.uso||[]).reduce((s,u)=>s+u.valor,0);

@@ -1,5 +1,6 @@
 /* ---------- Recursos trazidos do SIGA: antecipações, limite de crédito, carregamento completo, carta traço, fatura detalhada ---------- */
 const XA={};
+XA.relGrp=(b,id)=>{Q[cur+'.dk']=id||'';render()};
 /* Antecipações: crédito pago adiantado pelo cliente, consumido antes do limite */
 const antTits=cli=>S.rec.filter(t=>t.antec&&t.emp===cli&&!t.canc);
 const antUsado=t=>(t.uso||[]).reduce((s,u)=>s+u.valor,0);
