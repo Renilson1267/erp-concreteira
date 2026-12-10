@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210163552';</script><script>
+<script>window.__BUILD='20261210164118';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -734,10 +734,10 @@ function pedNovo(stage){const c=S.cli.find(x=>x.tipo==='Cliente');go('comercial'
 V.precos=()=>`<div class="grid2"><div class="card"><h3>Adicional por região de entrega <button class="btn" data-act="regNova">Adicionar</button></h3><table><thead><tr><th>Região</th><th class="n">Adicional/m³</th></tr></thead><tbody>${S.reg.map(r=>`<tr class="rw" data-act="regEd" data-id="${r.id}"><td>${esc(r.nome)}</td><td class="n">${brl(r.adic)}</td></tr>`).join('')||'<tr><td class="empty" colspan="2">Nenhuma região.</td></tr>'}</tbody></table><div class="cb small mute">Um traço só, com adicional por distância e desconto por cliente (no cadastro da empresa). Não precisa cadastrar o mesmo traço várias vezes para mudar o preço.</div></div>
   <div class="card"><h3>Preço final por traço e região</h3><div class="scroll"><table><thead><tr><th>Traço</th>${S.reg.map(r=>`<th class="n">${esc(r.nome)}</th>`).join('')}</tr></thead><tbody>${S.tr.map(t=>`<tr><td>${esc(t.cod)}</td>${S.reg.map(r=>`<td class="n">${fmt(t.preco+r.adic)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
 /* ---------- Compras ---------- */
-V.compras=()=>{const st=q('st','Pedido'),rows=S.comp.filter(c=>st==='Todos'||c.st===st).slice().reverse();
+V.compras=()=>{const st=q('st','Todos'),rows=S.comp.filter(c=>st==='Todos'||c.st===st).slice().reverse();
   return list({acts:`<button class="btn p" data-act="ocNova">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="ocAprovar">Aprovar orçamento</button><button class="btn" data-act="ocReceber">${I('M20 6L9 17l-5-5')}Receber</button><button class="btn" data-act="ocCanc">${I('M18 6L6 18M6 6l12 12')}Cancelar</button><button class="btn" data-act="compXml">${I('M6 2h9l5 5v15H6zM14 2v6h6')}Importar XML NF-e</button><button class="btn" data-act="compCod" title="Código de barras do DANFE ou do boleto, QR code, pistola leitora">${I('M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14')}Ler código</button>`,
     filters:seg('st',[['Orçamento','Orçamento'],['Pedido','Pedido'],['Recebido','Recebimento'],['Cancelado','Cancelado'],['Todos','Todos']],st),
-    cols:[{h:'Número',f:c=>`<b>${c.id}</b>`,t:c=>c.id},{h:'Fornecedor',f:c=>esc(empN(c.forn)),t:c=>empN(c.forn)},{h:'Insumo',f:c=>esc(insN(c.ins)?.nome||c.item||''),t:c=>insN(c.ins)?.nome||c.item||''},{h:'Quantidade',n:1,f:c=>`${fmt0(c.qtd,2)} ${insN(c.ins)?.un||''}`},{h:'Total',n:1,f:c=>fmt(c.valor)},{h:'Criado em',f:c=>br(c.data)},{h:'Previsão',f:c=>br(c.prev)},{h:'Condição',f:c=>esc(tabN(c.cond))},{h:'Nota fiscal',f:c=>esc(c.nf||'')},{h:'Criado por',f:c=>quem(c.por)},{h:'Status',f:c=>chip(c.st==='Orçamento'?'Orçamento':c.st)}],rows,per:c=>c.data});
+    cols:[{h:'Número',f:c=>`<b>${c.id}</b>`,t:c=>c.id},{h:'Fornecedor',f:c=>esc(empN(c.forn)),t:c=>empN(c.forn)},{h:'Insumo',f:c=>esc(insN(c.ins)?.nome||c.item||tabN(c.conta)||''),t:c=>insN(c.ins)?.nome||c.item||tabN(c.conta)||''},{h:'Quantidade',n:1,f:c=>`${fmt0(c.qtd,2)} ${insN(c.ins)?.un||''}`},{h:'Total',n:1,f:c=>fmt(c.valor)},{h:'Criado em',f:c=>br(c.data)},{h:'Previsão',f:c=>br(c.prev)},{h:'Condição',f:c=>esc(tabN(c.cond))},{h:'Nota fiscal',f:c=>esc(c.nf||'')},{h:'Criado por',f:c=>quem(c.por)},{h:'Status',f:c=>chip(c.st==='Orçamento'?'Orçamento':c.st)}],rows,per:c=>c.data});
 };
 /* ---------- Produção ---------- */
 V.producao=()=>{const d=q('d',today()),[pa,pb,pk]=perFaixa('dia'),noDia=x=>pk==='dia'?x===d:x>=pa&&x<=pb,rows=S.ped.filter(p=>p.stage==='PED'&&aprovado(p)&&noDia(p.data)&&p.st!=='Cancelado').sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
@@ -1722,8 +1722,24 @@ function compNfe(notas,k){if(k>=notas.length)return;const {f,n}=notas[k];
     setTimeout(()=>compNfe(notas,k+1),400)},'Lançar compra',itens)}
 XA.compCod=()=>{XA.codLer();window.__codModo='compras'};
 /* NF-e lida pelo código de barras do DANFE: abre a ordem de compra com o fornecedor e o nº da nota */
-XA.ocNovaNF=(e,r)=>{XA.ocNovaBase?XA.ocNovaBase():document.querySelector('[data-act=ocNova]')?.click();setTimeout(()=>{const s=(k,x)=>{const i=dlg.querySelector(`[name=${k}]`);if(i&&x)i.value=x};s('forn',empVal(e.id));s('nf',r.nNF);s('chave',r.chave);
+XA.ocNovaNF=(e,r)=>{compNova({emp:empVal(e.id),num:'NFe '+r.nNF,chave:r.chave});setTimeout(()=>{
   toast(`NF-e ${r.nNF} de ${e.fant||e.nome}. Para trazer os itens e o valor automaticamente, use "Importar XML NF-e".`)},150)};
+/* Nova compra: mesmos campos do lançamento do contas a pagar; grava a compra e lança as parcelas */
+function compNova(pre={}){
+  form('Nova compra',[
+    {k:'emp',l:'Credor',list:'dl_t',req:1,w:1,ph:'Digite nome ou CNPJ',v:pre.emp||''},{k:'num',l:'Nº documento',req:1,v:pre.num||''},{k:'emi',l:'Emissão',t:'date',v:pre.emi||today()},
+    {k:'valor',l:'Valor total (R$)',t:'number',req:1,v:pre.valor||''},{k:'cond',l:'Condição / parcelas',opts:[...tabL('cond').map(c=>[c.id,`${c.nome} (${c.dias})`]),['__n','Parcelado: informar abaixo']],v:tabL('cond')[0]?.id,blank:false},
+    {k:'np',l:'Nº de parcelas (parcelado)',t:'number',v:''},{k:'int',l:'Intervalo em dias (parcelado)',t:'number',v:30},{k:'p1',l:'1º vencimento',t:'date',v:addD(today(),30)},
+    {k:'conta',l:'Conta',opts:contasOpt('D')},{k:'cc',l:'Centro de custo',opts:tabL('cc').map(x=>[x.nome,x.nome])},
+    {k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:'Boleto'},{k:'doc',l:'Tipo faturamento',opts:['Nota Fiscal','Recibo','Boleto','Fatura','Outros'].map(x=>[x,x]),v:'Nota Fiscal',blank:false,req:1},
+    {k:'banco',l:'Banco',opts:tabL('banco').map(x=>[x.nome,x.nome])}],d=>{
+    const e=empFrom(d.emp);if(!e){toast('Escolha da lista um cadastro de Empresas.');return false}
+    const total=num(d.valor);if(!(total>0)){toast('Informe o valor.');return false}
+    let dias,base=d.p1||today();if(d.cond==='__n'){const n=Math.max(1,Math.round(num(d.np))),iv=num(d.int)||30;dias=[...Array(n)].map((_,i)=>i*iv)}else{const cd=condDias(d.cond);dias=cd.map(x=>x-cd[0]);base=addD(d.emi||today(),cd[0])}
+    const id=nextNum(S.comp,'id','OC-',4);
+    const ts=parcelas(total,dias,base,{...carimbo(),tp:'P',num:d.num,emp:e,doc:d.doc||'',comp:nomeEu(),emi:d.emi||today(),forma:d.forma,banco:d.banco||'',conta:d.conta,cc:d.cc,veic:'',vend:'',obs:'Compra '+id,origem:id,chave:pre.chave||undefined});
+    S.comp.push({...carimbo(),id,forn:e,ins:'',item:'',qtd:0,valor:total,data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:d.cond==='__n'?'':d.cond,nf:d.num,doc:d.doc,conta:d.conta,cc:d.cc,forma:d.forma,banco:d.banco||'',tit:ts.map(t=>t.id),chave:pre.chave||''});
+    S.pag.push(...ts);toast(`Compra ${id} registrada: ${ts.length} parcela(s) no contas a pagar (${ts.map(x=>brs(x.venc)+' '+fmt(x.valor)).join(' · ')}).`)},'Lançar compra',empList('dl_t',''))}
 /* ---------- render e navegação ---------- */
 let keepRec=false;
 const modOf=v=>{const m=MODS.find(([k,,tb])=>k===mod&&tb.some(t=>t[0]===v))||MODS.find(([,,tb])=>tb.some(t=>t[0]===v));return m?m[0]:mod};
@@ -1816,7 +1832,7 @@ document.addEventListener('click',e=>{
     pedCopiar:()=>{const p=S.ped.find(x=>x.id===REC.id),t=trc(p.tr);copiar(`${p.stage==='ORC'?'Orçamento':'Pedido'} ${p.id}\nCliente: ${empN(p.cli)}\nObra: ${p.obra} · ${p.end} ${p.cidade}/${p.uf}\nEntrega: ${br(p.data)} ${p.hora}\nProduto: ${t?.cod} · ${fmt0(p.vol)} m³ × ${brl(p.preco)}\n${p.bomba?`Bomba: ${brl(p.bomba.valor)}\n`:''}Total: ${brl(pedTot(p))}\nPagamento: ${tabN(p.cond)} · ${p.forma}`,'Resumo copiado.')},
     regNova:()=>form('Nova região',[{k:'nome',l:'Nome',req:1},{k:'adic',l:'Adicional por m³ (R$)',t:'number',v:0}],d=>{S.reg.push({id:uid('R'),nome:d.nome,adic:num(d.adic)})}),
     regEd:()=>{const r=S.reg.find(x=>x.id===id);form('Região',[{k:'nome',l:'Nome',v:r.nome,req:1},{k:'adic',l:'Adicional por m³ (R$)',t:'number',v:r.adic}],d=>{r.nome=d.nome;r.adic=num(d.adic)})},
-    ocNova:()=>{menu.classList.remove('on');const sug=S.ins.find(i=>i.min&&i.est<i.min*1.3)||S.ins[0];form('Nova ordem de compra',[{k:'forn',l:'Fornecedor',list:'dl_f',req:1,w:1,ph:'Digite nome ou CNPJ'},{k:'ins',l:'Insumo',opts:S.ins.map(i=>[i.id,`${i.nome} (saldo ${fmt0(i.est,0)} ${i.un})`]),v:sug?.id,blank:false,w:1},{k:'qtd',l:'Quantidade',t:'number',req:1},{k:'valor',l:'Valor total (R$)',t:'number',req:1},{k:'prev',l:'Previsão de entrega',t:'date',v:addD(today(),2)},{k:'cond',l:'Condição de pagamento',opts:tabL('cond').map(c=>[c.id,c.nome])},{k:'st',l:'Etapa',opts:[['Pedido','Pedido (aprovado)'],['Orçamento','Orçamento (cotação)']],v:Q['compras.st']==='Orçamento'?'Orçamento':'Pedido',blank:false}],d=>{const f=empFrom(d.forn);if(!f){toast('Escolha o fornecedor da lista de Empresas.');return false}S.comp.push({...carimbo(),id:nextNum(S.comp,'id','OC-',4),forn:f,ins:d.ins,qtd:num(d.qtd),valor:num(d.valor),data:today(),prev:d.prev,st:d.st||'Pedido',cond:d.cond});toast(d.st==='Orçamento'?'Orçamento de compra criado.':'Ordem de compra criada.')},'Salvar',empList('dl_f','Fornecedor'))},
+    ocNova:()=>{menu.classList.remove('on');compNova()},
     ocAprovar:()=>{const cs=S.comp.filter(x=>SEL.has(x.id)&&x.st==='Orçamento');if(!cs.length)return toast('Selecione orçamentos de compra.');cs.forEach(c=>{c.st='Pedido';c.aprov=carimbo()});SEL.clear();save();toast(`${cs.length} orçamento(s) aprovado(s) como pedido.`);render()},
     ocCanc:()=>{const cs=S.comp.filter(x=>SEL.has(x.id)&&['Orçamento','Pedido'].includes(x.st));if(!cs.length)return toast('Selecione orçamentos ou pedidos em aberto.');confirmar(`Cancelar ${cs.length} compra(s)?`,()=>{cs.forEach(c=>c.st='Cancelado');SEL.clear()},'Cancelar')},
     ocReceber:()=>{const c=S.comp.find(x=>SEL.has(x.id)&&x.st==='Pedido');if(!c)return toast(S.comp.some(x=>SEL.has(x.id)&&x.st==='Orçamento')?'Aprove o orçamento antes de receber.':'Selecione uma ordem de compra em aberto.');const i=insN(c.ins);
