@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210224023';</script><script>
+<script>window.__BUILD='20261210231424';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1497,7 +1497,7 @@ const ASSIST_SUG=['Como lanço um pedido de concreto?','Como o balanceiro gera a
 function assistUI(){let b=document.getElementById('assistBtn');if(b)return;b=document.createElement('button');b.id='assistBtn';b.type='button';b.title='Assistente: tire dúvidas de como usar o ERP';
   b.style.cssText='position:fixed;right:18px;bottom:18px;z-index:60;border:0;border-radius:24px;padding:12px 16px;background:var(--acc,#1f6f43);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';b.textContent='💬 Assistente';
   b.onclick=assistAbrir;document.body.appendChild(b)}
-function assistMsgs(){return ASSIST.map(m=>`<div style="margin:6px 0;display:flex;justify-content:${m.role==='user'?'flex-end':'flex-start'}"><div style="max-width:85%;white-space:pre-wrap;padding:8px 10px;border-radius:10px;background:${m.role==='user'?'var(--acc,#1f6f43)':'#f1f3f5'};color:${m.role==='user'?'#fff':'#111'}">${esc(m.content)}</div></div>`).join('')||`<div class="small mute">Pergunte como fazer qualquer coisa no ERP. Exemplos:</div>${ASSIST_SUG.map(q=>`<button type="button" class="btn" style="margin:4px 4px 0 0" data-act="assistSug" data-id="${esc(q)}">${esc(q)}</button>`).join('')}`}
+function assistMsgs(){return ASSIST.map(m=>`<div style="margin:6px 0;display:flex;justify-content:${m.role==='user'?'flex-end':'flex-start'}"><div style="max-width:85%;white-space:pre-wrap;padding:8px 10px;border-radius:10px;background:${m.role==='user'?'var(--acc,#1f6f43)':'#f1f3f5'};color:${m.role==='user'?'#fff':'#111'}">${esc(m.content).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|\n)#{1,4} ?(.+)/g,'$1<b>$2</b>')}</div></div>`).join('')||`<div class="small mute">Pergunte como fazer qualquer coisa no ERP. Exemplos:</div>${ASSIST_SUG.map(q=>`<button type="button" class="btn" style="margin:4px 4px 0 0" data-act="assistSug" data-id="${esc(q)}">${esc(q)}</button>`).join('')}`}
 function assistAbrir(){dlg.dataset.conf='';dlg.innerHTML=`<h3>Assistente do ERP</h3><div class="cb"><div id="assistLog" style="max-height:50vh;overflow:auto">${assistMsgs()}</div>
   <div style="display:flex;gap:6px;margin-top:10px"><input id="assistIn" placeholder="Escreva sua dúvida…" style="flex:1" autocomplete="off"><button type="button" class="btn p" data-act="assistEnviar">Enviar</button></div>
   <div class="small mute" style="margin-top:6px">O assistente orienta o uso do sistema; ele não vê nem altera os seus dados.</div></div><div class="acts"><button type="button" class="btn" data-act="assistLimpar">Nova conversa</button><button type="button" class="btn" data-act="close">Fechar</button></div>`;
