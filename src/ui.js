@@ -56,10 +56,14 @@ const fdata=f=>Object.fromEntries(new FormData(f));
 const ov=document.getElementById('ov'),dlg=document.getElementById('dlg');let onSave=null;
 function form(title,fields,cb,ok='Salvar',extra=''){
   dlg.dataset.conf='form';dlg.innerHTML=`<h3>${esc(title)}</h3><div class="ff">${fields.map(f=>fld(f.l,f.k,f.v,f)).join('')}</div>${extra}<div class="acts"><button type="button" class="btn" data-act="close">Cancelar</button><button class="btn p">${esc(ok)}</button></div>`;
-  onSave=cb;ov.classList.add('on');setTimeout(()=>dlg.querySelector('input:not([type=hidden]),select')?.focus(),30);
+  onSave=cb;ov.classList.add('on');try{parcCampos()}catch(e){}setTimeout(()=>dlg.querySelector('input:not([type=hidden]),select')?.focus(),30);
 }
 const close=()=>{ov.classList.remove('on');onSave=null;dlg.dataset.conf=''};
 function confirmar(msg,cb,ok='Confirmar'){dlg.dataset.conf='1';dlg.innerHTML=`<h3>Confirmar</h3><div class="cb">${msg}</div><div class="acts"><button type="button" class="btn" data-act="close">Voltar</button><button class="btn p">${esc(ok)}</button></div>`;onSave=()=>{cb()};ov.classList.add('on')}
+/* campos de parcelamento só aparecem quando valem (Parcelado ou condição de parcela única) */
+function parcCampos(){const c=dlg.querySelector('[name=cond]');if(!c)return;const cd=c.value&&c.value!=='__n'?condDias(c.value):[];const on=c.value==='__n'||cd.length<=1;
+  ['np','int','p1'].forEach(k=>{const l=dlg.querySelector(`[name=${k}]`)?.closest('label');if(l)l.style.display=on?'':'none'})}
+dlg.addEventListener('change',e=>{if(e.target.name==='cond')parcCampos()});
 /* resumo dos campos para a tela de confirmação */
 function rotulo(el){const lb=el.closest('label');const sp=lb?.querySelector('span');if(sp&&sp.textContent.trim())return sp.textContent.replace(/\*/g,'').trim();
   const td=el.closest('td');if(td){const tr=td.closest('tr'),i=[...tr.children].indexOf(td),th=td.closest('table')?.querySelectorAll('thead th')[i];const lin=tr.children[0]?.textContent.trim();return `${lin?lin+' · ':''}${th?.textContent.trim()||''}`.trim()}return el.name}
@@ -70,7 +74,11 @@ function camposDe(root){return [...root.querySelectorAll('input[name],select[nam
 dlg.addEventListener('submit',e=>{e.preventDefault();const bad=[...dlg.querySelectorAll('[required]')].find(i=>!String(i.value).trim());if(bad){bad.focus();toast('Preencha os campos obrigatórios.');return}
   const conf=dlg.querySelector('#confBox');
   if(dlg.dataset.conf==='form'&&!conf){const tit=dlg.querySelector('h3')?.textContent||'Confirmar';const box=document.createElement('div');box.id='confBox';
-    box.innerHTML=`<h3>Confirme: ${esc(tit)}</h3><div class="cb"><div class="small mute" style="margin-bottom:8px">Confira os dados antes de salvar.</div>${resumoHTML(camposDe(dlg))}</div><div class="acts"><button type="button" class="btn" data-act="confVoltar">Voltar e corrigir</button><button class="btn p">Confirmar e salvar</button></div>`;
+    let els=camposDe(dlg),extraP='';const cS=dlg.querySelector('[name=cond]'),vS=dlg.querySelector('[name=valor]');
+    if(cS&&vS&&typeof compDias==='function'){const d=fdata(dlg),cd=cS.value&&cS.value!=='__n'?condDias(cS.value):[],usa=cS.value==='__n'||(Math.round(num(d.np))>1&&cd.length<=1);
+      if(!usa)els=els.filter(el=>!['np','int','p1'].includes(el.name));const v=num(d.valor);
+      if(v>0){const {dias,base}=compDias(d),ps=parcelas(v,dias,base,{});extraP=`<div class="small mute" style="margin:10px 0 4px">PARCELAS QUE SERÃO LANÇADAS</div><table><tbody>${ps.map(p=>`<tr><td>${p.parc}</td><td><b>${br(p.venc)}</b></td><td class="n"><b>${fmt(p.valor)}</b></td></tr>`).join('')}</tbody></table>`}}
+    box.innerHTML=`<h3>Confirme: ${esc(tit)}</h3><div class="cb"><div class="small mute" style="margin-bottom:8px">Confira os dados antes de salvar.</div>${resumoHTML(els)}${extraP}</div><div class="acts"><button type="button" class="btn" data-act="confVoltar">Voltar e corrigir</button><button class="btn p">Confirmar e salvar</button></div>`;
     [...dlg.children].forEach(c=>c.style.display='none');dlg.appendChild(box);box.querySelector('.btn.p').focus();return}
   if(conf)conf.remove();[...dlg.children].forEach(c=>c.style.display='');
   const d=fdata(dlg);if(onSave&&onSave(d)!==false){close();save();render()}});

@@ -119,7 +119,7 @@ function titNovo(tp){
     {k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:'Boleto'},{k:'doc',l:'Tipo faturamento',opts:['Nota Fiscal','Recibo','Boleto','Fatura','Outros'].map(x=>[x,x]),v:'Nota Fiscal',blank:false,req:1},{k:'banco',l:'Banco',opts:tabL('banco').map(x=>[x.nome,x.nome])},...(tp==='P'?[{k:'comp',l:'Comprador',v:nomeEu()}]:[]),...(tp==='P'?[{k:'veic',l:'Veículo',opts:S.fro.map(f=>[f.id,`${f.id} · ${f.placa}`])}]:[]),{k:'obs',l:'Observações',w:1}],d=>{
     const e=empFrom(d.emp);if(!e){toast('Escolha da lista um cadastro de Empresas.');return false}
     const total=num(d.valor);if(!(total>0)){toast('Informe o valor.');return false}
-    let dias,base=d.p1||today();if(d.cond==='__n'){const n=Math.max(1,Math.round(num(d.np))),iv=num(d.int)||30;dias=[...Array(n)].map((_,i)=>i*iv)}else{const cd=condDias(d.cond);dias=cd.map(x=>x-cd[0]);base=addD(d.emi||today(),cd[0])}
+    const {dias,base}=compDias(d);
     const ts=parcelas(total,dias,base,{...carimbo(),tp,num:d.num,emp:e,doc:d.doc||'',comp:d.comp||'',emi:d.emi||today(),forma:d.forma,banco:d.banco||'',conta:d.conta,cc:d.cc,veic:d.veic||'',vend:emp(e)?.vend||'',obs:d.obs,origem:'Manual'});
     const arqs=[...(dlg.querySelector('#titArq')?.files||[])];(tp==='R'?S.rec:S.pag).push(...ts);toast(`${ts.length} parcela(s) lançada(s): ${ts.map(x=>brs(x.venc)+' '+fmt(x.valor)).join(' · ')}.`);if(arqs.length)anexarEm(ts,arqs)},'Lançar',empList('dl_t','')+(ASSETS?`<div class="cb" style="border-top:1px solid var(--line)"><label style="display:grid;gap:4px"><span class="small mute">DOCUMENTO (ANEXO) – boleto, nota fiscal, recibo…</span><input type="file" id="titArq" multiple accept=".pdf,image/*,.xml,.doc,.docx,.xls,.xlsx"></label></div>`:''));
 }
