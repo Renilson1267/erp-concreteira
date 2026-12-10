@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210164446';</script><script>
+<script>window.__BUILD='20261210171800';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -737,7 +737,7 @@ V.precos=()=>`<div class="grid2"><div class="card"><h3>Adicional por região de 
 V.compras=()=>{const st=q('st','Todos'),rows=S.comp.filter(c=>st==='Todos'||c.st===st).slice().reverse();
   return list({acts:`<button class="btn p" data-act="ocNova">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="ocAprovar">Aprovar orçamento</button><button class="btn" data-act="ocReceber">${I('M20 6L9 17l-5-5')}Receber</button><button class="btn" data-act="ocCanc">${I('M18 6L6 18M6 6l12 12')}Cancelar</button><button class="btn" data-act="compXml">${I('M6 2h9l5 5v15H6zM14 2v6h6')}Importar XML NF-e</button><button class="btn" data-act="compCod" title="Código de barras do DANFE ou do boleto, QR code, pistola leitora">${I('M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14')}Ler código</button>`,
     filters:seg('st',[['Orçamento','Orçamento'],['Pedido','Pedido'],['Recebido','Recebimento'],['Cancelado','Cancelado'],['Todos','Todos']],st),
-    cols:[{h:'Número',f:c=>`<b>${c.id}</b>`,t:c=>c.id},{h:'Fornecedor',f:c=>esc(empN(c.forn)),t:c=>empN(c.forn)},{h:'Insumo',f:c=>esc(insN(c.ins)?.nome||c.item||tabN(c.conta)||''),t:c=>insN(c.ins)?.nome||c.item||tabN(c.conta)||''},{h:'Quantidade',n:1,f:c=>c.qtd?`${fmt0(c.qtd,2)} ${esc(insN(c.ins)?.un||c.un||'')}`:''},{h:'R$ / un',n:1,f:c=>c.qtd?fmt(c.valor/c.qtd):''},{h:'Total',n:1,f:c=>fmt(c.valor)},{h:'Criado em',f:c=>br(c.data)},{h:'Previsão',f:c=>br(c.prev)},{h:'Condição',f:c=>esc(tabN(c.cond))},{h:'Nota fiscal',f:c=>esc(c.nf||'')},{h:'Criado por',f:c=>quem(c.por)},{h:'Status',f:c=>chip(c.st==='Orçamento'?'Orçamento':c.st)}],rows,per:c=>c.data});
+    cols:[{h:'Número',f:c=>`<b>${c.id}</b>`,t:c=>c.id},{h:'Fornecedor',f:c=>esc(empN(c.forn)),t:c=>empN(c.forn)},{h:'Insumo',f:c=>esc(insN(c.ins)?.nome||c.item||tabN(c.conta)||''),t:c=>insN(c.ins)?.nome||c.item||tabN(c.conta)||''},{h:'Quantidade',n:1,f:c=>c.qtd?`${fmt0(c.qtd,2)} ${esc(insN(c.ins)?.un||c.un||'')}`:''},{h:'R$ / un',n:1,f:c=>c.qtd?fmt(c.valor/c.qtd):''},{h:'Total',n:1,f:c=>fmt(c.valor)},{h:'Criado em',f:c=>br(c.data)},{h:'Previsão',f:c=>br(c.prev)},{h:'Condição',f:c=>esc(tabN(c.cond))},{h:'Nota fiscal',f:c=>esc(c.nf||'')},{h:'Criado por',f:c=>quem(c.por)},{h:'Status',f:c=>chip(c.st==='Orçamento'?'Orçamento':c.st)},{h:'Ações',f:c=>`<span style="white-space:nowrap"><button type="button" class="btn" data-act="ocEd" data-id="${esc(c.id)}" title="Editar">Editar</button> ${c.st!=='Cancelado'?`<button type="button" class="btn" data-act="ocCancelar1" data-id="${esc(c.id)}" title="Cancelar">Cancelar</button> `:''}<button type="button" class="btn" data-act="ocExcluir" data-id="${esc(c.id)}" title="Excluir" style="color:var(--bad)">Excluir</button></span>`}],rows,open:'ocEd',per:c=>c.data});
 };
 /* ---------- Produção ---------- */
 V.producao=()=>{const d=q('d',today()),[pa,pb,pk]=perFaixa('dia'),noDia=x=>pk==='dia'?x===d:x>=pa&&x<=pb,rows=S.ped.filter(p=>p.stage==='PED'&&aprovado(p)&&noDia(p.data)&&p.st!=='Cancelado').sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
@@ -1477,7 +1477,7 @@ V.semacesso=()=>{const g=grupoAtual();return `<div class="card"><div class="cb">
 const AMOD=b=>{const tp=b.dataset.id;return cur==='receber'||tp==='R'?'receber':'pagar'};
 const GATE={obraNova:['comercial','c'],obraNovaDoPed:['comercial','c'],pedDaObra:['comercial','c'],pedNovoM:['comercial','c'],pedNovo:['comercial','c'],orcNovoM:['comercial','c'],orcPed:['comercial','c'],pedCopiar:['comercial','c'],pedCompl:['comercial','c'],pedCanc:['comercial','a'],
   aprovar:['comercial','aprovar'],reprovar:['comercial','aprovar'],aprovarSel:['comercial','aprovar'],empNova:['empresas','c'],empRem:['empresas','a'],vendNovo:['empresas','c'],vendEd:['empresas','c'],regNova:['comercial','c'],regEd:['comercial','c'],
-  ocNova:['compras','c'],compXml:['compras','c'],compCod:['compras','c'],ocAprovar:['compras','c'],ocCanc:['compras','a'],ocReceber:['compras','receber'],adv:['producao','c'],umidSalvar:['producao','c'],remCancel:['faturamento','cancelar'],romper:['laboratorio','c'],labAbrir:['laboratorio','v'],
+  ocNova:['compras','c'],compXml:['compras','c'],ocEd:['compras','c'],ocExcluir:['compras','a'],ocCancelar1:['compras','a'],compCod:['compras','c'],ocAprovar:['compras','c'],ocCanc:['compras','a'],ocReceber:['compras','receber'],adv:['producao','c'],umidSalvar:['producao','c'],remCancel:['faturamento','cancelar'],romper:['laboratorio','c'],labAbrir:['laboratorio','v'],
   faturar:['faturamento','faturar'],fatCliJa:['faturamento','faturar'],fatCanc:['faturamento','cancelar'],osVia:['faturamento','c'],
   titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],nfeXml:['pagar','c'],codLer:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
   antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:[()=>cur==='motoristas'?'frota':'tabelas','c'],auxRem:[()=>cur==='motoristas'?'frota':'tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
@@ -1747,6 +1747,25 @@ function compNova(pre={}){
     const ts=parcelas(total,dias,base,{...carimbo(),tp:'P',num:d.num,emp:e,doc:d.doc||'',comp:nomeEu(),emi:d.emi||today(),forma:d.forma,banco:d.banco||'',conta:d.conta,cc:d.cc,veic:'',vend:'',obs:'Compra '+id,origem:id,chave:pre.chave||undefined});
     S.comp.push({...carimbo(),id,forn:e,ins:'',item:'',qtd:num(d.qtd)||0,un:d.un||'',valor:total,data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:d.cond==='__n'?'':d.cond,nf:d.num,doc:d.doc,conta:d.conta,cc:d.cc,forma:d.forma,banco:d.banco||'',tit:ts.map(t=>t.id),chave:pre.chave||''});
     S.pag.push(...ts);toast(`Compra ${id} registrada: ${ts.length} parcela(s) no contas a pagar (${ts.map(x=>brs(x.venc)+' '+fmt(x.valor)).join(' · ')}).`)},'Lançar compra',empList('dl_t',''))}
+/* ---------- Compras: ações por linha (editar, excluir, cancelar) ---------- */
+const compTits=c=>S.pag.filter(t=>(c.tit||[]).includes(t.id)||t.origem===c.id||(c.chave&&t.chave===c.chave));
+const compPago=c=>compTits(c).some(t=>(t.hist||[]).some(h=>!h.est));
+function compEstorno(c){const I_=insN(c.ins);if(I_&&c.st==='Recebido'&&c.qtd>0&&(c.origem==='XML NF-e'||c.nf)){I_.est=Math.max(0,(+I_.est||0)-c.qtd)}}
+XA.ocEd=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;const ts=compTits(c),pg=compPago(c);
+  form(`Editar compra ${c.id}`,[{k:'emp',l:'Credor',list:'dl_t',req:1,w:1,v:empVal(c.forn)},{k:'nf',l:'Nº documento',v:c.nf||''},{k:'data',l:'Emissão',t:'date',v:c.data||''},
+    {k:'valor',l:`Valor total (R$)${pg?' – já tem pagamento, não muda':''}`,t:'number',v:c.valor,ro:pg},{k:'qtd',l:'Quantidade',t:'number',v:c.qtd||''},{k:'un',l:'Unidade',opts:[['m³','m³'],['t','t (tonelada)'],['kg','kg'],['L','L (litro)'],['sc','sc (saco)'],['un','un (unidade)']],v:c.un||insN(c.ins)?.un||'m³',blank:false},
+    {k:'conta',l:'Conta',opts:contasOpt('D'),v:c.conta||ts[0]?.conta||''},{k:'cc',l:'Centro de custo',opts:tabL('cc').map(x=>[x.nome,x.nome]),v:c.cc||ts[0]?.cc||''},
+    {k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:c.forma||ts[0]?.forma||''},{k:'doc',l:'Tipo faturamento',opts:['Nota Fiscal','Recibo','Boleto','Fatura','Outros'].map(x=>[x,x]),v:c.doc||ts[0]?.doc||'Nota Fiscal',blank:false},
+    {k:'banco',l:'Banco',opts:tabL('banco').map(x=>[x.nome,x.nome]),v:c.banco||ts[0]?.banco||''}],d=>{
+    const e=empFrom(d.emp);if(!e){toast('Escolha o credor da lista de Empresas.');return false}
+    const nv=pg?c.valor:num(d.valor);if(!(nv>0)){toast('Informe o valor.');return false}
+    const fat=c.valor?nv/c.valor:1;Object.assign(c,{forn:e,nf:d.nf,data:d.data||c.data,valor:r2(nv),qtd:num(d.qtd)||0,un:d.un,conta:d.conta,cc:d.cc,forma:d.forma,doc:d.doc,banco:d.banco||'',ed:carimbo()});
+    if(ts.length){let soma=0;ts.forEach((t,i)=>{Object.assign(t,{emp:e,num:d.nf||t.num,conta:d.conta,cc:d.cc,forma:d.forma,doc:d.doc,banco:d.banco||''});if(!pg&&fat!==1){t.valor=i===ts.length-1?r2(nv-soma):r2(t.valor*fat);soma+=t.valor}})}
+    toast(`Compra ${c.id} atualizada${ts.length?` · ${ts.length} parcela(s) no contas a pagar ajustada(s)`:''}.`)},'Salvar',empList('dl_t',''))};
+XA.ocExcluir=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;if(compPago(c))return toast('Esta compra já tem pagamento no contas a pagar. Estorne o pagamento antes de excluir, ou use Cancelar.');
+  const ts=compTits(c);confirmar(`Excluir a compra ${c.id}${ts.length?` e as ${ts.length} parcela(s) dela no contas a pagar`:''}?${insN(c.ins)&&c.st==='Recebido'?' A entrada no estoque é desfeita.':''} Não dá para desfazer.`,()=>{compEstorno(c);ts.forEach(t=>del('pag',t.id));del('comp',c.id);SEL.delete(c.id)},'Excluir')};
+XA.ocCancelar1=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;if(c.st==='Cancelado')return toast('Compra já cancelada.');if(compPago(c))return toast('Esta compra já tem pagamento. Estorne o pagamento no contas a pagar antes de cancelar.');
+  const ts=compTits(c);form(`Cancelar compra ${c.id}`,[{k:'just',l:'Motivo do cancelamento',req:1,w:1}],d=>{compEstorno(c);ts.forEach(t=>del('pag',t.id));c.st='Cancelado';c.canc={just:d.just,...carimbo()};toast(`Compra ${c.id} cancelada${ts.length?`; ${ts.length} parcela(s) retirada(s) do contas a pagar`:''}.`)},'Cancelar compra')};
 /* ---------- render e navegação ---------- */
 let keepRec=false;
 const modOf=v=>{const m=MODS.find(([k,,tb])=>k===mod&&tb.some(t=>t[0]===v))||MODS.find(([,,tb])=>tb.some(t=>t[0]===v));return m?m[0]:mod};

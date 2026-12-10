@@ -139,3 +139,22 @@ function compNova(pre={}){
     const ts=parcelas(total,dias,base,{...carimbo(),tp:'P',num:d.num,emp:e,doc:d.doc||'',comp:nomeEu(),emi:d.emi||today(),forma:d.forma,banco:d.banco||'',conta:d.conta,cc:d.cc,veic:'',vend:'',obs:'Compra '+id,origem:id,chave:pre.chave||undefined});
     S.comp.push({...carimbo(),id,forn:e,ins:'',item:'',qtd:num(d.qtd)||0,un:d.un||'',valor:total,data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:d.cond==='__n'?'':d.cond,nf:d.num,doc:d.doc,conta:d.conta,cc:d.cc,forma:d.forma,banco:d.banco||'',tit:ts.map(t=>t.id),chave:pre.chave||''});
     S.pag.push(...ts);toast(`Compra ${id} registrada: ${ts.length} parcela(s) no contas a pagar (${ts.map(x=>brs(x.venc)+' '+fmt(x.valor)).join(' · ')}).`)},'Lançar compra',empList('dl_t',''))}
+/* ---------- Compras: ações por linha (editar, excluir, cancelar) ---------- */
+const compTits=c=>S.pag.filter(t=>(c.tit||[]).includes(t.id)||t.origem===c.id||(c.chave&&t.chave===c.chave));
+const compPago=c=>compTits(c).some(t=>(t.hist||[]).some(h=>!h.est));
+function compEstorno(c){const I_=insN(c.ins);if(I_&&c.st==='Recebido'&&c.qtd>0&&(c.origem==='XML NF-e'||c.nf)){I_.est=Math.max(0,(+I_.est||0)-c.qtd)}}
+XA.ocEd=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;const ts=compTits(c),pg=compPago(c);
+  form(`Editar compra ${c.id}`,[{k:'emp',l:'Credor',list:'dl_t',req:1,w:1,v:empVal(c.forn)},{k:'nf',l:'Nº documento',v:c.nf||''},{k:'data',l:'Emissão',t:'date',v:c.data||''},
+    {k:'valor',l:`Valor total (R$)${pg?' – já tem pagamento, não muda':''}`,t:'number',v:c.valor,ro:pg},{k:'qtd',l:'Quantidade',t:'number',v:c.qtd||''},{k:'un',l:'Unidade',opts:[['m³','m³'],['t','t (tonelada)'],['kg','kg'],['L','L (litro)'],['sc','sc (saco)'],['un','un (unidade)']],v:c.un||insN(c.ins)?.un||'m³',blank:false},
+    {k:'conta',l:'Conta',opts:contasOpt('D'),v:c.conta||ts[0]?.conta||''},{k:'cc',l:'Centro de custo',opts:tabL('cc').map(x=>[x.nome,x.nome]),v:c.cc||ts[0]?.cc||''},
+    {k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:c.forma||ts[0]?.forma||''},{k:'doc',l:'Tipo faturamento',opts:['Nota Fiscal','Recibo','Boleto','Fatura','Outros'].map(x=>[x,x]),v:c.doc||ts[0]?.doc||'Nota Fiscal',blank:false},
+    {k:'banco',l:'Banco',opts:tabL('banco').map(x=>[x.nome,x.nome]),v:c.banco||ts[0]?.banco||''}],d=>{
+    const e=empFrom(d.emp);if(!e){toast('Escolha o credor da lista de Empresas.');return false}
+    const nv=pg?c.valor:num(d.valor);if(!(nv>0)){toast('Informe o valor.');return false}
+    const fat=c.valor?nv/c.valor:1;Object.assign(c,{forn:e,nf:d.nf,data:d.data||c.data,valor:r2(nv),qtd:num(d.qtd)||0,un:d.un,conta:d.conta,cc:d.cc,forma:d.forma,doc:d.doc,banco:d.banco||'',ed:carimbo()});
+    if(ts.length){let soma=0;ts.forEach((t,i)=>{Object.assign(t,{emp:e,num:d.nf||t.num,conta:d.conta,cc:d.cc,forma:d.forma,doc:d.doc,banco:d.banco||''});if(!pg&&fat!==1){t.valor=i===ts.length-1?r2(nv-soma):r2(t.valor*fat);soma+=t.valor}})}
+    toast(`Compra ${c.id} atualizada${ts.length?` · ${ts.length} parcela(s) no contas a pagar ajustada(s)`:''}.`)},'Salvar',empList('dl_t',''))};
+XA.ocExcluir=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;if(compPago(c))return toast('Esta compra já tem pagamento no contas a pagar. Estorne o pagamento antes de excluir, ou use Cancelar.');
+  const ts=compTits(c);confirmar(`Excluir a compra ${c.id}${ts.length?` e as ${ts.length} parcela(s) dela no contas a pagar`:''}?${insN(c.ins)&&c.st==='Recebido'?' A entrada no estoque é desfeita.':''} Não dá para desfazer.`,()=>{compEstorno(c);ts.forEach(t=>del('pag',t.id));del('comp',c.id);SEL.delete(c.id)},'Excluir')};
+XA.ocCancelar1=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;if(c.st==='Cancelado')return toast('Compra já cancelada.');if(compPago(c))return toast('Esta compra já tem pagamento. Estorne o pagamento no contas a pagar antes de cancelar.');
+  const ts=compTits(c);form(`Cancelar compra ${c.id}`,[{k:'just',l:'Motivo do cancelamento',req:1,w:1}],d=>{compEstorno(c);ts.forEach(t=>del('pag',t.id));c.st='Cancelado';c.canc={just:d.just,...carimbo()};toast(`Compra ${c.id} cancelada${ts.length?`; ${ts.length} parcela(s) retirada(s) do contas a pagar`:''}.`)},'Cancelar compra')};
