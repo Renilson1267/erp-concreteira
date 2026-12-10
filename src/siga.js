@@ -53,7 +53,12 @@ function cargaCampos(p,c,fs){const u=umid();return [
   {k:'cam',l:'Veículo',opts:fs.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:fs[0]?.id,blank:false,req:1},{k:'mot',l:'Motorista',v:fs[0]?.mot||'',req:1},{k:'hs',l:'Horário de saída',t:'time',v:hm()},
   {k:'frete',l:'Frete',opts:[['Entrega (CIF)','Entrega (CIF)'],['Retira (FOB)','Retira (FOB)']],v:p.frete||'Entrega (CIF)',blank:false,req:1},
   {k:'bomb',l:'Bombista',v:empN(p.bomba?.emp)||'',list:'dl_bomb'},{k:'btipo',l:'Tipo bomba',opts:[['','Sem bomba'],['Bomba lança','Bomba lança'],['Bomba estacionária','Bomba estacionária']],v:p.bomba?.tipo||'',blank:false},
-  {k:'lacre',l:'Lacre',req:1},{k:'cp',l:'Gerar CP / laboratório',t:'check',v:c.n===1||c.n%3===0},{k:'dadic',l:'Dados adicionais',t:'area',w:1}]}
+  {k:'compl',l:'Liberar saldo do pedido para complemento',t:'check',v:true},{k:'lacre',l:'Lacre',req:1},{k:'cp',l:'Gerar CP / laboratório',t:'check',v:c.n===1||c.n%3===0},{k:'dadic',l:'Dados adicionais',t:'area',w:1}]}
+/* depois da carga montada pelo balanceiro: o saldo do pedido vira as próximas cargas (complemento) */
+function rebalCargas(p){const feitas=p.cargas.filter(x=>x.st!=='Programada'),prog=p.cargas.filter(x=>x.st==='Programada');let saldo=r2((p.vol||0)-feitas.reduce((s,x)=>s+(+x.vol||0),0));
+  const ficam=[];for(const x of prog){if(saldo<=0.01)break;x.vol=r2(Math.min(x.vol||CAP,saldo));saldo=r2(saldo-x.vol);ficam.push(x)}
+  let n=Math.max(0,...p.cargas.map(x=>x.n));while(saldo>0.01){const v=r2(Math.min(CAP,saldo));ficam.push({n:++n,vol:v,st:'Programada',comp:1});saldo=r2(saldo-v)}
+  p.cargas=[...feitas,...ficam].sort((a,b)=>a.n-b.n);return ficam.reduce((s,x)=>s+x.vol,0)}
 /* Carta traço: dosagem da carga com correção de umidade */
 function cartaLinhas(p,c){const t=trc(p.tr);if(!t)return [];let aguaMenos=0;
   const L=S.ins.filter(i=>(t[i.id]||0)>0).map(i=>{const n=norm(i.nome),seco=t[i.id],h=/areia/.test(n)?(/artificial|po de pedra/.test(n)?(c.umAA||0):(c.umA||0)):0;if(h)aguaMenos+=seco*h/100;return {i,seco,h,corr:seco*(1+h/100)}});

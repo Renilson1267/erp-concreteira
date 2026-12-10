@@ -74,6 +74,7 @@ function advance(pid,n){
       p.frete=d.frete;salvarUmid(c.umA,c.umAA);if(d.btipo){p.bomba=p.bomba||{};p.bomba.tipo=d.btipo;const be=empFrom(d.bomb);if(be)p.bomba.emp=be}
       if(p.bomba?.veic){const b=S.fro.find(x=>x.id===p.bomba.veic);if(b&&b.st==='Disponível')b.st='Em rota'}
       if(d.cp)cpGerar(p,c,t);
+      if(d.compl){const sd=rebalCargas(p);if(sd>0)setTimeout(()=>toast(`Saldo de ${fmt0(sd)} m³ liberado para complemento (${p.cargas.filter(x=>x.st==='Programada').length} carga(s)).`),1200)}
       toast(`${c.rem} emitida: carga ${c.n} em ${v.id}. Insumos baixados com umidade da areia ${fmt0(c.umA)}%.`);setTimeout(()=>osAbrir(p.id,c.n),350)},'Gerar recibo',
       `${empList('dl_bomb','Bombista')}<div class="acts" style="justify-content:flex-start;padding-top:0"><button type="button" class="btn" data-act="cartaPrev" data-id="${esc(p.id)}" data-n="${c.n}">Carta traço</button><button type="button" class="btn" data-act="umidSalvar">Salvar umidades</button></div><div id="cartaBox"></div>`)}
   if(ST[i+1]==='Na obra')return form(`Chegada na obra · ${c.rem}`,[{k:'h',l:'Hora de chegada',t:'time',v:hm()},{k:'s',l:`Slump medido (cm) · traço ${trc(p.tr)?.slump||''}`,t:'number'},{k:'a',l:'Água adicionada na obra (L)',t:'number',v:0},{k:'r',l:'Quem recebeu na obra'}],d=>{

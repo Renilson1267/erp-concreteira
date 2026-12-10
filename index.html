@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210030305';</script><script>
+<script>window.__BUILD='20261210034014';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -948,6 +948,7 @@ function advance(pid,n){
       p.frete=d.frete;salvarUmid(c.umA,c.umAA);if(d.btipo){p.bomba=p.bomba||{};p.bomba.tipo=d.btipo;const be=empFrom(d.bomb);if(be)p.bomba.emp=be}
       if(p.bomba?.veic){const b=S.fro.find(x=>x.id===p.bomba.veic);if(b&&b.st==='Disponível')b.st='Em rota'}
       if(d.cp)cpGerar(p,c,t);
+      if(d.compl){const sd=rebalCargas(p);if(sd>0)setTimeout(()=>toast(`Saldo de ${fmt0(sd)} m³ liberado para complemento (${p.cargas.filter(x=>x.st==='Programada').length} carga(s)).`),1200)}
       toast(`${c.rem} emitida: carga ${c.n} em ${v.id}. Insumos baixados com umidade da areia ${fmt0(c.umA)}%.`);setTimeout(()=>osAbrir(p.id,c.n),350)},'Gerar recibo',
       `${empList('dl_bomb','Bombista')}<div class="acts" style="justify-content:flex-start;padding-top:0"><button type="button" class="btn" data-act="cartaPrev" data-id="${esc(p.id)}" data-n="${c.n}">Carta traço</button><button type="button" class="btn" data-act="umidSalvar">Salvar umidades</button></div><div id="cartaBox"></div>`)}
   if(ST[i+1]==='Na obra')return form(`Chegada na obra · ${c.rem}`,[{k:'h',l:'Hora de chegada',t:'time',v:hm()},{k:'s',l:`Slump medido (cm) · traço ${trc(p.tr)?.slump||''}`,t:'number'},{k:'a',l:'Água adicionada na obra (L)',t:'number',v:0},{k:'r',l:'Quem recebeu na obra'}],d=>{
@@ -1330,7 +1331,12 @@ function cargaCampos(p,c,fs){const u=umid();return [
   {k:'cam',l:'Veículo',opts:fs.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:fs[0]?.id,blank:false,req:1},{k:'mot',l:'Motorista',v:fs[0]?.mot||'',req:1},{k:'hs',l:'Horário de saída',t:'time',v:hm()},
   {k:'frete',l:'Frete',opts:[['Entrega (CIF)','Entrega (CIF)'],['Retira (FOB)','Retira (FOB)']],v:p.frete||'Entrega (CIF)',blank:false,req:1},
   {k:'bomb',l:'Bombista',v:empN(p.bomba?.emp)||'',list:'dl_bomb'},{k:'btipo',l:'Tipo bomba',opts:[['','Sem bomba'],['Bomba lança','Bomba lança'],['Bomba estacionária','Bomba estacionária']],v:p.bomba?.tipo||'',blank:false},
-  {k:'lacre',l:'Lacre',req:1},{k:'cp',l:'Gerar CP / laboratório',t:'check',v:c.n===1||c.n%3===0},{k:'dadic',l:'Dados adicionais',t:'area',w:1}]}
+  {k:'compl',l:'Liberar saldo do pedido para complemento',t:'check',v:true},{k:'lacre',l:'Lacre',req:1},{k:'cp',l:'Gerar CP / laboratório',t:'check',v:c.n===1||c.n%3===0},{k:'dadic',l:'Dados adicionais',t:'area',w:1}]}
+/* depois da carga montada pelo balanceiro: o saldo do pedido vira as próximas cargas (complemento) */
+function rebalCargas(p){const feitas=p.cargas.filter(x=>x.st!=='Programada'),prog=p.cargas.filter(x=>x.st==='Programada');let saldo=r2((p.vol||0)-feitas.reduce((s,x)=>s+(+x.vol||0),0));
+  const ficam=[];for(const x of prog){if(saldo<=0.01)break;x.vol=r2(Math.min(x.vol||CAP,saldo));saldo=r2(saldo-x.vol);ficam.push(x)}
+  let n=Math.max(0,...p.cargas.map(x=>x.n));while(saldo>0.01){const v=r2(Math.min(CAP,saldo));ficam.push({n:++n,vol:v,st:'Programada',comp:1});saldo=r2(saldo-v)}
+  p.cargas=[...feitas,...ficam].sort((a,b)=>a.n-b.n);return ficam.reduce((s,x)=>s+x.vol,0)}
 /* Carta traço: dosagem da carga com correção de umidade */
 function cartaLinhas(p,c){const t=trc(p.tr);if(!t)return [];let aguaMenos=0;
   const L=S.ins.filter(i=>(t[i.id]||0)>0).map(i=>{const n=norm(i.nome),seco=t[i.id],h=/areia/.test(n)?(/artificial|po de pedra/.test(n)?(c.umAA||0):(c.umA||0)):0;if(h)aguaMenos+=seco*h/100;return {i,seco,h,corr:seco*(1+h/100)}});
