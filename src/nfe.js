@@ -120,7 +120,7 @@ XA.ocNovaNF=(e,r)=>{compNova({emp:empVal(e.id),num:'NFe '+r.nNF,chave:r.chave});
 function compNova(pre={}){
   form('Nova compra',[
     {k:'emp',l:'Credor',list:'dl_t',req:1,w:1,ph:'Digite nome ou CNPJ',v:pre.emp||''},{k:'num',l:'Nº documento',req:1,v:pre.num||''},{k:'emi',l:'Emissão',t:'date',v:pre.emi||today()},
-    {k:'valor',l:'Valor total (R$)',t:'number',req:1,v:pre.valor||''},{k:'cond',l:'Condição / parcelas',opts:[...tabL('cond').map(c=>[c.id,`${c.nome} (${c.dias})`]),['__n','Parcelado: informar abaixo']],v:tabL('cond')[0]?.id,blank:false},
+    {k:'valor',l:'Valor total (R$)',t:'number',req:1,v:pre.valor||''},{k:'qtd',l:'Quantidade',t:'number',v:''},{k:'un',l:'Unidade',opts:[['m³','m³'],['t','t (tonelada)'],['kg','kg'],['L','L (litro)'],['sc','sc (saco)'],['un','un (unidade)']],v:'m³',blank:false},{k:'cond',l:'Condição / parcelas',opts:[...tabL('cond').map(c=>[c.id,`${c.nome} (${c.dias})`]),['__n','Parcelado: informar abaixo']],v:tabL('cond')[0]?.id,blank:false},
     {k:'np',l:'Nº de parcelas (parcelado)',t:'number',v:''},{k:'int',l:'Intervalo em dias (parcelado)',t:'number',v:30},{k:'p1',l:'1º vencimento',t:'date',v:addD(today(),30)},
     {k:'conta',l:'Conta',opts:contasOpt('D')},{k:'cc',l:'Centro de custo',opts:tabL('cc').map(x=>[x.nome,x.nome])},
     {k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:'Boleto'},{k:'doc',l:'Tipo faturamento',opts:['Nota Fiscal','Recibo','Boleto','Fatura','Outros'].map(x=>[x,x]),v:'Nota Fiscal',blank:false,req:1},
@@ -130,5 +130,5 @@ function compNova(pre={}){
     let dias,base=d.p1||today();if(d.cond==='__n'){const n=Math.max(1,Math.round(num(d.np))),iv=num(d.int)||30;dias=[...Array(n)].map((_,i)=>i*iv)}else{const cd=condDias(d.cond);dias=cd.map(x=>x-cd[0]);base=addD(d.emi||today(),cd[0])}
     const id=nextNum(S.comp,'id','OC-',4);
     const ts=parcelas(total,dias,base,{...carimbo(),tp:'P',num:d.num,emp:e,doc:d.doc||'',comp:nomeEu(),emi:d.emi||today(),forma:d.forma,banco:d.banco||'',conta:d.conta,cc:d.cc,veic:'',vend:'',obs:'Compra '+id,origem:id,chave:pre.chave||undefined});
-    S.comp.push({...carimbo(),id,forn:e,ins:'',item:'',qtd:0,valor:total,data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:d.cond==='__n'?'':d.cond,nf:d.num,doc:d.doc,conta:d.conta,cc:d.cc,forma:d.forma,banco:d.banco||'',tit:ts.map(t=>t.id),chave:pre.chave||''});
+    S.comp.push({...carimbo(),id,forn:e,ins:'',item:'',qtd:num(d.qtd)||0,un:d.un||'',valor:total,data:d.emi||today(),prev:d.emi||today(),st:'Recebido',cond:d.cond==='__n'?'':d.cond,nf:d.num,doc:d.doc,conta:d.conta,cc:d.cc,forma:d.forma,banco:d.banco||'',tit:ts.map(t=>t.id),chave:pre.chave||''});
     S.pag.push(...ts);toast(`Compra ${id} registrada: ${ts.length} parcela(s) no contas a pagar (${ts.map(x=>brs(x.venc)+' '+fmt(x.valor)).join(' · ')}).`)},'Lançar compra',empList('dl_t',''))}
