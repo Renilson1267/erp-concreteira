@@ -6,7 +6,7 @@ function onboarding(){return `<div class="card"><h3>Banco de dados conectado, ai
 function render(){
   if(!viewOk(cur)){const v=viewInicial();if(v!==cur){location.replace('#'+v);return}}
   const m=MODS.find(x=>x[0]===mod)||MODS[0];
-  document.getElementById('links').innerHTML=MODS.filter(x=>modOk(x[0])).map(([k,l])=>`<a href="#${k}" class="${k===mod?'on':''}" ${k===mod?'aria-current="page"':''}>${I(IC[k])}${l}</a>`).join('');
+  document.getElementById('links').innerHTML=MODS.filter(x=>modOk(x[0])).map(([k,l,tb])=>`<a href="#${(tb.find(t=>viewOk(t[0]))||[k])[0]}" class="${k===mod?'on':''}" ${k===mod?'aria-current="page"':''}>${I(IC[k])}${l}</a>`).join('');
   document.getElementById('tabs').innerHTML=(CFGV.includes(cur)?[['config','Configurações'],['usuarios','Usuários'],['grupos','Grupos de acesso']].filter(t=>viewOk(t[0])):m[2].filter(t=>viewOk(t[0]))).map(([k,l])=>`<a href="#${k}" class="${k===cur?'on':''}">${l}</a>`).join('');
   const u=document.getElementById('unid'),ul=tabL('unid');u.innerHTML=ul.map(x=>`<option>${esc(x.nome)}</option>`).join('')||'<option>Unidade</option>';
   const al=alerts().length,nb=document.getElementById('nb');nb.hidden=!al;nb.textContent=al;
