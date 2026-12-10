@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261209195950';</script><script>
+<script>window.__BUILD='20261210003820';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1397,7 +1397,7 @@ XA.backupExp=()=>{const o={app:'erp-concreteira',v:6,em:new Date().toISOString()
 document.addEventListener('change',async e=>{if(e.target.id!=='backupFile'||!e.target.files[0])return;let o;try{o=JSON.parse(await e.target.files[0].text())}catch(x){toast('Arquivo inválido.');return}
   if(o?.app!=='erp-concreteira'){toast('Este arquivo não é um backup do ERP.');return}const n=Object.keys(COLS).reduce((s,k)=>s+(o[k]||[]).length,0);e.target.value='';
   confirmar(`Restaurar ${n} registros do backup de ${fmtEm(o.em)}? Registros com o mesmo código são substituídos; os outros continuam.`,()=>{
-    Object.keys(COLS).forEach(k=>(o[k]||[]).forEach(r=>{const i=(S[k]=S[k]||[]).findIndex(x=>x.id===r.id);if(i>=0)Object.assign(S[k][i],r);else S[k].push(r)}));toast(`${n} registros restaurados.`)},'Restaurar')});
+    Object.keys(COLS).forEach(k=>(o[k]||[]).forEach(r=>{const i=(S[k]=S[k]||[]).findIndex(x=>x.id===r.id);if(i>=0)Object.assign(S[k][i],r);else S[k].push(k==='ins'?{est:0,min:0,preco:0,...r}:r)}));toast(`${n} registros restaurados.`)},'Restaurar')});
 
 
 /* marca da empresa no menu lateral e no título da aba */

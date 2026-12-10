@@ -141,7 +141,7 @@ XA.backupExp=()=>{const o={app:'erp-concreteira',v:6,em:new Date().toISOString()
 document.addEventListener('change',async e=>{if(e.target.id!=='backupFile'||!e.target.files[0])return;let o;try{o=JSON.parse(await e.target.files[0].text())}catch(x){toast('Arquivo inválido.');return}
   if(o?.app!=='erp-concreteira'){toast('Este arquivo não é um backup do ERP.');return}const n=Object.keys(COLS).reduce((s,k)=>s+(o[k]||[]).length,0);e.target.value='';
   confirmar(`Restaurar ${n} registros do backup de ${fmtEm(o.em)}? Registros com o mesmo código são substituídos; os outros continuam.`,()=>{
-    Object.keys(COLS).forEach(k=>(o[k]||[]).forEach(r=>{const i=(S[k]=S[k]||[]).findIndex(x=>x.id===r.id);if(i>=0)Object.assign(S[k][i],r);else S[k].push(r)}));toast(`${n} registros restaurados.`)},'Restaurar')});
+    Object.keys(COLS).forEach(k=>(o[k]||[]).forEach(r=>{const i=(S[k]=S[k]||[]).findIndex(x=>x.id===r.id);if(i>=0)Object.assign(S[k][i],r);else S[k].push(k==='ins'?{est:0,min:0,preco:0,...r}:r)}));toast(`${n} registros restaurados.`)},'Restaurar')});
 
 
 /* marca da empresa no menu lateral e no título da aba */
