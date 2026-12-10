@@ -57,6 +57,7 @@ function cargaCampos(p,c,fs){const u=umid();return [
 /* depois da carga montada pelo balanceiro: o saldo do pedido vira as próximas cargas (complemento) */
 function rebalCargas(p){const feitas=p.cargas.filter(x=>x.st!=='Programada'),prog=p.cargas.filter(x=>x.st==='Programada');let saldo=r2((p.vol||0)-feitas.reduce((s,x)=>s+(+x.vol||0),0));
   const ficam=[];for(const x of prog){if(saldo<=0.01)break;x.vol=r2(Math.min(x.vol||CAP,saldo));saldo=r2(saldo-x.vol);ficam.push(x)}
+  const ult=ficam[ficam.length-1];if(ult&&saldo>0.01&&ult.vol<CAP){const v=r2(Math.min(CAP-ult.vol,saldo));ult.vol=r2(ult.vol+v);saldo=r2(saldo-v)}
   let n=Math.max(0,...p.cargas.map(x=>x.n));while(saldo>0.01){const v=r2(Math.min(CAP,saldo));ficam.push({n:++n,vol:v,st:'Programada',comp:1});saldo=r2(saldo-v)}
   p.cargas=[...feitas,...ficam].sort((a,b)=>a.n-b.n);return ficam.reduce((s,x)=>s+x.vol,0)}
 /* Carta traço: dosagem da carga com correção de umidade */
