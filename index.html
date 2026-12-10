@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210173029';</script><script>
+<script>window.__BUILD='20261210173039';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1733,7 +1733,7 @@ XA.ocNovaNF=(e,r)=>{compNova({emp:empVal(e.id),num:'NFe '+r.nNF,chave:r.chave});
   toast(`NF-e ${r.nNF} de ${e.fant||e.nome}. Para trazer os itens e o valor automaticamente, use "Importar XML NF-e".`)},150)};
 /* dias das parcelas: condição escolhida; se informar Nº de parcelas > 1, parcela nesse número (intervalo informado ou o da condição) */
 function compDias(d){const np=Math.round(num(d.np));const cd=d.cond&&d.cond!=='__n'?condDias(d.cond):[];
-  if(d.cond==='__n'||np>1){const n=Math.max(1,np||1),iv=num(d.int)||cd[0]||30;return {dias:[...Array(n)].map((_,i)=>i*iv),base:d.p1||addD(d.emi||today(),iv)}}
+  if(d.cond==='__n'||np>1){const n=Math.max(1,np||1),iv=num(d.int)||cd[0]||30;return {dias:[...Array(n)].map((_,i)=>i*iv),base:d.cond==='__n'&&d.p1?d.p1:addD(d.emi||today(),cd[0]??iv)}}
   const c=cd.length?cd:[0];return {dias:c.map(x=>x-c[0]),base:addD(d.emi||today(),c[0])}}
 /* Nova compra: mesmos campos do lançamento do contas a pagar; grava a compra e lança as parcelas */
 function compNova(pre={}){
