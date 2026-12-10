@@ -66,7 +66,7 @@ function advance(pid,n){
   if(i===0){
     if(p.cargas.some(x=>x.n<c.n&&x.st==='Programada')){toast('Carregue as cargas anteriores primeiro.');return}
     const fs=S.fro.filter(v=>v.tipo.startsWith('Betoneira')&&v.st==='Disponível');if(!fs.length){toast('Nenhuma betoneira disponível.');return}
-    const t=trc(p.tr),falta=S.ins.find(x=>(t[x.id]||0)*c.vol>x.est);if(falta){toast(`Estoque insuficiente de ${falta.nome}. Receba a compra antes de carregar.`);return}
+    const t=trc(p.tr),falta=S.ins.find(x=>(t[x.id]||0)*c.vol>x.est);if(falta){if(cfgGet('estBloq')==='1'){toast(`Estoque insuficiente de ${falta.nome}. Receba a compra antes de carregar.`);return}setTimeout(()=>toast(`Atenção: estoque de ${falta.nome} ficará negativo nesta carga. Lance a compra para acertar o saldo.`),300)}
     return form(`Remessa · carga ${c.n} de ${p.cargas.length} · ${p.id}`,cargaCampos(p,c,fs),d=>{
       const v=S.fro.find(x=>x.id===d.cam);c.vol=num(d.vol)||c.vol;S.ins.forEach(x=>x.est=Math.max(0,x.est-(t[x.id]||0)*c.vol));
       v.st='Em rota';v.m3=(v.m3||0)+c.vol;if(d.mot&&d.mot!==v.mot)v.mot=d.mot;

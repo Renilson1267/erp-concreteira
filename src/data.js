@@ -165,3 +165,4 @@ function parcelas(total,dias,base,o){const n=dias.length,v=r2(total/n);return di
 function nextPed(){const yy=String(new Date().getFullYear()).slice(2);let m=0;S.ped.forEach(p=>{const x=String(p.id).match(/^(\d+)\/(\d{2})$/);if(x&&x[2]===yy)m=Math.max(m,+x[1])});return String(m+1).padStart(6,'0')+'/'+yy}
 const itTot=p=>(p.itens||[]).reduce((s,i)=>s+(i.qtd||0)*(i.preco||0),0);
 function nextNum(list,f,prefix,w=6){let m=0;list.forEach(x=>{const k=+String(x[f]||'').replace(/\D/g,'');if(k>m)m=k});return prefix+String(m+1).padStart(w,'0')}
+const cfgGet=k=>(S.tab.find(x=>x.id==='cfg-geral')||{})[k];
