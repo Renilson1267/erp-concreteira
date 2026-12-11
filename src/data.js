@@ -136,7 +136,7 @@ async function connect(){
   let db=null,dbErr=null;try{db=await window.claude?.use?.('db')}catch(e){dbErr=e}
   if(!db&&dbErr){MODE='erro';window.__dbErrMsg=(dbErr.status===429||/429|Too Many/i.test(String(dbErr.message||'')))?'O servidor está temporariamente ocupado (limite de acessos por hora). Aguarde alguns minutos; a página tenta de novo sozinha.':'Sem conexão com o servidor do ERP. A página tenta de novo sozinha a cada 3 minutos.';render();const PBU=(window.__PBURL||'https://gcmix.pockethost.io');const tenta=()=>fetch(PBU+'/api/health').then(r=>{if(r.ok)location.reload();else setTimeout(tenta,180000)}).catch(()=>setTimeout(tenta,180000));setTimeout(tenta,180000);return}
   if(!db){demo();render();return}
-  DB=db;let got=0;const n=Object.keys(COLS).length,tm=setTimeout(()=>{if(MODE==='carregando'){MODE='erro';render()}},10000);
+  DB=db;let got=0;const n=Object.keys(COLS).length,tm=setTimeout(()=>{if(MODE==='carregando'){MODE='erro';render()}},45000);
   Object.entries(COLS).forEach(([k,col])=>{let first=true;db.collection(col).onSnapshot(q=>{
     const prev=new Map((S[k]||[]).map(o=>[o.id,o]));S[k]=q.docs.map(d=>{const o={...d.data(),id:d.data().id??d.id};last[col+'/'+d.id]=JSON.stringify(o);const p=prev.get(o.id);if(p){Object.keys(p).forEach(x=>delete p[x]);return Object.assign(p,o)}return o});
     if(first){first=false;if(++got===n){clearTimeout(tm);MODE='db';render()}}
