@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261211124301';</script><script>
+<script>window.__BUILD='20261211124412';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1079,7 +1079,8 @@ V.motorista=()=>{meuCamPadrao();
 
 /* ---------- DRE gerencial ---------- */
 V.dre=()=>{
-  const reg=q('rg','COMP'),a=q('a',ymd(new Date(new Date().getFullYear(),new Date().getMonth(),1))),b=q('b',today());
+  const reg=q('rg','COMP'),dp=q('dper','atual'),_t=today(),_P={atual:[mesIni(0),mesFim(0)],ant:[mesIni(-1),mesFim(-1)],tri:[mesIni(-2),mesFim(0)],ano:[_t.slice(0,4)+'-01-01',_t.slice(0,4)+'-12-31']};
+  const a=_P[dp]?_P[dp][0]:q('a',mesIni(0)),b=_P[dp]?_P[dp][1]:q('b',_t);
   const conta=id=>S.tab.find(x=>x.id===id);
   const L=[];const add=(t,v,d)=>{if(d>=a&&d<=b){const c=conta(t.conta);L.push({g:c?gDe(c):(t.tp==='R'?'RB':'DAD'),c:c?c.nome:'Sem conta',v})}};
   if(reg==='COMP'){S.rec.forEach(t=>add(t,t.valor,t.emi));S.pag.forEach(t=>add(t,t.valor,t.emi))}else{[...S.rec,...S.pag].forEach(t=>(t.hist||[]).filter(h=>!h.est).forEach(h=>add(t,h.valor,h.d)))}
@@ -1092,7 +1093,7 @@ V.dre=()=>{
   const par=(s,on)=>on?'('+s+')':s;
   const row=(l,v,o={})=>`<tr style="${o.tot?'background:var(--accs);font-weight:500':''}"><td style="padding-left:${o.sub?28:10}px">${o.sub?'<span class="mute">'+esc(l)+'</span>':l}</td><td class="n" style="color:${!o.neg&&v<0?'var(--bad)':'inherit'}">${o.neg?par(fmt(v),v):fmt(v)}</td><td class="n">${o.neg?par(pct(v),v):pct(v)}</td><td class="n">${o.neg?par(pm3(v),v):pm3(v)}</td></tr>`;
   const bloco=(l,k)=>{const v=G(k);return row(l,v,{neg:1})+det(k).map(([c,x])=>row(c,x,{sub:1,neg:1})).join('')};
-  return `<div class="card"><div class="lbar"><div class="bar1" style="margin:0">${seg('rg',[['COMP','Competência (emissão)'],['CAIXA','Caixa (baixas)']],reg)}</div><div class="bar1" style="margin:0"><label class="small mute">De <input type="date" class="btn" data-q="a" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="b" value="${b}"></label><button class="btn" data-act="imprimir">Imprimir</button></div></div>
+  return `<div class="card"><div class="lbar"><div class="bar1" style="margin:0">${seg('rg',[['COMP','Competência (emissão)'],['CAIXA','Caixa (baixas)']],reg)}</div><div class="bar1" style="margin:0">${seg('dper',[['atual','Mês atual'],['ant','Mês anterior'],['tri','Últimos 3 meses'],['ano','Ano atual'],['data','Data']],dp)}${dp==='data'?`<label class="small mute">De <input type="date" class="btn" data-q="a" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="b" value="${b}"></label>`:`<span class="small mute">${brs(a)} a ${brs(b)}</span>`}<button class="btn" data-act="imprimir">Imprimir</button></div></div>
   <div class="kpis" style="padding:12px;margin:0"><div class="kpi"><span>Receita líquida</span><b>${brl(rl)}</b><em>${m3?fmt0(m3)+' m³ · '+pm3(rl)+' R$/m³':''}</em></div><div class="kpi"><span>Margem de contribuição</span><b>${brl(mc)}</b><em>${pct(mc)}</em></div><div class="kpi"><span>Resultado operacional</span><b style="color:${op<0?'var(--bad)':'inherit'}">${brl(op)}</b><em>${pct(op)}</em></div><div class="kpi"><span>Lucro líquido</span><b style="color:${ll<0?'var(--bad)':'inherit'}">${brl(ll)}</b><em>${pct(ll)}</em></div></div>
   <div class="scroll"><table><thead><tr><th>DRE gerencial</th><th class="n">R$</th><th class="n">% receita líquida</th><th class="n">R$/m³</th></tr></thead><tbody>
   ${row('Receita bruta',rb)}${det('RB').map(([c,x])=>row(c,x,{sub:1})).join('')}
