@@ -159,7 +159,8 @@ const custo=t=>t?S.ins.reduce((s,i)=>s+(t[i.id]||0)*i.preco,0):0;
 const precoTab=(tid,rid,cid)=>{const t=trc(tid),r=S.reg.find(x=>x.id===rid),c=emp(cid);return r2(((t?.preco||0)+(r?.adic||0))*(1-(c?.desc||0)/100))};
 const elapsed=c=>c.sai?Math.round((Date.now()-c.sai)/60000):0;
 const pago=t=>(t.hist||[]).filter(h=>!h.est).reduce((s,h)=>s+h.valor,0);
-const saldo=t=>r2(t.valor-(t.desc||0)+(t.acr||0)-pago(t));
+/* contas a pagar: diferença só de centavos (menos de R$ 1,00) conta como quitado */
+const saldo=t=>{const s=r2(t.valor-(t.desc||0)+(t.acr||0)-pago(t));return t.tp==='P'&&Math.abs(s)<1&&pago(t)>0?0:s};
 const tSt=t=>saldo(t)<=0.004?'Baixada':pago(t)>0?'Parcial':'Aberto';
 const venc=t=>tSt(t)!=='Baixada'&&t.venc<today();
 const condDias=id=>{const c=S.tab.find(x=>x.id===id);return c?String(c.dias||'0').split(',').map(x=>+x.trim()||0):[0]};
