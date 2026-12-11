@@ -133,7 +133,8 @@ function save(){
 }
 function del(k,id){S[k]=S[k].filter(x=>x.id!==id);if(MODE==='db'){const col=COLS[k],key=col+'/'+docId(id);delete last[key];wq=wq.then(()=>DB.collection(col).doc(docId(id)).delete()).catch(()=>toast('Não foi possível remover.'))}else save()}
 async function connect(){
-  let db=null;try{db=await window.claude?.use?.('db')}catch(e){}
+  let db=null,dbErr=null;try{db=await window.claude?.use?.('db')}catch(e){dbErr=e}
+  if(!db&&dbErr){MODE='erro';window.__dbErrMsg=(dbErr.status===429||/429|Too Many/i.test(String(dbErr.message||'')))?'O servidor está temporariamente ocupado (limite de acessos por hora). Aguarde alguns minutos; a página tenta de novo sozinha.':'Sem conexão com o servidor do ERP. A página tenta de novo sozinha em 1 minuto.';render();setTimeout(()=>location.reload(),60000);return}
   if(!db){demo();render();return}
   DB=db;let got=0;const n=Object.keys(COLS).length,tm=setTimeout(()=>{if(MODE==='carregando'){MODE='erro';render()}},10000);
   Object.entries(COLS).forEach(([k,col])=>{let first=true;db.collection(col).onSnapshot(q=>{

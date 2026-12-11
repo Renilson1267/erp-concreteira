@@ -13,7 +13,7 @@ function render(){
   document.getElementById('foot').textContent=MODE==='db'?'Dados compartilhados com a equipe.':MODE==='demo'?'Demonstração: dados só neste navegador.':'';
   document.getElementById('rb').style.display=MODE==='demo'?'':'none';
   const main=document.getElementById('main');
-  main.innerHTML=MODE==='carregando'?'<div class="empty">Carregando dados…</div>':MODE==='erro'?'<div class="empty">Não foi possível carregar o banco de dados. Recarregue a página.</div>':(MODE==='db'&&!S.cli.length&&!S.tr.length&&!S.fro.length&&cur==='inicio'?onboarding():(V[cur]||V.inicio)());
+  main.innerHTML=MODE==='carregando'?'<div class="empty">Carregando dados…</div>':MODE==='erro'?`<div class="empty">${esc(window.__dbErrMsg||'Não foi possível carregar o banco de dados. Recarregue a página.')}</div>`:(MODE==='db'&&!S.cli.length&&!S.tr.length&&!S.fro.length&&cur==='inicio'?onboarding():(V[cur]||V.inicio)());
   nomes();try{aplicaPermissoes()}catch(e){}try{marca()}catch(e){}
 }
 function route(){document.querySelector('nav').classList.remove('open');document.getElementById('scrim').classList.remove('on');const h=location.hash.slice(1);if(V[h]&&!viewOk(h)){location.replace('#'+viewInicial());return}cur=V[h]&&viewOk(h)?h:viewInicial();mod=modOf(cur);if(!keepRec){REC=null;SEL.clear()}keepRec=false;render();window.scrollTo(0,0)}

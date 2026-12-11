@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261211004919';</script><script>
+<script>window.__BUILD='20261211005211';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -454,7 +454,8 @@ function save(){
 }
 function del(k,id){S[k]=S[k].filter(x=>x.id!==id);if(MODE==='db'){const col=COLS[k],key=col+'/'+docId(id);delete last[key];wq=wq.then(()=>DB.collection(col).doc(docId(id)).delete()).catch(()=>toast('Não foi possível remover.'))}else save()}
 async function connect(){
-  let db=null;try{db=await window.claude?.use?.('db')}catch(e){}
+  let db=null,dbErr=null;try{db=await window.claude?.use?.('db')}catch(e){dbErr=e}
+  if(!db&&dbErr){MODE='erro';window.__dbErrMsg=(dbErr.status===429||/429|Too Many/i.test(String(dbErr.message||'')))?'O servidor está temporariamente ocupado (limite de acessos por hora). Aguarde alguns minutos; a página tenta de novo sozinha.':'Sem conexão com o servidor do ERP. A página tenta de novo sozinha em 1 minuto.';render();setTimeout(()=>location.reload(),60000);return}
   if(!db){demo();render();return}
   DB=db;let got=0;const n=Object.keys(COLS).length,tm=setTimeout(()=>{if(MODE==='carregando'){MODE='erro';render()}},10000);
   Object.entries(COLS).forEach(([k,col])=>{let first=true;db.collection(col).onSnapshot(q=>{
@@ -1865,7 +1866,7 @@ function render(){
   document.getElementById('foot').textContent=MODE==='db'?'Dados compartilhados com a equipe.':MODE==='demo'?'Demonstração: dados só neste navegador.':'';
   document.getElementById('rb').style.display=MODE==='demo'?'':'none';
   const main=document.getElementById('main');
-  main.innerHTML=MODE==='carregando'?'<div class="empty">Carregando dados…</div>':MODE==='erro'?'<div class="empty">Não foi possível carregar o banco de dados. Recarregue a página.</div>':(MODE==='db'&&!S.cli.length&&!S.tr.length&&!S.fro.length&&cur==='inicio'?onboarding():(V[cur]||V.inicio)());
+  main.innerHTML=MODE==='carregando'?'<div class="empty">Carregando dados…</div>':MODE==='erro'?`<div class="empty">${esc(window.__dbErrMsg||'Não foi possível carregar o banco de dados. Recarregue a página.')}</div>`:(MODE==='db'&&!S.cli.length&&!S.tr.length&&!S.fro.length&&cur==='inicio'?onboarding():(V[cur]||V.inicio)());
   nomes();try{aplicaPermissoes()}catch(e){}try{marca()}catch(e){}
 }
 function route(){document.querySelector('nav').classList.remove('open');document.getElementById('scrim').classList.remove('on');const h=location.hash.slice(1);if(V[h]&&!viewOk(h)){location.replace('#'+viewInicial());return}cur=V[h]&&viewOk(h)?h:viewInicial();mod=modOf(cur);if(!keepRec){REC=null;SEL.clear()}keepRec=false;render();window.scrollTo(0,0)}
