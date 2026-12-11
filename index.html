@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261211010842';</script><script>
+<script>window.__BUILD='20261211124301';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -917,40 +917,53 @@ function auxForm(x){const [l,n]=AUX[cur];
     const nome=l==='conta'?`${d.cod} ${d.nome}`:d.nome;if(l==='cond'&&!/^\s*\d+(\s*,\s*\d+)*\s*$/.test(d.dias||'')){toast('Dias: use números separados por vírgula.');return false}
     const ex=l==='serv'?{un:d.un,preco:num(d.preco)}:l==='cc'?{conta:d.conta||''}:l==='mot'?{func:d.func||'MOTORISTA',cpf:fmtDoc(dig(d.cpf||'')),adm:d.adm||'',veic:d.veic||''}:{};if(l==='mot'){S.fro.forEach(v=>{if(norm(v.mot||'')===norm(x?.nome||d.nome)&&v.id!==d.veic)v.mot=''});const v=S.fro.find(y=>y.id===d.veic);if(v)v.mot=d.nome}const ex2=l==='conta'?{g:d.g||'',sint:!d.g}:{};if(x)Object.assign(x,{nome,dias:d.dias,cod:d.cod,tp:d.tp,...ex,...ex2});else S.tab.push({id:l==='conta'?'conta-'+docId(d.cod):l+'-'+docId(norm(nome)),lista:l,nome,...ex2,...ex,...(l==='cond'?{dias:d.dias.replace(/\s/g,'')}:{}),...(l==='conta'?{cod:d.cod,tp:d.tp}:{})})})}
 /* ---------- Indicadores ---------- */
-V.indicadores=()=>{const t=today(),d30=addD(t,-30);
+V.indicadores=()=>{const t=today();const k=q('per','atual');
+  const R={'30':[addD(t,-29),t],atual:[mesIni(0),mesFim(0)],ant:[mesIni(-1),mesFim(-1)],tri:[mesIni(-2),mesFim(0)],ano:[t.slice(0,4)+'-01-01',t.slice(0,4)+'-12-31'],data:[q('pa',mesIni(0)),q('pb',t)]};
+  const [A,B]=R[k]||R.atual;const dentro=d=>!!d&&d.slice(0,10)>=A&&d.slice(0,10)<=B;const ate=B<t?B:t;
+  const nd=Math.max(1,Math.round((new Date(ate)-new Date(A))/864e5)+1);const per=`${brs(A)} a ${brs(B)}`;
   const box=(tt,body,open)=>`<details class="card acc" ${open?'open':''}><summary>${tt}</summary><div class="cb">${body}</div></details>`;
   const hb=(arr,f=brl)=>{const m=Math.max(...arr.map(a=>a[1]),1);return arr.length?arr.map(([n,v])=>`<div class="hbar"><span>${esc(n)}</span><div class="bar"><i style="width:${v/m*100}%"></i></div><b>${f(v)}</b></div>`).join(''):'<div class="empty">Sem dados no período.</div>'};
   const grp=(L,kf,vf)=>{const o={};L.forEach(x=>{const k=kf(x);o[k]=(o[k]||0)+vf(x)});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
-  const vol=[...Array(30)].map((_,i)=>{const d=addD(t,i-29);return [brs(d),prod(d)]});
-  const pagas=grp(S.pag.flatMap(x=>(x.hist||[]).filter(h=>!h.est&&h.d>=d30).map(h=>({c:tabN(x.conta),v:h.valor}))),x=>x.c,x=>x.v);
-  const rec30=grp(S.rec.flatMap(x=>(x.hist||[]).filter(h=>!h.est&&h.d>=d30).map(h=>({c:h.forma||'—',v:h.valor}))),x=>x.c,x=>x.v);
-  const bts=S.fro.filter(f=>f.tipo.startsWith('Betoneira')).map(f=>{const c=S.pag.filter(p=>p.veic===f.id).reduce((s,p)=>s+p.valor,0);return [f.id,f.m3?c/f.m3:0]});
+  const dias=nd<=62?[...Array(nd)].map((_,i)=>{const d=addD(A,i);return [brs(d).slice(0,5),prod(d)]}):null;
+  const mesesP=[];{let d=new Date(A+'T12:00');const fim=new Date(B+'T12:00');while(d<=fim&&mesesP.length<36){mesesP.push(`${d.getFullYear()}-${pad(d.getMonth()+1)}`);d.setMonth(d.getMonth()+1)}}
+  const vol=dias||mesesP.map(m=>[mes(m+'-01'),S.ped.flatMap(p=>p.cargas.filter(c=>c.sai&&ymd(new Date(c.sai)).slice(0,7)===m)).reduce((s,c)=>s+c.vol,0)+(S.hist||[]).filter(h=>h.d.slice(0,7)===m).reduce((s,h)=>s+h.m3,0)]);
+  const volTot=vol.reduce((s,x)=>s+x[1],0);
+  const pagas=grp(S.pag.flatMap(x=>(x.hist||[]).filter(h=>!h.est&&dentro(h.d)).map(h=>({c:tabN(x.conta)||'Sem conta',v:h.valor}))),x=>x.c,x=>x.v);
+  const pagasCC=grp(S.pag.flatMap(x=>(x.hist||[]).filter(h=>!h.est&&dentro(h.d)).map(h=>({c:x.cc||'Sem centro de custo',v:h.valor}))),x=>x.c,x=>x.v);
+  const recP=grp(S.rec.flatMap(x=>(x.hist||[]).filter(h=>!h.est&&dentro(h.d)).map(h=>({c:h.forma||'—',v:h.valor}))),x=>x.c,x=>x.v);
+  const totRec=recP.reduce((s,x)=>s+x[1],0),totPag=pagas.reduce((s,x)=>s+x[1],0);
+  const cargasP=S.ped.flatMap(p=>p.cargas.filter(c=>c.sai&&dentro(ymd(new Date(c.sai)))));
+  const volCam=grp(cargasP,c=>c.cam||'—',c=>c.vol);
+  const bts=S.fro.filter(f=>String(f.tipo||'').startsWith('Betoneira')).map(f=>{const c=S.pag.filter(p=>p.veic===f.id&&dentro(p.emi)).reduce((s,p)=>s+p.valor,0),v=cargasP.filter(x=>x.cam===f.id).reduce((s,x)=>s+x.vol,0);return [f.id,v?c/v:0]});
   const mg=S.tr.map(x=>[x.cod,x.preco?(x.preco-custo(x))/x.preco*100:0]);
   const ar=S.rec.filter(x=>tSt(x)!=='Baixada').reduce((s,x)=>s+saldo(x),0),ap=S.pag.filter(x=>tSt(x)!=='Baixada').reduce((s,x)=>s+saldo(x),0);
   const ar30=S.rec.filter(x=>tSt(x)!=='Baixada'&&x.venc<=addD(t,30)).reduce((s,x)=>s+saldo(x),0),ap30=S.pag.filter(x=>tSt(x)!=='Baixada'&&x.venc<=addD(t,30)).reduce((s,x)=>s+saldo(x),0);
-  const meses=[...Array(6)].map((_,i)=>{const d=new Date();d.setMonth(d.getMonth()-5+i);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`});
-  const pedM=m=>S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&p.data.slice(0,7)===m);
+  const meses=mesesP.length>=2?mesesP:[...Array(6)].map((_,i)=>{const d=new Date(B+'T12:00');d.setMonth(d.getMonth()-5+i);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`});
+  const pedM=m=>S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&String(p.data||'').slice(0,7)===m);
   const evol=meses.map(m=>{const ps=pedM(m),v=ps.reduce((s,p)=>s+p.vol,0);return [mes(m+'-01'),v?ps.reduce((s,p)=>s+p.vol*p.preco,0)/v:0]});
   const mgM=meses.map(m=>{const ps=pedM(m),rv=ps.reduce((s,p)=>s+p.vol*p.preco,0),cs=ps.reduce((s,p)=>s+p.vol*custo(trc(p.tr)),0);return [mes(m+'-01'),rv?(rv-cs)/rv*100:0]});
-  const d90=addD(t,-90),mp={};S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&p.data>=d90).forEach(p=>{const k=trc(p.tr)?.cod||p.tr;mp[k]=mp[k]||[0,0];mp[k][0]+=p.vol*p.preco;mp[k][1]+=p.vol});
-  const viag={};S.ped.flatMap(p=>p.cargas.filter(c=>c.sai)).forEach(c=>{viag[c.cam]=viag[c.cam]||[0,0];viag[c.cam][0]+=c.vol;viag[c.cam][1]++});
-  return `<div class="grid2"><div>
-  ${box('Volume produzido por dia · 30 dias',`<div class="vbars">${vol.map(([d,v],i)=>`<div><i class="${i===29?'t':''}" style="height:${v/Math.max(...vol.map(x=>x[1]),1)*100}%"></i>${i%5===4?d:''}</div>`).join('')}</div><div class="small mute">Total ${fmt0(vol.reduce((s,x)=>s+x[1],0),0)} m³ · média ${fmt0(vol.reduce((s,x)=>s+x[1],0)/30)} m³/dia</div>`,1)}
-  ${box('Principais clientes · faturado 30 dias',hb(grp(S.fat.filter(f=>f.emi>=d30),f=>empN(f.cli),f=>f.valor).slice(0,10)))}
-  ${box('Principais vendedores · pedidos em aberto e fechados',hb(grp(S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'),p=>vendN(p.vend)||'Sem vendedor',p=>pedTot(p))))}
+  const pedP=S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&dentro(p.data));
+  const mp={};pedP.forEach(p=>{const k=trc(p.tr)?.cod||p.tr;mp[k]=mp[k]||[0,0];mp[k][0]+=p.vol*p.preco;mp[k][1]+=p.vol});
+  const viag={};cargasP.forEach(c=>{viag[c.cam]=viag[c.cam]||[0,0];viag[c.cam][0]+=c.vol;viag[c.cam][1]++});
+  const filtro=`<div class="card" style="padding:10px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">${seg('per',[['30','Últimos 30 dias'],['atual','Mês atual'],['ant','Mês anterior'],['tri','Últimos 3 meses'],['ano','Ano atual'],['data','Data']],k)}${k==='data'?`<label class="small mute">De <input type="date" class="btn" data-q="pa" value="${A}"></label><label class="small mute">até <input type="date" class="btn" data-q="pb" value="${B}"></label>`:''}<span class="small mute">Período: <b>${per}</b></span></div>`;
+  return `${filtro}<div class="grid2"><div>
+  ${box(`Volume produzido ${dias?'por dia':'por mês'} · ${per}`,`<div class="vbars">${vol.map(([d,v],i)=>`<div><i class="${dias&&addD(A,i)===t?'t':''}" style="height:${v/Math.max(...vol.map(x=>x[1]),1)*100}%" title="${esc(d)}: ${fmt0(v,1)} m³"></i>${!dias||vol.length<=12||i%5===4?d:''}</div>`).join('')}</div><div class="small mute">Total ${fmt0(volTot,0)} m³ · média ${fmt0(volTot/(dias?nd:Math.max(vol.length,1)))} m³/${dias?'dia':'mês'}</div>`,1)}
+  ${box('Principais clientes · faturado no período',hb(grp(S.fat.filter(f=>dentro(f.emi)),f=>empN(f.cli),f=>f.valor).slice(0,10)))}
+  ${box('Principais vendedores · pedidos no período',hb(grp(pedP,p=>vendN(p.vend)||'Sem vendedor',p=>pedTot(p))))}
   ${box('Margens de venda por traço (preço de tabela)',hb(mg,v=>fmt0(v,0)+'%'))}
-  ${box('Média de preços por traço · 90 dias (R$/m³)',hb(Object.entries(mp).map(([k,[r,q]])=>[k,q?r/q:0]),v=>brl(v)))}
+  ${box('Média de preços por traço no período (R$/m³)',hb(Object.entries(mp).map(([k,[r,q]])=>[k,q?r/q:0]),v=>brl(v)))}
   ${box('Evolução dos preços · média R$/m³ por mês',hb(evol,v=>v?brl(v):'—'))}
   ${box('Margens de venda por mês',hb(mgM,v=>fmt0(v,0)+'%'))}
   ${box('Volume por viagem (m³ médio por carga)',hb(Object.entries(viag).map(([k,[v,n]])=>[k,n?v/n:0]),v=>fmt0(v,1)+' m³'))}
-  ${box('Volume por betoneira (m³ no mês)',hb(S.fro.filter(f=>f.m3).map(f=>[f.id,f.m3]),v=>fmt0(v,0)+' m³'))}
+  ${box('Volume por caminhão no período (m³)',hb(volCam,v=>fmt0(v,0)+' m³'))}
   </div><div>
-  ${box('Resumo financeiro',`<div class="kpis" style="margin:0"><div class="kpi"><span>A receber</span><b>${brl(ar)}</b></div><div class="kpi"><span>A pagar</span><b>${brl(ap)}</b></div><div class="kpi"><span>Saldo previsto 30 dias</span><b style="color:${ar30-ap30<0?'var(--bad)':'inherit'}">${brl(ar30-ap30)}</b></div></div>`,1)}
-  ${box('Contas pagas por conta · 30 dias',hb(pagas))}
-  ${box('Recebimentos por forma · 30 dias',hb(rec30))}
-  ${box('Custo por betoneira (R$/m³)',hb(bts,v=>brl(v)))}
-  ${box('Estoques',hb(S.ins.map(i=>[i.nome,i.est*i.preco])))}
-  ${box('Principais fornecedores · contas lançadas',hb(grp(S.pag,x=>empN(x.emp),x=>x.valor).slice(0,10)))}
+  ${box('Resumo financeiro',`<div class="kpis" style="margin:0"><div class="kpi"><span>Recebido no período</span><b>${brl(totRec)}</b></div><div class="kpi"><span>Pago no período</span><b>${brl(totPag)}</b></div><div class="kpi"><span>Resultado de caixa</span><b style="color:${totRec-totPag<0?'var(--bad)':'inherit'}">${brl(totRec-totPag)}</b></div></div><div class="kpis" style="margin:8px 0 0"><div class="kpi"><span>A receber (hoje)</span><b>${brl(ar)}</b></div><div class="kpi"><span>A pagar (hoje)</span><b>${brl(ap)}</b></div><div class="kpi"><span>Saldo previsto 30 dias</span><b style="color:${ar30-ap30<0?'var(--bad)':'inherit'}">${brl(ar30-ap30)}</b></div></div>`,1)}
+  ${box('Contas pagas por conta · período',hb(pagas))}
+  ${box('Contas pagas por centro de custo · período',hb(pagasCC))}
+  ${box('Recebimentos por forma · período',hb(recP))}
+  ${box('Custo por betoneira no período (R$/m³)',hb(bts,v=>brl(v)))}
+  ${box('Estoques (hoje)',hb(S.ins.map(i=>[i.nome,i.est*i.preco])))}
+  ${box('Principais fornecedores · lançados no período',hb(grp(S.pag.filter(x=>dentro(x.emi)),x=>empN(x.emp),x=>x.valor).slice(0,10)))}
   </div></div>`};
 /* ---------- Produtos ---------- */
 V.produtos=()=>{const sg=q('sg','VENDA');
