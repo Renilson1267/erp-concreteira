@@ -165,6 +165,7 @@ details.acc .ff{padding-top:0}
 <header class="topb"><button type="button" class="ib" id="mbtn" data-act="menuNav" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="tabs" id="tabs"></div>
 <div class="tright"><select class="unid" id="unid" aria-label="Unidade"></select>
 <button class="ib" type="button" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="ib" type="button" id="assistBtn" aria-label="Path, o assistente do ERP" title="Path: tire dúvidas de como usar o ERP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></button>
 <button class="ib" type="button" data-act="bell" aria-label="Alertas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg><b id="nb" hidden></b></button>
 <a class="ib" href="#config" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></a>
 <div class="menu" id="menu"></div></div></header>
@@ -173,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261211130755';</script><script>
+<script>window.__BUILD='20261211131733';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1510,7 +1511,7 @@ function marca(){const x=S.tab.find(y=>y.id==='cfg-empresa'),el=document.querySe
 /* ---------- Assistente de IA (orientação de uso) ---------- */
 const ASSIST_URL='https://saovgdnepweivuzzsvqr.supabase.co/functions/v1/erp-assistente';let ASSIST=[];
 const ASSIST_SUG=['Como lanço um pedido de concreto?','Como o balanceiro gera a remessa?','Como faturo as OS de um cliente?','Como dou baixa num título?','Como lanço uma compra parcelada 14/21?','Como vejo o relatório por centro de custo?'];
-function assistUI(){let b=document.getElementById('assistBtn');if(b)return;b=document.createElement('button');b.id='assistBtn';b.type='button';b.title='Path, o assistente: tire dúvidas de como usar o ERP';
+function assistUI(){let b=document.getElementById('assistBtn');if(b){b.onclick=assistAbrir;return}b=document.createElement('button');b.id='assistBtn';b.type='button';b.title='Path, o assistente: tire dúvidas de como usar o ERP';
   b.style.cssText='position:fixed;right:18px;bottom:18px;z-index:60;border:0;border-radius:24px;padding:12px 16px;background:var(--acc,#1f6f43);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';b.textContent='💬 Path';
   b.onclick=assistAbrir;document.body.appendChild(b)}
 function assistMsgs(){return ASSIST.map(m=>`<div style="margin:6px 0;display:flex;justify-content:${m.role==='user'?'flex-end':'flex-start'}"><div style="max-width:85%;white-space:pre-wrap;padding:8px 10px;border-radius:10px;background:${m.role==='user'?'var(--acc,#1f6f43)':'#f1f3f5'};color:${m.role==='user'?'#fff':'#111'}">${esc(m.content).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|\n)#{1,4} ?(.+)/g,'$1<b>$2</b>')}</div></div>`).join('')||`<div class="small mute">Olá! Eu sou o Path. Pergunte como fazer qualquer coisa no ERP. Exemplos:</div>${ASSIST_SUG.map(q=>`<button type="button" class="btn" style="margin:4px 4px 0 0" data-act="assistSug" data-id="${esc(q)}">${esc(q)}</button>`).join('')}`}
