@@ -108,9 +108,11 @@ const REL={
 };
 const RELDH={comercial:['Pedido','Data','Cliente','Traço','Vendedor'],orcamentos:['Orçamento','Data','Cliente','Status'],producao:['Remessa','Saída','Cliente','Betoneira','Motorista'],faturamento:['Fatura','Emissão','Cliente','Pedido'],receber:['Título','Vencimento','Cliente','Status'],recebimentos:['Título','Data','Cliente','Forma'],pagar:['Título','Vencimento','Credor','Status'],pagamentos:['Título','Data','Credor','Forma'],compras:['Ordem','Data','Fornecedor','Insumo'],frota:['Documento','Emissão','Veículo','Conta'],laboratorio:['Pedido · carga','Moldagem','Idade','MPa']};
 const RELMOD={comercial:['comercial','orcamentos'],producao:['producao'],faturamento:['faturamento'],receber:['receber','recebimentos'],pagar:['pagar','pagamentos'],compras:['compras'],frota:['frota'],laboratorio:['laboratorio']};
-Object.entries(RELMOD).forEach(([m,rs])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m)){const i=M[2].findIndex(t=>t[0]===m);M[2].splice(i>=0?i+1:1,0,['rel-'+m,'Relatórios'])}
+/* relatórios financeiros cruzados: quem vê os dois módulos acha pagar e receber na mesma aba */
+const RELCRUZ={pagar:[['receber',['receber','recebimentos']]],receber:[['pagar',['pagar','pagamentos']]]};
+Object.entries(RELMOD).forEach(([m,rs0])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m)){const i=M[2].findIndex(t=>t[0]===m);M[2].splice(i>=0?i+1:1,0,['rel-'+m,'Relatórios'])}
   V['rel-'+m]=()=>{
-    const k=q('r',rs[0]),R0=REL[k],da=addD(today(),-30),db=addD(today(),k==='receber'||k==='pagar'?60:0),[a,b,pk]=perFaixa('data',da,db),gs=Object.keys(R0.g),gk=q('g',gs[0]);let rows=R0.src(a,b).filter(r=>!R0.so?.[gk]||R0.so[gk](r));
+    const rs=[...rs0,...(RELCRUZ[m]||[]).filter(([mm])=>pode(mm,'v')).flatMap(([,l])=>l)],k0=q('r',rs[0]),k=rs.includes(k0)?k0:rs[0],R0=REL[k],da=addD(today(),-30),db=addD(today(),k==='receber'||k==='pagar'?60:0),[a,b,pk]=perFaixa('data',da,db),gs=Object.keys(R0.g),gk=q('g',gs[0]);let rows=R0.src(a,b).filter(r=>!R0.so?.[gk]||R0.so[gk](r));
     const [dg,dkey]=q('dk','').split('\u0001'),drill=gk!=='Detalhado'&&dg===gk&&dkey!=null?dkey:null;if(drill!=null)rows=rows.filter(r=>String(R0.g[gk](r)??'—')===drill);const det=gk==='Detalhado'||drill!=null;
     const grp={};if(!det)rows.forEach(r=>{const key=R0.g[gk](r)??'—';(grp[key]=grp[key]||R0.v.map(()=>0)).forEach((_,i)=>grp[key][i]+=R0.v[i][1](r)||0)});
     const tot=R0.v.map(([,f])=>rows.reduce((s,r)=>s+(f(r)||0),0));
