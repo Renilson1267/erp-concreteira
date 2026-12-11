@@ -9,6 +9,7 @@ const ORC_OBS=`1. Preços válidos para descarga em horário comercial (segunda 
 const orcCfg=()=>S.tab.find(x=>x.id==='cfg-orcamento')||{};
 function orcDados(p){const t=trc(p.tr),c=emp(p.cli),o=S.obras.find(x=>x.id===p.obraId),E=dadosEmpresa(),cfg=orcCfg();
   const itens=[{desc:`Concreto usinado ${t?.cod||''}`,esp:t?`Fck ${fmt0(t.fck)} MPa · slump ${t.slump||''}${t.ref?' · '+t.ref:''}`:'',qtd:p.vol,un:'m³',pu:p.preco,tot:r2(p.vol*p.preco)}];
+  (p.conc||[]).forEach(c=>{const ct=trc(c.tr);if(c.vol>0)itens.push({desc:`Concreto usinado ${ct?.cod||''}`,esp:ct?`Fck ${fmt0(ct.fck)} MPa · slump ${ct.slump||''}${ct.ref?' · '+ct.ref:''}`:'',qtd:c.vol,un:'m³',pu:c.preco,tot:r2(c.vol*c.preco)})});
   if(p.bomba?.valor)itens.push({desc:`Serviço de bombeamento – ${p.bomba.tipo||'bomba'}`,esp:p.bomba.volMin?`volume mínimo ${fmt0(p.bomba.volMin)} m³`:'',qtd:1,un:'serv.',pu:p.bomba.valor,tot:p.bomba.valor});
   (p.itens||[]).forEach(i=>{const s=S.tab.find(x=>x.id===i.s);itens.push({desc:s?.nome||i.desc||'Serviço',esp:'',qtd:i.qtd,un:s?.un||'un',pu:i.preco,tot:r2((i.qtd||0)*(i.preco||0))})});
   const comp=t?S.ins.filter(i=>(t[i.id]||0)>0).map(i=>({nome:i.nome,un:i.un,qm3:t[i.id],qtot:t[i.id]*p.vol,pu:i.preco||0,vm3:r2(t[i.id]*(i.preco||0)),vtot:r2(t[i.id]*(i.preco||0)*p.vol)})):[];
@@ -40,7 +41,7 @@ function orcHTML(p,op){const d=orcDados(p),{t,c,o,E}=d,emi=today(),val=addD(emi,
    ${op.valores?`<tr class="tot"><td colspan="4" style="font-size:12px">Total dos insumos</td><td class="n" style="font-size:12px">${fmt(d.comp.reduce((s,x)=>s+x.vm3,0))}</td><td class="n" style="font-size:12px">${fmt(d.comp.reduce((s,x)=>s+x.vtot,0))}</td></tr>`:''}</tbody></table>
    <div class="esp" style="margin-top:4px">Quantidades de referência por m³ de concreto, em material seco. A dosagem final é ajustada pela umidade dos agregados no carregamento.</div>`:''}
   <h2>Condições comerciais</h2><div class="cond"><div><i>Pagamento</i>${esc(tabN(p.cond)||'a combinar')}</div><div><i>Forma</i>${esc(p.forma||'—')}</div><div><i>Frete</i>${esc(p.frete||'Entrega (CIF)')}</div>
-   <div><i>Faturamento</i>${esc(p.fat||'Nota Fiscal')}</div><div><i>Validade</i>${fmt0(num(op.validade)||7,0)} dias (até ${br(val)})</div><div><i>Volume</i>${fmt0(p.vol)} m³${p.int?` · cargas a cada ${p.int} min`:''}</div></div>
+   <div><i>Faturamento</i>${esc(p.fat||'Nota Fiscal')}</div><div><i>Validade</i>${fmt0(num(op.validade)||7,0)} dias (até ${br(val)})</div><div><i>Volume</i>${fmt0(p.vol+(p.conc||[]).reduce((s,c)=>s+(c.vol||0),0))} m³${p.int?` · cargas a cada ${p.int} min`:''}</div></div>
   ${op.obs?`<h2>Observações</h2><div class="obs">${esc(op.obs)}</div>`:''}
   <div class="fim"><div class="ass"><div>${esc(c?.nome||empN(p.cli))}<br>De acordo – data: ____/____/______</div><div>${esc(E.nome)}<br>${esc(vend?.nome||'')}</div></div>
   <div class="rod">Proposta gerada em ${fmtEm(new Date().toISOString())} · ${esc(E.nome)}${E.fone?' · '+esc(E.fone):''}</div></div></div>`}
@@ -50,9 +51,9 @@ function orcTexto(p,op){const d=orcDados(p),E=d.E;
 let ORCOP=null;
 XA.orcDoc=(b,id)=>{const p=S.ped.find(x=>x.id===id);if(!p)return toast('Salve o orçamento antes de gerar a proposta.');const cfg=orcCfg();
   form(`Proposta para o cliente · ${p.id}`,[{k:'espec',l:'Mostrar especificações técnicas (fck, slump)',t:'check',v:cfg.espec??true},{k:'comp',l:'Mostrar composição do traço (insumos por m³)',t:'check',v:!!p.insumos},
-    {k:'valores',l:'Mostrar valores dos insumos (R$)',t:'check',v:p.insumos==='val'},{k:'validade',l:'Validade da proposta (dias)',t:'number',v:cfg.validade??7},{k:'obs',l:'Observações / condições técnicas',t:'area',w:1,v:cfg.obs??ORC_OBS}],d=>{
+    {k:'valores',l:'Mostrar valores dos insumos (R$)',t:'check',v:p.insumos==='val'},{k:'validade',l:'Validade da proposta (dias)',t:'number',v:cfg.validade??7},{k:'obs',l:'Observações / condições técnicas (deste orçamento)',t:'area',w:1,v:p.obsOrc??cfg.obs??ORC_OBS},{k:'padrao',l:'Usar estas observações como padrão nos próximos orçamentos',t:'check',v:false}],d=>{
     ORCOP={espec:!!d.espec,comp:!!d.comp||!!d.valores,valores:!!d.valores,validade:num(d.validade)||7,obs:d.obs};
-    let c=S.tab.find(x=>x.id==='cfg-orcamento');if(!c){c={id:'cfg-orcamento',lista:'cfg',nome:'Proposta'};S.tab.push(c)}Object.assign(c,{espec:ORCOP.espec,validade:ORCOP.validade,obs:ORCOP.obs});save();
+    let c=S.tab.find(x=>x.id==='cfg-orcamento');if(!c){c={id:'cfg-orcamento',lista:'cfg',nome:'Proposta'};S.tab.push(c)}Object.assign(c,{espec:ORCOP.espec,validade:ORCOP.validade});if(d.padrao)c.obs=ORCOP.obs;p.obsOrc=ORCOP.obs;save();
     setTimeout(()=>orcVer(p.id),50)},'Ver proposta',
     `<div class="cb small mute">"Valores dos insumos" mostra o custo de cada material: use só quando quiser abrir a composição de preço para o cliente. Os insumos vêm do campo "Insumos no orçamento e na OS" do pedido (padrão: não incluir).</div>`)};
 function orcVer(id){const p=S.ped.find(x=>x.id===id),op=ORCOP,c=emp(p.cli),fone=dig(c?.fone||'');
