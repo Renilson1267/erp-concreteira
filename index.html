@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261211191950';</script><script>
+<script>window.__BUILD='20261211192817';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1210,13 +1210,13 @@ const REL={
     v:[['Remessas',()=>1,fmt0],['m³',x=>x.c.vol,fmt0],['Água na obra (L)',x=>x.c.agua||0,fmt0],['Valor',x=>x.c.vol*x.p.preco,fmt]],det:x=>[x.c.rem,br(x.d)+' '+x.c.hs,empN(x.p.cli),x.c.cam,x.c.mot]},
   faturamento:{t:'Faturas emitidas',src:(a,b)=>S.fat.filter(f=>f.emi>=a&&f.emi<=b),dt:f=>f.emi,g:{Cliente:f=>empN(f.cli),Dia:f=>br(f.emi),'Mês':f=>mes(f.emi),'Condição':f=>tabN(f.cond)},v:[['Faturas',()=>1,fmt0],['m³',f=>f.m3,fmt0],['Valor',f=>f.valor,fmt]],det:f=>[f.num,br(f.emi),empN(f.cli),f.ped]},
   receber:{t:'Contas a receber (por vencimento)',src:(a,b)=>S.rec.filter(t=>t.venc>=a&&t.venc<=b),dt:t=>t.venc,
-    g:{Cliente:t=>empN(t.emp),Vendedor:t=>vendN(t.vend)||'—',Conta:t=>tabN(t.conta)||'—',Forma:t=>t.forma||'—',Status:t=>venc(t)?'Vencido':tSt(t),'Mês':t=>mes(t.venc)},
+    g:{Cliente:t=>empN(t.emp),Vendedor:t=>vendN(t.vend)||'—',Conta:t=>tabN(t.conta)||'—',Forma:t=>t.forma||'—',Status:t=>venc(t)?'Vencido':tSt(t),'Emissão':t=>br(t.emi),'Vencimento':t=>br(t.venc),'Mês':t=>mes(t.venc)},
     v:[['Títulos',()=>1,fmt0],['Valor',t=>t.valor,fmt],['Recebido',t=>pago(t),fmt],['Saldo',t=>saldo(t),fmt]],det:t=>[t.num+' '+t.parc,br(t.venc),empN(t.emp),venc(t)?'Vencido':tSt(t)]},
-  recebimentos:{t:'Recebimentos (caixa)',src:(a,b)=>S.rec.flatMap(t=>(t.hist||[]).filter(h=>!h.est&&!h.ant&&h.d>=a&&h.d<=b).map(h=>({t,h}))),dt:x=>x.h.d,g:{Dia:x=>br(x.h.d),Forma:x=>x.h.forma||'—',Banco:x=>x.h.banco||'—',Cliente:x=>empN(x.t.emp),'Mês':x=>mes(x.h.d)},v:[['Lançamentos',()=>1,fmt0],['Valor',x=>x.h.valor,fmt],['Descontos',x=>x.h.desc||0,fmt],['Juros/multa',x=>x.h.acr||0,fmt]],det:x=>[x.t.num+' '+x.t.parc,br(x.h.d),empN(x.t.emp),x.h.forma]},
+  recebimentos:{t:'Recebimentos (caixa)',src:(a,b)=>S.rec.flatMap(t=>(t.hist||[]).filter(h=>!h.est&&!h.ant&&h.d>=a&&h.d<=b).map(h=>({t,h}))),dt:x=>x.h.d,g:{Dia:x=>br(x.h.d),Forma:x=>x.h.forma||'—',Banco:x=>x.h.banco||'—',Cliente:x=>empN(x.t.emp),'Emissão':x=>br(x.t.emi),'Vencimento':x=>br(x.t.venc),'Mês':x=>mes(x.h.d)},v:[['Lançamentos',()=>1,fmt0],['Valor',x=>x.h.valor,fmt],['Descontos',x=>x.h.desc||0,fmt],['Juros/multa',x=>x.h.acr||0,fmt]],det:x=>[x.t.num+' '+x.t.parc,br(x.h.d),empN(x.t.emp),x.h.forma]},
   pagar:{t:'Contas a pagar (por vencimento)',src:(a,b)=>S.pag.filter(t=>t.venc>=a&&t.venc<=b),dt:t=>t.venc,
-    g:{Credor:t=>empN(t.emp),Conta:t=>tabN(t.conta)||'—','Centro de custo':t=>t.cc||'—','Veículo':t=>t.veic,Status:t=>venc(t)?'Vencido':tSt(t),'Mês':t=>mes(t.venc)},so:{'Veículo':t=>!!t.veic},
+    g:{Credor:t=>empN(t.emp),Conta:t=>tabN(t.conta)||'—','Centro de custo':t=>t.cc||'—','Veículo':t=>t.veic,Status:t=>venc(t)?'Vencido':tSt(t),'Emissão':t=>br(t.emi),'Vencimento':t=>br(t.venc),'Mês':t=>mes(t.venc)},so:{'Veículo':t=>!!t.veic},
     v:[['Títulos',()=>1,fmt0],['Valor',t=>t.valor,fmt],['Pago',t=>pago(t),fmt],['Saldo',t=>saldo(t),fmt]],det:t=>[t.num+' '+t.parc,br(t.venc),empN(t.emp),venc(t)?'Vencido':tSt(t)]},
-  pagamentos:{t:'Pagamentos (caixa)',src:(a,b)=>S.pag.flatMap(t=>(t.hist||[]).filter(h=>!h.est&&h.d>=a&&h.d<=b).map(h=>({t,h}))),dt:x=>x.h.d,g:{Conta:x=>tabN(x.t.conta)||'—','Centro de custo':x=>x.t.cc||'—',Dia:x=>br(x.h.d),Banco:x=>x.h.banco||'—',Credor:x=>empN(x.t.emp)},v:[['Lançamentos',()=>1,fmt0],['Valor',x=>x.h.valor,fmt]],det:x=>[x.t.num+' '+x.t.parc,br(x.h.d),empN(x.t.emp),x.h.forma]},
+  pagamentos:{t:'Pagamentos (caixa)',src:(a,b)=>S.pag.flatMap(t=>(t.hist||[]).filter(h=>!h.est&&h.d>=a&&h.d<=b).map(h=>({t,h}))),dt:x=>x.h.d,g:{Conta:x=>tabN(x.t.conta)||'—','Centro de custo':x=>x.t.cc||'—',Dia:x=>br(x.h.d),Banco:x=>x.h.banco||'—',Credor:x=>empN(x.t.emp),'Emissão':x=>br(x.t.emi),'Vencimento':x=>br(x.t.venc)},v:[['Lançamentos',()=>1,fmt0],['Valor',x=>x.h.valor,fmt]],det:x=>[x.t.num+' '+x.t.parc,br(x.h.d),empN(x.t.emp),x.h.forma]},
   compras:{t:'Compras',src:(a,b)=>S.comp.filter(c=>c.data>=a&&c.data<=b),dt:c=>c.data,g:{Fornecedor:c=>empN(c.forn),Insumo:c=>insN(c.ins)?.nome||c.ins,Status:c=>c.st,'Mês':c=>mes(c.data)},v:[['Ordens',()=>1,fmt0],['Quantidade',c=>c.qtd,fmt0],['Valor',c=>c.valor,fmt]],det:c=>[c.id,br(c.data),empN(c.forn),insN(c.ins)?.nome]},
   frota:{t:'Custo da frota',src:(a,b)=>S.pag.filter(t=>t.veic&&t.emi>=a&&t.emi<=b),dt:t=>t.emi,g:{'Veículo':t=>t.veic,Conta:t=>tabN(t.conta)||'—',Fornecedor:t=>empN(t.emp)},v:[['Lançamentos',()=>1,fmt0],['Valor',t=>t.valor,fmt]],det:t=>[t.num,br(t.emi),t.veic,tabN(t.conta)]},
   laboratorio:{t:'Corpos de prova',src:(a,b)=>S.cps.filter(c=>c.mold>=a&&c.mold<=b),dt:c=>c.mold,g:{Status:c=>cpSt(c),Idade:c=>c.idade+' dias',Pedido:c=>c.ped,'Fck':c=>'fck '+c.fck},v:[['CPs',()=>1,fmt0],['Rompidos',c=>c.res!=null?1:0,fmt0],['Conformes',c=>cpSt(c)==='Conforme'?1:0,fmt0]],det:c=>[c.ped+' · '+c.c,br(c.mold),c.idade+' d',c.res??'—']}
@@ -1232,7 +1232,7 @@ Object.entries(RELMOD).forEach(([m,rs0])=>{const M=MODS.find(x=>x[0]===m);if(M&&
     const grp={};if(!det)rows.forEach(r=>{const key=R0.g[gk](r)??'—';(grp[key]=grp[key]||R0.v.map(()=>0)).forEach((_,i)=>grp[key][i]+=R0.v[i][1](r)||0)});
     const tot=R0.v.map(([,f])=>rows.reduce((s,r)=>s+(f(r)||0),0));
     const isMedia=R0.v.map(([l])=>/^Média/.test(l));
-    const lines=det?rows.sort((x,y)=>drill!=null?String(R0.dt(x)).localeCompare(String(R0.dt(y))):String(R0.dt(y)).localeCompare(String(R0.dt(x)))).map(r=>[...R0.det(r),...R0.v.map(([,f])=>f(r))]):Object.entries(grp).sort((x,y)=>y[1][y[1].length>2?2:1]-x[1][x[1].length>2?2:1]).map(([key,vs])=>[key,...vs]);
+    const lines=det?rows.sort((x,y)=>drill!=null?String(R0.dt(x)).localeCompare(String(R0.dt(y))):String(R0.dt(y)).localeCompare(String(R0.dt(x)))).map(r=>[...R0.det(r),...R0.v.map(([,f])=>f(r))]):Object.entries(grp).sort(/^(Dia|Emissão|Vencimento|Mês)$/.test(gk)?((x,y)=>{const iso=s=>String(s).split('/').reverse().join('-');return iso(x[0]).localeCompare(iso(y[0]))}):((x,y)=>y[1][y[1].length>2?2:1]-x[1][x[1].length>2?2:1])).map(([key,vs])=>[key,...vs]);
     const nk=det?R0.det(rows[0]||{p:{},c:{},t:{},h:{}}).length:1;
     const heads=det?RELDH[k].slice(0,nk):[gk];
     const fv=(i,v,cnt)=>{const [l,,f]=R0.v[i];return isMedia[i]&&!det?f(cnt?v/cnt:0):f(v)};
