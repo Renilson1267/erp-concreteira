@@ -173,7 +173,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261210231424';</script><script>
+<script>window.__BUILD='20261211002117';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1872,6 +1872,8 @@ function route(){document.querySelector('nav').classList.remove('open');document
 window.addEventListener('hashchange',route);
 /* ---------- eventos ---------- */
 document.addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.q&&el.type==='date'){const k=el.dataset.q;Q[cur+'.'+k]=el.value;clearTimeout(window.__dq);const y=+(el.value||'').slice(0,4);if(el.value&&y<1900)return;
+    window.__dq=setTimeout(()=>{const foc=document.activeElement===el;render();const n=document.querySelector(`[data-q="${k}"]`);if(n&&foc)n.focus()},el.value?900:300);return}
   if(el.dataset.q){const k=el.dataset.q,pos=el.selectionStart;Q[cur+'.'+k]=el.value;if(k==='s')Q[cur+'.lim']=50;render();const n=document.querySelector(`[data-q="${k}"]`);if(n&&k==='s'){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}return}
   const f=el.closest('form.ff-form');if(f)f.dataset.dirty='1';
   if(el.id==='f_doc'){const m=document.getElementById('m_doc');if(m)m.innerHTML=docMsg(el.value,REC?.id);const d=dig(el.value);if(d.length===14&&cnpjOk(d)&&!S.cli.some(c=>c.id!==REC?.id&&dig(c.doc)===d)&&!document.getElementById('f_nome')?.value.trim())cnpjBusca()}
