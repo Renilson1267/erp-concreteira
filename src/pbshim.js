@@ -33,15 +33,19 @@ const store={},ouv={},prontos=new Set();let carregado=null;
 function avisa(col){(ouv[col]||[]).forEach(f=>{clearTimeout(f.t);f.t=setTimeout(()=>f.cb({docs:Object.values(store[col]||{}).map(r=>({id:r.chave,data:()=>r.data||{}}))}),40)})}
 async function carregar(){const todos=[];let page=1;
   for(;;){const j=await api(`/api/collections/${COL}/records?page=${page}&perPage=500&skipTotal=1&sort=col`);todos.push(...j.items);if(j.items.length<500)break;page++}
-  todos.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r})}
+  todos.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r;if(r.updated>ultAtu)ultAtu=r.updated});ultCarga=Date.now()}
+/* ao reconectar: busca só o que mudou (economiza o limite de acessos); recarga completa no máximo a cada 2 h */
+let ultAtu='',ultCarga=0;
+async function atualizar(){if(!ultAtu||Date.now()-ultCarga>120*60000)return carregar();let page=1;const f=encodeURIComponent(`updated>="${ultAtu}"`);
+  for(;;){const j=await api(`/api/collections/${COL}/records?page=${page}&perPage=500&skipTotal=1&filter=${f}`);j.items.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r;if(r.updated>ultAtu)ultAtu=r.updated});if(j.items.length<500)break;page++}}
 let espera=5000;
 async function tempoReal(){if(window.__pbES&&window.__pbES.readyState!==2)return;
   const es=new EventSource(PB+'/api/realtime');
   es.addEventListener('PB_CONNECT',async ev=>{espera=5000;const id=JSON.parse(ev.data).clientId;
     try{await api('/api/realtime',{method:'POST',json:{clientId:id,subscriptions:[COL+'/*']}})}catch(e){console.warn('realtime',e)}
-    if(prontos.has('reconectar'))carregar().then(()=>Object.keys(ouv).forEach(avisa)).catch(()=>{});prontos.add('reconectar')});
+    if(prontos.has('reconectar'))atualizar().then(()=>Object.keys(ouv).forEach(avisa)).catch(()=>{});prontos.add('reconectar')});
   es.addEventListener(COL+'/*',ev=>{const {action,record:r}=JSON.parse(ev.data);const s=(store[r.col]=store[r.col]||{});
-    if(action==='delete')delete s[r.chave];else s[r.chave]=r;avisa(r.col)});
+    if(action==='delete')delete s[r.chave];else{s[r.chave]=r;if(r.updated>ultAtu)ultAtu=r.updated}avisa(r.col)});
   es.onerror=()=>{if(es.readyState===2){setTimeout(tempoReal,espera);espera=Math.min(espera*2,300000)}};
   window.__pbES=es}
 /* gravação em lote: junta as alterações e envia num só pedido (Batch API do PocketBase), para não estourar o limite de pedidos por hora */
