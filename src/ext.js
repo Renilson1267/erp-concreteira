@@ -88,7 +88,7 @@ const mes=d=>d?d.slice(0,7).split('-').reverse().join('/'):'—';
 const REL={
   comercial:{t:'Vendas (pedidos)',src:(a,b)=>S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&p.data>=a&&p.data<=b),dt:p=>p.data,
     g:{Cliente:p=>empN(p.cli),Vendedor:p=>vendN(p.vend)||'Sem vendedor','Traço':p=>trc(p.tr)?.cod||p.tr,Cidade:p=>`${p.cidade||'—'}/${p.uf||''}`,Dia:p=>br(p.data),'Mês':p=>mes(p.data)},
-    v:[['Pedidos',()=>1,fmt0],['m³',p=>p.vol,fmt0],['Valor',p=>pedTot(p),fmt],['Comissão',p=>pedTot(p)*(S.vend.find(v=>v.id===p.vend)?.com||0)/100,fmt]],det:p=>[p.id,br(p.data),empN(p.cli),trc(p.tr)?.cod,vendN(p.vend)]},
+    v:[['Pedidos',()=>1,fmt0],['m³',p=>p.vol,fmt0],['Valor',p=>pedTot(p),fmt],['Comissão',p=>comPed(p),fmt]],det:p=>[p.id,br(p.data),empN(p.cli),trc(p.tr)?.cod,vendN(p.vend)]},
   orcamentos:{t:'Orçamentos',src:(a,b)=>S.ped.filter(p=>p.stage==='ORC'&&p.data>=a&&p.data<=b),dt:p=>p.data,g:{Cliente:p=>empN(p.cli),Vendedor:p=>vendN(p.vend)||'Sem vendedor',Status:p=>p.st},v:[['Orçamentos',()=>1,fmt0],['m³',p=>p.vol,fmt0],['Valor',p=>pedTot(p),fmt]],det:p=>[p.id,br(p.data),empN(p.cli),p.st]},
   producao:{t:'Remessas produzidas',src:(a,b)=>S.ped.flatMap(p=>p.cargas.filter(c=>c.sai).map(c=>({p,c,d:ymd(new Date(c.sai))}))).filter(x=>x.d>=a&&x.d<=b),dt:x=>x.d,
     g:{Dia:x=>br(x.d),Betoneira:x=>x.c.cam,Motorista:x=>x.c.mot||'—',Cliente:x=>empN(x.p.cli),'Traço':x=>trc(x.p.tr)?.cod,'Mês':x=>mes(x.d)},

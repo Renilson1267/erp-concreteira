@@ -86,8 +86,8 @@ document.addEventListener('click',e=>{
     empAbrir:()=>{if(ov.classList.contains('on'))close();go('empresas',{v:'emp',id})},
     empRem:()=>{const ids=selRows();if(!ids.length)return toast('Selecione empresas na lista.');const uso=ids.filter(x=>S.ped.some(p=>p.cli===x)||[...S.rec,...S.pag].some(t=>t.emp===x));
       confirmar(`Remover ${ids.length-uso.length} empresa(s)?${uso.length?` ${uso.length} com pedidos ou títulos serão marcadas como inativas.`:''}`,()=>{ids.forEach(x=>{if(uso.includes(x)){emp(x).st='Inativo'}else del('cli',x)});SEL.clear()})},
-    vendNovo:()=>form('Novo vendedor',[{k:'nome',l:'Nome',req:1},{k:'com',l:'Comissão (%)',t:'number',v:2}],d=>{S.vend.push({id:'V-'+docId(norm(d.nome)),nome:d.nome,com:num(d.com)})}),
-    vendEd:()=>{const v=S.vend.find(x=>x.id===id);form('Vendedor',[{k:'nome',l:'Nome',v:v.nome,req:1},{k:'com',l:'Comissão (%)',t:'number',v:v.com}],d=>{v.nome=d.nome;v.com=num(d.com)})},
+    vendNovo:()=>form('Novo vendedor',[{k:'nome',l:'Nome',req:1},{k:'com',l:'Comissão (%)',t:'number',v:2},{k:'faixas',l:'Faixas progressivas por mês (opcional) — valor inicial:% separados por ;  ex.: 0:2,5; 100000:2; 200000:1,5; 300000:1',w:1,v:''}],d=>{S.vend.push({id:'V-'+docId(norm(d.nome)),nome:d.nome,com:num(d.com),faixas:faixasParse(d.faixas)})}),
+    vendEd:()=>{const v=S.vend.find(x=>x.id===id);form('Vendedor',[{k:'nome',l:'Nome',v:v.nome,req:1},{k:'com',l:'Comissão (%)',t:'number',v:v.com},{k:'faixas',l:'Faixas progressivas por mês (opcional) — valor inicial:% separados por ;  ex.: 0:2,5; 100000:2; 200000:1,5; 300000:1',w:1,v:faixasTxt(v)}],d=>{v.nome=d.nome;v.com=num(d.com);v.faixas=faixasParse(d.faixas)})},
     pedNovo:()=>pedNovo(q('sg','PED')),
     pedAbrir:()=>{if(ov.classList.contains('on'))close();go('comercial',{v:'ped',id})},
     pedCanc:()=>{const ids=selRows().filter(x=>{const p=S.ped.find(y=>y.id===x);return p&&p.st==='Aberto'&&!p.cargas.some(c=>c.rem)});if(!ids.length)return toast('Selecione pedidos abertos sem remessa.');confirmar(`Cancelar ${ids.length} pedido(s)/orçamento(s)?`,()=>{ids.forEach(x=>S.ped.find(y=>y.id===x).st='Cancelado');SEL.clear()},'Cancelar pedidos')},

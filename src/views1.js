@@ -98,7 +98,7 @@ function empSalvar(f){
   if(!REC.id){S.cli.push(e);REC={v:'emp',id:e.id}}save();toast('Empresa salva.');render();
 }
 V.vendedores=()=>list({acts:`<button class="btn p" data-act="vendNovo">${I('M12 5v14M5 12h14')}Adicionar</button>`,sel:false,
-  cols:[{h:'Vendedor',f:v=>`<b>${esc(v.nome)}</b>`,t:v=>v.nome},{h:'Comissão',n:1,f:v=>fmt0(v.com)+'%'},{h:'Clientes',n:1,f:v=>S.cli.filter(c=>c.vend===v.id).length},{h:'Vendido em pedidos',n:1,f:v=>brl(S.ped.filter(p=>p.vend===v.id&&p.stage==='PED'&&p.st!=='Cancelado').reduce((s,p)=>s+p.vol*p.preco,0))},{h:'Vencido da carteira',n:1,f:v=>{const x=S.rec.filter(t=>venc(t)&&(t.vend===v.id||emp(t.emp)?.vend===v.id)).reduce((s,t)=>s+saldo(t),0);return `<span style="color:${x?'var(--bad)':'inherit'}">${brl(x)}</span>`}}],
+  cols:[{h:'Vendedor',f:v=>`<b>${esc(v.nome)}</b>`,t:v=>v.nome},{h:'Comissão',n:1,f:v=>comResumo(v)},{h:'Clientes',n:1,f:v=>S.cli.filter(c=>c.vend===v.id).length},{h:'Vendido em pedidos',n:1,f:v=>brl(S.ped.filter(p=>p.vend===v.id&&p.stage==='PED'&&p.st!=='Cancelado').reduce((s,p)=>s+p.vol*p.preco,0))},{h:'Vencido da carteira',n:1,f:v=>{const x=S.rec.filter(t=>venc(t)&&(t.vend===v.id||emp(t.emp)?.vend===v.id)).reduce((s,t)=>s+saldo(t),0);return `<span style="color:${x?'var(--bad)':'inherit'}">${brl(x)}</span>`}}],
   rows:S.vend,open:'vendEd'});
 
 /* ---------- Comercial ---------- */
