@@ -152,10 +152,10 @@ const empN=id=>{const e=emp(id);if(e)return e.fant||e.nome;const m=eqMem(id);ret
 const trc=id=>S.tr.find(t=>t.id===id);
 const insN=id=>S.ins.find(i=>i.id===id);
 const vendN=id=>S.vend.find(v=>v.id===id)?.nome||'';
-/* comissão: faixas por mês — o total vendido no mês define o % aplicado sobre toda a venda */
+/* comissão escalonada por mês: cada parte da venda paga o % da sua faixa (ex.: 250 mil = 100k×2,5% + 100k×2% + 50k×1,5%) */
 const faixasTxt=v=>(v.faixas||[]).map(f=>`${f.de}:${String(f.pct).replace('.',',')}`).join('; ');
 const faixasParse=t=>String(t||'').split(/[;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>{const [a,b]=x.split(':');return {de:num(String(a).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'')),pct:num(b)}}).filter(f=>!isNaN(f.de)&&f.pct>=0).sort((a,b)=>a.de-b.de);
-const comVal=(v,base)=>{if(!v)return 0;const fx=v.faixas||[];if(!fx.length)return base*(v.com||0)/100;const f=[...fx].reverse().find(x=>base>=x.de)||fx[0];return r2(base*f.pct/100)};
+const comVal=(v,base)=>{if(!v)return 0;const fx=v.faixas||[];if(!fx.length)return base*(v.com||0)/100;let c=0;fx.forEach((f,i)=>{const fim=i+1<fx.length?fx[i+1].de:Infinity;const parte=Math.max(0,Math.min(base,fim)-f.de);c+=parte*f.pct/100});return r2(c)};
 const comResumo=v=>v.faixas&&v.faixas.length?v.faixas.map(f=>String(f.pct).replace('.',',')+'%').join(' → ')+' (progressiva)':fmt0(v.com)+'%';
 const comPed=p=>{const v=S.vend.find(x=>x.id===p.vend);if(!v)return 0;if(!(v.faixas||[]).length)return pedTot(p)*(v.com||0)/100;const m=String(p.data||'').slice(0,7);const T=S.ped.filter(q=>q.vend===p.vend&&q.stage==='PED'&&q.st!=='Cancelado'&&String(q.data||'').slice(0,7)===m).reduce((s,q)=>s+pedTot(q),0);return T?comVal(v,T)*pedTot(p)/T:0};
 const tabL=l=>S.tab.filter(x=>x.lista===l).sort((a,b)=>String(a.cod||a.nome).localeCompare(String(b.cod||b.nome),'pt-BR',{numeric:true}));
