@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261213111249';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
+<script>window.__BUILD='20261213111645';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
 /* Adaptador Supabase: oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST do Supabase (PostgREST, Auth e Storage). Usado pelos ERPs de outras empresas (ex.: G. C. Concreto). */
 (()=>{
 const CFG=window.__SB||{};const SB=CFG.url,KEYA=CFG.anon,T=CFG.tabela||'gcc_docs',TM=CFG.membros||'gcc_membros',BK=CFG.bucket||'gcc-arquivos',NS=CFG.ns||'gcc';
@@ -706,7 +706,7 @@ function empRec(){
   return `<form class="ff-form" id="rf" data-kind="emp">${empList('dl_transp','Transportadora')}<div class="rec"><div class="card">${recHead(e.id?esc(e.fant||e.nome):'Nova empresa',`<button class="btn p">Salvar</button>`)}
   <div class="ff">${fld('Tipo','tipo',e.tipo,{opts:TIPOS.map(t=>[t,t]),blank:false})}${fld('Pessoa','pessoa',e.pessoa,{opts:[['J','Jurídica'],['F','Física']],blank:false})}
   ${fld('CNPJ / CPF','doc',e.doc,{btn:'docBusca',btnl:'Validar documento',ico:'M20 6L9 17l-5-5',msg:docMsg(e.doc,e.id),data:'inputmode="numeric" autocomplete="off"'})}
-  ${fld('Razão social / nome','nome',e.nome,{req:1,w:1})}${fld('Nome fantasia','fant',e.fant)}${fld('Inscrição estadual / RG','ie',e.ie)}${fld('Inscrição municipal','im',e.im)}
+  ${fld('Razão social / nome','nome',e.nome,{req:1,w:1})}${fld('Nome fantasia','fant',e.fant)}${fld('Inscrição estadual / RG','ie',e.ie)}${fld('Inscrição municipal','im',e.im)}${fld('Retenção de impostos na fatura (%) — ISS/INSS retidos pelo cliente','ret',e.ret||'',{t:'number',ph:'0'})}
   ${fld('Contato','contato',e.contato)}${fld('Telefone','fone',e.fone,{t:'tel'})}${fld('E-mail','email',e.email,{t:'email'})}${fld('E-mail para NF-e','email_nfe',e.email_nfe,{t:'email'})}
   ${fld('Telefone comercial','fone2',e.fone2,{t:'tel'})}${fld('Fax','fax',e.fax,{t:'tel'})}${fld('Atividade','ativ',e.ativ)}${fld('SUFRAMA','suframa',e.suframa)}${fld('Responsável','resp',e.resp)}
   ${fld('Status','st',e.st||'Ativo',{opts:[['Ativo','Ativo'],['Inativo','Inativo']],blank:false})}</div>
@@ -731,7 +731,7 @@ function empSalvar(f){
   if(docD&&S.cli.find(c=>c.id!==REC.id&&dig(c.doc)===docD)){toast('Este CNPJ/CPF já está cadastrado.');return}
   const e=REC.id?emp(REC.id):{id:'E-'+(docD||uid('')),...carimbo()};
   ['simples','ncont','consf'].forEach(k=>d[k]=!!d[k]);d.transp=empFrom(d.transp)||'';
-  Object.assign(e,d,{doc:fmtDoc(d.doc),cep:fmtCep(d.cep),ent_cep:fmtCep(d.ent_cep),cob_cep:fmtCep(d.cob_cep),lim:num(d.lim),desc:num(d.desc),nome:d.nome.trim().toUpperCase()});
+  Object.assign(e,d,{doc:fmtDoc(d.doc),cep:fmtCep(d.cep),ent_cep:fmtCep(d.ent_cep),cob_cep:fmtCep(d.cob_cep),lim:num(d.lim),desc:num(d.desc),ret:Math.max(0,Math.min(30,num(d.ret)||0)),nome:d.nome.trim().toUpperCase()});
   if(!REC.id){S.cli.push(e);REC={v:'emp',id:e.id}}save();toast('Empresa salva.');render();
 }
 V.vendedores=()=>list({acts:`<button class="btn p" data-act="vendNovo">${I('M12 5v14M5 12h14')}Adicionar</button>`,sel:false,
@@ -872,10 +872,11 @@ function faturar(ids){
     const peds=[...new Set(g.map(r=>r.p))],p0=peds[0],e=emp(cli);
     let extra=0;const det=[];peds.forEach(p=>{if(p.bomba?.valor&&!p.bombaFat){extra+=p.bomba.valor;det.push('bomba '+p.id)}if(!p.itensFat&&itTot(p)){extra+=itTot(p);det.push('serviços '+p.id)}});
     const valor=r2(g.reduce((s,r)=>s+r.valor,0)+extra),se=SERIE(),numF=nextNum(S.fat.filter(f=>se?String(f.num).startsWith('FAT '+se):/^FAT \d+$/.test(f.num)),'num','FAT '+se,se?5:6),cond=e?.cond||p0.cond;
-    const ts=parcelas(valor,condDias(cond),today(),{...carimbo(),tp:'R',num:numF.replace(/^FAT /,''),emp:cli,doc:p0.fat,emi:today(),forma:p0.forma,banco:'',conta:p0.conta,cc:p0.cc,veic:'',vend:p0.vend,obs:`OS ${g.map(r=>r.id.replace('REC ','')).join(', ')} · pedidos ${peds.map(p=>p.id).join(', ')}`,origem:peds.map(p=>p.id).join(', ')});
-    S.rec.push(...ts);const antU=compAntec(cli,ts,numF);S.fat.push({id:docId(numF),num:numF,cli,antUsado:antU,ped:peds.map(p=>p.id).join(', '),rems:g.map(r=>r.id),m3:g.reduce((s,r)=>s+r.c.vol,0),valor,extra,...carimbo(),emi:today(),cond,tit:ts.map(t=>t.id)});
+    const retPct=+e?.ret||0,ret=r2(valor*retPct/100);
+    const ts=parcelas(r2(valor-ret),condDias(cond),today(),{...carimbo(),tp:'R',num:numF.replace(/^FAT /,''),emp:cli,doc:p0.fat,emi:today(),forma:p0.forma,banco:'',conta:p0.conta,cc:p0.cc,veic:'',vend:p0.vend,obs:`OS ${g.map(r=>r.id.replace('REC ','')).join(', ')} · pedidos ${peds.map(p=>p.id).join(', ')}`,origem:peds.map(p=>p.id).join(', ')});
+    S.rec.push(...ts);const antU=compAntec(cli,ts,numF);S.fat.push({id:docId(numF),num:numF,cli,antUsado:antU,ret,retPct,ped:peds.map(p=>p.id).join(', '),rems:g.map(r=>r.id),m3:g.reduce((s,r)=>s+r.c.vol,0),valor,extra,...carimbo(),emi:today(),cond,tit:ts.map(t=>t.id)});
     g.forEach(r=>r.c.fat=numF);peds.forEach(p=>{if(p.bomba?.valor)p.bombaFat=p.bombaFat||numF;if(itTot(p))p.itensFat=p.itensFat||numF;if(p.cargas.every(c=>c.fat))p.st='Fechado'});
-    feitas.push(`${numF} ${empN(cli)} ${brl(valor)} (${ts.length}x)${antU?` · ${brl(antU)} compensado da antecipação`:''}`)});
+    feitas.push(`${numF} ${empN(cli)} ${brl(valor)}${ret?` (retido ${brl(ret)})`:''} (${ts.length}x)${antU?` · ${brl(antU)} compensado da antecipação`:''}`)});
   SEL.clear();Q['faturamento.cf']='';save();toast(`Faturado e lançado no contas a receber: ${feitas.join(' · ')}.`);render();
 }
 /* ---------- Contas a pagar / receber ---------- */
@@ -1581,7 +1582,7 @@ XA.fatAbrir=(b,id)=>{const f=S.fat.find(x=>x.id===id||x.num===id);if(!f)return;c
   dlg.innerHTML=`<h3>${esc(f.num)} ${chip(fatSt(f))}</h3><div class="ff">${F('Número',esc(f.num))}${F('Empresa',esc(e?.nome||empN(f.cli)),1)}${F('CNPJ / CPF',esc(e?.doc||''))}${F('Inscr. municipal',esc(e?.im||''))}${F('Inscr. estadual / RG',esc(e?.ie||''))}
   ${F('Conta',esc(tabN(p0.conta)||''))}${F('Centro de custo',esc(p0.cc||''))}${F('Total produtos R$',fmt(prod))}${F('Forma pagamento',esc(p0.forma||''))}${F('Total serviços R$',fmt(serv))}${F('Pagamento',esc(tabN(f.cond)||''))}
   ${F('Total desconto R$',fmt(f.descT||0))}${F('1º vencimento',ts[0]?br(ts[0].venc):'—')}${F('Total nota R$',fmt(f.valor))}${F('Data saída / comp.',br(f.emi))}${F('Faturado em',fmtEm(f.em))}${F('Referência / pedido',esc(f.ped))}${F('Responsável',quem(f.por)||'—')}${F('Status',fatSt(f))}
-  ${f.antUsado?F('Antecipação compensada',brl(f.antUsado)):''}${f.canc?F('Justificativa cancelamento',`${esc(f.canc.just)} · ${quem(f.canc.por)} ${fmtEm(f.canc.em)}`,1):''}
+  ${f.ret?F(`Impostos retidos (${fmt(f.retPct||0,2)}%)`,brl(f.ret)):''}${f.ret?F('Líquido a receber',brl(r2(f.valor-f.ret))):''}${f.antUsado?F('Antecipação compensada',brl(f.antUsado)):''}${f.canc?F('Justificativa cancelamento',`${esc(f.canc.just)} · ${quem(f.canc.por)} ${fmtEm(f.canc.em)}`,1):''}
   ${F('Endereço',esc([e?.rua,e?.num,e?.bairro,e?.cidade,e?.uf].filter(Boolean).join(', ')||'—'),1)}${F('Entrega',esc(peds.map(p=>[obraN(p.obraId)||p.obra,p.end,p.cidade].filter(Boolean).join(' - ')).join(' | ')||'—'),1)}</div>
   <div class="cb"><div class="small mute" style="margin-bottom:6px">ITENS (${it.length})</div><div class="scroll"><table><thead><tr><th>Discriminação</th><th class="n">Qtd</th><th>Un</th><th class="n">Unitário</th><th class="n">Total</th></tr></thead><tbody>${it.map(x=>`<tr><td class="small">${esc(x.desc)}</td><td class="n">${fmt0(x.qtd)}</td><td>${esc(x.un)}</td><td class="n">${fmt(x.preco)}</td><td class="n">${fmt(x.tot)}</td></tr>`).join('')}</tbody></table></div>
   <div class="small mute" style="margin:10px 0 6px">PARCELAS (${ts.length})</div><table><tbody>${ts.map(t=>`<tr><td>${esc(t.num)} ${esc(t.parc||'')}</td><td>${br(t.venc)}</td><td class="n">${brl(t.valor)}</td><td>${chip(tSt(t))}</td></tr>`).join('')}</tbody></table></div>

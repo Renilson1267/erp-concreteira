@@ -70,7 +70,7 @@ function empRec(){
   return `<form class="ff-form" id="rf" data-kind="emp">${empList('dl_transp','Transportadora')}<div class="rec"><div class="card">${recHead(e.id?esc(e.fant||e.nome):'Nova empresa',`<button class="btn p">Salvar</button>`)}
   <div class="ff">${fld('Tipo','tipo',e.tipo,{opts:TIPOS.map(t=>[t,t]),blank:false})}${fld('Pessoa','pessoa',e.pessoa,{opts:[['J','Jurídica'],['F','Física']],blank:false})}
   ${fld('CNPJ / CPF','doc',e.doc,{btn:'docBusca',btnl:'Validar documento',ico:'M20 6L9 17l-5-5',msg:docMsg(e.doc,e.id),data:'inputmode="numeric" autocomplete="off"'})}
-  ${fld('Razão social / nome','nome',e.nome,{req:1,w:1})}${fld('Nome fantasia','fant',e.fant)}${fld('Inscrição estadual / RG','ie',e.ie)}${fld('Inscrição municipal','im',e.im)}
+  ${fld('Razão social / nome','nome',e.nome,{req:1,w:1})}${fld('Nome fantasia','fant',e.fant)}${fld('Inscrição estadual / RG','ie',e.ie)}${fld('Inscrição municipal','im',e.im)}${fld('Retenção de impostos na fatura (%) — ISS/INSS retidos pelo cliente','ret',e.ret||'',{t:'number',ph:'0'})}
   ${fld('Contato','contato',e.contato)}${fld('Telefone','fone',e.fone,{t:'tel'})}${fld('E-mail','email',e.email,{t:'email'})}${fld('E-mail para NF-e','email_nfe',e.email_nfe,{t:'email'})}
   ${fld('Telefone comercial','fone2',e.fone2,{t:'tel'})}${fld('Fax','fax',e.fax,{t:'tel'})}${fld('Atividade','ativ',e.ativ)}${fld('SUFRAMA','suframa',e.suframa)}${fld('Responsável','resp',e.resp)}
   ${fld('Status','st',e.st||'Ativo',{opts:[['Ativo','Ativo'],['Inativo','Inativo']],blank:false})}</div>
@@ -95,7 +95,7 @@ function empSalvar(f){
   if(docD&&S.cli.find(c=>c.id!==REC.id&&dig(c.doc)===docD)){toast('Este CNPJ/CPF já está cadastrado.');return}
   const e=REC.id?emp(REC.id):{id:'E-'+(docD||uid('')),...carimbo()};
   ['simples','ncont','consf'].forEach(k=>d[k]=!!d[k]);d.transp=empFrom(d.transp)||'';
-  Object.assign(e,d,{doc:fmtDoc(d.doc),cep:fmtCep(d.cep),ent_cep:fmtCep(d.ent_cep),cob_cep:fmtCep(d.cob_cep),lim:num(d.lim),desc:num(d.desc),nome:d.nome.trim().toUpperCase()});
+  Object.assign(e,d,{doc:fmtDoc(d.doc),cep:fmtCep(d.cep),ent_cep:fmtCep(d.ent_cep),cob_cep:fmtCep(d.cob_cep),lim:num(d.lim),desc:num(d.desc),ret:Math.max(0,Math.min(30,num(d.ret)||0)),nome:d.nome.trim().toUpperCase()});
   if(!REC.id){S.cli.push(e);REC={v:'emp',id:e.id}}save();toast('Empresa salva.');render();
 }
 V.vendedores=()=>list({acts:`<button class="btn p" data-act="vendNovo">${I('M12 5v14M5 12h14')}Adicionar</button>`,sel:false,
