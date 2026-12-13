@@ -227,6 +227,9 @@ function fechDados(a,b){
   const linhas=[...Object.values(it),...Object.values(outros).sort((x,y)=>y.v-x.v)];
   const g=k=>it[k]||{v:0,r:0};
   const consumo={aditivo:cons.AD1?fmt(cons.AD1,2)+' l':'',areia:cons.A01?fmt(cons.A01/dens('A01'),1)+' m³':'',britas:(cons.B0+cons.B1)?fmt(cons.B0/dens('B0')+cons.B1/dens('B1'),1)+' m³':'',cimento:cons.CPII?fmt(cons.CPII/1000,1)+' t':''};
+  /* combustível: até set/2026 vem do contas a pagar (SIGA); no GH o diesel é controlado pelos abastecimentos, sem título. Mês sem título de combustível usa o valor dos abastecimentos (nunca os dois no mesmo mês). */
+  const mComb=new Set();S.pag.forEach(t=>{const k=fechKey(t.cc||'');if(k==='combustiveladm'||k==='combustiveloperacional'){const d=t.venc||t.emi;if(d>=a&&d<=b)mComb.add(String(d).slice(0,7))}});
+  (S.ab||[]).forEach(x=>{if(x.d<a||x.d>b||mComb.has(x.d.slice(0,7)))return;const o=it[abDiesel(x)?'combustiveloperacional':'combustiveladm'];o.v+=+x.valor||0;o.r+=+x.valor||0;o.ab=1});
   const abP=(S.ab||[]).filter(x=>x.d>=a&&x.d<=b),litD=abP.filter(abDiesel).reduce((s,x)=>s+abL(x),0),litG=abP.filter(x=>!abDiesel(x)).reduce((s,x)=>s+abL(x),0);
   if(litD)consumo.combustiveloperacional=fmt(litD,1)+' l';if(litG)consumo.combustiveladm=fmt(litG,1)+' l';
   const tv=linhas.reduce((s,x)=>s+x.v,0),tr=linhas.reduce((s,x)=>s+x.r,0),inv=g('investimento');
@@ -262,7 +265,7 @@ ${rows}
 ${D.litD?`<tr><td>Diesel por m³</td><td class="b">${kg(D.litD)} l</td></tr>`:''}<tr><td>Custo do agregado</td><td class="b">R$ ${m3?fmt(D.agreg/m3):'0,00'}</td></tr><tr><td>Custo combustível</td><td class="b">R$ ${m3?fmt(D.comb/m3):'0,00'}</td></tr>
 <tr><td>MÉDIA DE CONCRETO POR MÊS</td><td class="b">${fmt(m3/D.meses,2)} m³</td></tr></table>
 <table class="ft sm2"><tr><th class="lblue">MÉDIA MENSAL DO SALDO</th></tr><tr><td class="b">R$ ${fmt(apV/D.meses)}</td></tr></table></div>
-<div class="nota">Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Valores: títulos a pagar com vencimento no período, por centro de custo. Despesa real: pagamentos (baixas) feitos no período. Consumo: produção × composição do traço de cada pedido; combustível em litros vem dos abastecimentos (diesel no operacional, gasolina no ADM). %: valores ÷ faturamento; no total, saldo ÷ faturamento. Emitido em ${br(today())}.</div></div>`}
+<div class="nota">Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Valores: títulos a pagar com vencimento no período, por centro de custo. Despesa real: pagamentos (baixas) feitos no período. Consumo: produção × composição do traço de cada pedido; combustível em litros vem dos abastecimentos (diesel no operacional, gasolina no ADM); nos meses sem título de combustível no contas a pagar, o valor também vem dos abastecimentos. %: valores ÷ faturamento; no total, saldo ÷ faturamento. Emitido em ${br(today())}.</div></div>`}
 const FECHCSS=`.fech{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;max-width:760px;margin:0 auto;font-size:11px}
 .fech .ft{width:100%;border-collapse:collapse}.fech .ft td,.fech .ft th{border:1px solid #000;padding:1px 4px;text-align:center;line-height:1.25}
 .fech .n{text-align:center;white-space:nowrap}.fech .blue{background:#1a1aff;color:#fff;font-weight:700}.fech .lblue{background:#4a86e8;color:#fff;font-weight:700;font-size:10px}
