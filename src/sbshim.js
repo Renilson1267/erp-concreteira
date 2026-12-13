@@ -24,7 +24,7 @@ function login(){return tela(`<label>E-mail<input name="email" type="email" requ
     try{const j=await req('/auth/v1/token?grant_type=password',{method:'POST',anon:1,json:{email:x.get('email'),password:x.get('senha')}});salvaSes(j);d.remove();res()}
     catch(er){m.textContent=er.status===400?'E-mail ou senha incorretos (ou e-mail ainda não confirmado).':'Não foi possível conectar ('+(er.message||'rede')+').'}};
   f.querySelector('[data-a="novo"]').onclick=()=>{d.remove();cadastro().then(res)};
-  f.querySelector('[data-a="esq"]').onclick=async()=>{const em=f.email.value;if(!em){m.textContent='Digite seu e-mail acima.';return}try{await req('/auth/v1/recover',{method:'POST',anon:1,json:{email:em}});m.style.color='#2e7d32';m.textContent='Enviamos um link para redefinir a senha.'}catch(er){m.textContent='Não foi possível enviar ('+er.message+').'}}})}
+  f.querySelector('[data-a="esq"]').onclick=async()=>{const em=f.email.value;if(!em){m.textContent='Digite seu e-mail acima.';return}try{await req('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',anon:1,json:{email:em}});m.style.color='#2e7d32';m.textContent='Enviamos um link para redefinir a senha.'}catch(er){m.textContent='Não foi possível enviar ('+er.message+').'}}})}
 function cadastro(){return tela(`<label>Nome<input name="nome" required></label><label>E-mail<input name="email" type="email" required></label><label>Senha (mín. 8)<input name="senha" type="password" minlength="8" required autocomplete="new-password"></label><button type="submit">Criar conta</button><button type="button" class="lk" data-a="v">Voltar</button>`,(d,f,res)=>{const m=d.querySelector('.m');
   f.querySelector('[data-a="v"]').onclick=()=>{d.remove();login().then(res)};
   f.onsubmit=async e=>{e.preventDefault();const x=new FormData(f);m.textContent='Criando…';
@@ -35,7 +35,13 @@ function cadastro(){return tela(`<label>Nome<input name="nome" required></label>
 async function membro(){const r=await req(`/rest/v1/${TM}?user_id=eq.${ses.uid}&select=*`);let mb=r[0];
   if(!mb){try{await req('/rest/v1/'+TM,{method:'POST',json:{user_id:ses.uid,email:ses.email,nome:ses.email,ativo:false,gerente:false},headers:{Prefer:'return=minimal'}})}catch(e){}mb={ativo:false}}
   return mb}
-async function garantirLogin(){
+async function trataLink(){const h=new URLSearchParams(location.hash.replace(/^#/,''));const at=h.get('access_token');
+  if(h.get('error_description')){history.replaceState(null,'',location.pathname);await tela(`<p style="margin:0;font-size:14px">O link do e-mail expirou ou já foi usado. Peça um novo em "Esqueci a senha".</p><button type="submit">Voltar</button>`,(d,f,res)=>{f.onsubmit=e=>{e.preventDefault();d.remove();res()}});return}
+  if(!at)return;const tipo=h.get('type');ses={access_token:at,refresh_token:h.get('refresh_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000};
+  try{const u=await req('/auth/v1/user');ses.uid=u.id;ses.email=u.email}catch(e){ses=null;guarda();history.replaceState(null,'',location.pathname);return}guarda();history.replaceState(null,'',location.pathname);
+  if(tipo==='recovery'||tipo==='invite')await tela(`<p style="margin:0;font-size:14px">Defina a nova senha de <b>${String(ses.email).replace(/[<>&]/g,'')}</b>.</p><label>Nova senha (mín. 8)<input name="s1" type="password" minlength="8" required autocomplete="new-password"></label><label>Repita a senha<input name="s2" type="password" minlength="8" required autocomplete="new-password"></label><button type="submit">Salvar senha</button>`,(d,f,res)=>{const m=d.querySelector('.m');
+    f.onsubmit=async e=>{e.preventDefault();if(f.s1.value!==f.s2.value){m.textContent='As senhas não conferem.';return}m.textContent='Salvando…';try{await req('/auth/v1/user',{method:'PUT',json:{password:f.s1.value}});d.remove();res()}catch(er){m.textContent='Não foi possível salvar ('+er.message+').'}}})}
+async function garantirLogin(){await trataLink();
   for(;;){if(!ses){await login();continue}
     try{if(ses.exp-Date.now()<5*60000)await renovar();const mb=await membro();
       if(!mb.ativo){await tela(`<p style="margin:0;font-size:14px;line-height:1.5">Sua conta <b>${String(ses.email).replace(/[<>&]/g,'')}</b> foi criada e está aguardando liberação de um gerente.</p><button type="submit">Tentar de novo</button><button type="button" class="lk" data-a="s">Sair</button>`,(d,f,res)=>{f.onsubmit=e=>{e.preventDefault();d.remove();res()};f.querySelector('[data-a="s"]').onclick=()=>{ses=null;guarda();d.remove();res()}});continue}
