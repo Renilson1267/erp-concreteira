@@ -121,7 +121,7 @@ function seed(){
 }
 
 /* ---------- dados ---------- */
-const COLS={ins:'insumos',tr:'tracos',cli:'empresas',vend:'vendedores',reg:'regioes',fro:'frota',ped:'pedidos',fat:'faturas',rec:'receber',pag:'pagar',cps:'cps',comp:'compras',tab:'tabelas',cons:'consultas',obras:'obras'};
+const COLS={ins:'insumos',tr:'tracos',cli:'empresas',vend:'vendedores',reg:'regioes',fro:'frota',ped:'pedidos',fat:'faturas',rec:'receber',pag:'pagar',cps:'cps',comp:'compras',tab:'tabelas',cons:'consultas',obras:'obras',ab:'abastecimentos'};
 const empty=()=>{const o={v:6,hist:[]};Object.keys(COLS).forEach(k=>o[k]=[]);return o};
 let S=empty(),MODE='carregando',DB=null;const last={};let wq=Promise.resolve();
 function demo(){MODE='demo';let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=d&&d.v===6?d:seed();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -188,7 +188,7 @@ async function grupoLer(cols){const D={};cols.forEach(([,k])=>D[k]=[]);
 /* dados completos do outro ERP para o fechamento lado a lado (cache de 10 min) */
 window.__GRUPOF=window.__GRUPOF||{raw:null,t:0,erro:''};
 function grupoFull(){const G=window.__GRUPOF;if(G.carregando||(G.t&&Date.now()-G.t<10*60000))return;G.carregando=true;G.t=Date.now();
-  (async()=>{try{G.raw=await grupoLer([['pedidos','ped'],['faturas','fat'],['pagar','pag'],['tracos','tr'],['insumos','ins']]);G.erro=''}catch(e){G.raw=null;G.erro=e.message||'falha';G.t=0}finally{G.carregando=false;try{render()}catch(e){}}})()}
+  (async()=>{try{G.raw=await grupoLer([['pedidos','ped'],['faturas','fat'],['pagar','pag'],['tracos','tr'],['insumos','ins'],['abastecimentos','ab']]);G.erro=''}catch(e){G.raw=null;G.erro=e.message||'falha';G.t=0}finally{G.carregando=false;try{render()}catch(e){}}})()}
 const grupoTot=base=>{const G=window.__GRUPO;if(!G.raw)return {};if(G.base!==base||!G.v){G.v=comTot(comItens(G.raw,base));G.base=base}return G.v};
 /* comissão de um item (fatura ou recebimento) */
 function comItem(x,proprio){const v=S.vend.find(y=>y.id===x.vend);if(!v)return 0;if(!(v.faixas||[]).length)return x.valor*(v.com||0)/100;grupoCarregar();const k=x.vend+'|'+x.mes;const T=(proprio[k]||0)+(grupoTot(comBase())[k]||0);return T?comVal(v,T)*x.valor/T:0}

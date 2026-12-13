@@ -16,7 +16,7 @@ const MODS=[
  ['receber','Contas a receber',[['receber','Contas a receber'],...FIN]],
  ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial'],['fechamento','Fechamento']]],
  ['produtos','Produtos',[['produtos','Produtos'],['servicos','Serviços']]],
- ['frota','Frota',[['frota','Frota'],['motoristas','Equipe']]]];
+ ['frota','Frota',[['frota','Frota'],['abastecimentos','Abastecimentos'],['motoristas','Equipe']]]];
 let cur='inicio',mod='inicio',REC=null,SEL=new Set(),Q={};
 const V={},R={};
 const seg=(key,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${val===v?'on':''}" data-act="seg" data-k="${key}" data-id="${v}">${l}</button>`).join('')}</div>`;

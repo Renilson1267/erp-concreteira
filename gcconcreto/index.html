@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261213134416';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
+<script>window.__BUILD='20261213140103';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
 /* Adaptador Supabase: oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST do Supabase (PostgREST, Auth e Storage). Usado pelos ERPs de outras empresas (ex.: G. C. Concreto). */
 (()=>{
 const CFG=window.__SB||{};const SB=CFG.url,KEYA=CFG.anon,T=CFG.tabela||'gcc_docs',TM=CFG.membros||'gcc_membros',BK=CFG.bucket||'gcc-arquivos',NS=CFG.ns||'gcc';
@@ -476,7 +476,7 @@ function seed(){
 }
 
 /* ---------- dados ---------- */
-const COLS={ins:'insumos',tr:'tracos',cli:'empresas',vend:'vendedores',reg:'regioes',fro:'frota',ped:'pedidos',fat:'faturas',rec:'receber',pag:'pagar',cps:'cps',comp:'compras',tab:'tabelas',cons:'consultas',obras:'obras'};
+const COLS={ins:'insumos',tr:'tracos',cli:'empresas',vend:'vendedores',reg:'regioes',fro:'frota',ped:'pedidos',fat:'faturas',rec:'receber',pag:'pagar',cps:'cps',comp:'compras',tab:'tabelas',cons:'consultas',obras:'obras',ab:'abastecimentos'};
 const empty=()=>{const o={v:6,hist:[]};Object.keys(COLS).forEach(k=>o[k]=[]);return o};
 let S=empty(),MODE='carregando',DB=null;const last={};let wq=Promise.resolve();
 function demo(){MODE='demo';let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=d&&d.v===6?d:seed();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -543,7 +543,7 @@ async function grupoLer(cols){const D={};cols.forEach(([,k])=>D[k]=[]);
 /* dados completos do outro ERP para o fechamento lado a lado (cache de 10 min) */
 window.__GRUPOF=window.__GRUPOF||{raw:null,t:0,erro:''};
 function grupoFull(){const G=window.__GRUPOF;if(G.carregando||(G.t&&Date.now()-G.t<10*60000))return;G.carregando=true;G.t=Date.now();
-  (async()=>{try{G.raw=await grupoLer([['pedidos','ped'],['faturas','fat'],['pagar','pag'],['tracos','tr'],['insumos','ins']]);G.erro=''}catch(e){G.raw=null;G.erro=e.message||'falha';G.t=0}finally{G.carregando=false;try{render()}catch(e){}}})()}
+  (async()=>{try{G.raw=await grupoLer([['pedidos','ped'],['faturas','fat'],['pagar','pag'],['tracos','tr'],['insumos','ins'],['abastecimentos','ab']]);G.erro=''}catch(e){G.raw=null;G.erro=e.message||'falha';G.t=0}finally{G.carregando=false;try{render()}catch(e){}}})()}
 const grupoTot=base=>{const G=window.__GRUPO;if(!G.raw)return {};if(G.base!==base||!G.v){G.v=comTot(comItens(G.raw,base));G.base=base}return G.v};
 /* comissão de um item (fatura ou recebimento) */
 function comItem(x,proprio){const v=S.vend.find(y=>y.id===x.vend);if(!v)return 0;if(!(v.faixas||[]).length)return x.valor*(v.com||0)/100;grupoCarregar();const k=x.vend+'|'+x.mes;const T=(proprio[k]||0)+(grupoTot(comBase())[k]||0);return T?comVal(v,T)*x.valor/T:0}
@@ -585,7 +585,7 @@ const MODS=[
  ['receber','Contas a receber',[['receber','Contas a receber'],...FIN]],
  ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial'],['fechamento','Fechamento']]],
  ['produtos','Produtos',[['produtos','Produtos'],['servicos','Serviços']]],
- ['frota','Frota',[['frota','Frota'],['motoristas','Equipe']]]];
+ ['frota','Frota',[['frota','Frota'],['abastecimentos','Abastecimentos'],['motoristas','Equipe']]]];
 let cur='inicio',mod='inicio',REC=null,SEL=new Set(),Q={};
 const V={},R={};
 const seg=(key,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${val===v?'on':''}" data-act="seg" data-k="${key}" data-id="${v}">${l}</button>`).join('')}</div>`;
@@ -1062,6 +1062,14 @@ V.produtos=()=>{const sg=q('sg','VENDA');
 V.frota=()=>{const cst=id=>S.pag.filter(p=>p.veic===id).reduce((s,p)=>s+p.valor,0);
   return list({acts:`<button class="btn p" data-act="veNovo">${I('M12 5v14M5 12h14')}Adicionar</button><span class="small mute">Custo por m³ vem das contas a pagar lançadas no veículo.</span>`,sel:false,
     cols:[{h:'Descrição',f:f=>`<b>${esc(f.id)}</b>`,t:f=>f.id},{h:'Tipo',f:f=>esc(f.tipo)},{h:'Placa',f:f=>esc(f.placa),t:f=>f.placa},{h:'Marca / modelo',f:f=>esc(f.obs)},{h:'Motorista',f:f=>esc(f.mot),t:f=>f.mot},{h:'Km',n:1,f:f=>`${fmt0(f.km,0)}<div class="small mute">revisão ${fmt0(f.rev,0)}</div>`},{h:'m³ mês',n:1,f:f=>fmt0(f.m3||0,0)},{h:'Custos',n:1,f:f=>fmt(cst(f.id))},{h:'R$/m³',n:1,f:f=>f.m3?fmt(cst(f.id)/f.m3):'—'},{h:'Status',f:f=>chip(f.st)}],rows:S.fro,open:'veEd'})};
+/* ---------- Abastecimentos (vindos do GH; o valor pago continua no contas a pagar) ---------- */
+const abL=x=>+x.l||0,abDiesel=x=>/diesel|s10|s500|arla/i.test(x.comb||'');
+V.abastecimentos=()=>{const rows=(S.ab||[]).slice().sort((a,b)=>(b.d+(b.hora||'')).localeCompare(a.d+(a.hora||'')));const [pa,pb]=perFaixa('');const f=pa?rows.filter(r=>r.d>=pa&&r.d<=pb):rows;
+  const m={};f.forEach(x=>{const k=x.veic||x.eq||'—';m[k]=m[k]||{n:0,l:0,v:0};m[k].n++;m[k].l+=abL(x);m[k].v+=+x.valor||0});
+  const tl=f.reduce((s,x)=>s+abL(x),0),tv=f.reduce((s,x)=>s+(+x.valor||0),0);
+  const res=Object.entries(m).sort((a,b)=>b[1].v-a[1].v).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${fmt(v.l,1)}</td><td class="n">${fmt(v.v)}</td><td class="n">${v.l?fmt(v.v/v.l,3):'—'}</td></tr>`).join('');
+  return `<div class="card" style="margin-bottom:10px"><h3>Resumo por veículo no período</h3><div class="scroll"><table><thead><tr><th>Veículo</th><th class="n">Abast.</th><th class="n">Litros</th><th class="n">Valor</th><th class="n">R$/L</th></tr></thead><tbody>${res||'<tr><td colspan="5" class="empty">Nenhum abastecimento no período.</td></tr>'}</tbody><tfoot><tr><th>Total</th><th class="n">${f.length}</th><th class="n">${fmt(tl,1)}</th><th class="n">${fmt(tv)}</th><th class="n">${tl?fmt(tv/tl,3):'—'}</th></tr></tfoot></table></div><div class="cb small mute">Importados do Gestão Heavy. Servem para litros e consumo por veículo; o valor pago continua vindo do contas a pagar, sem contar em dobro.</div></div>`+
+  list({acts:'',sel:false,per:r=>r.d,cols:[{h:'Código',f:x=>esc(x.num),t:x=>x.num},{h:'Data',f:x=>br(x.d)+(x.hora?' '+esc(x.hora):''),t:x=>br(x.d)},{h:'Veículo',f:x=>`<b>${esc(x.veic||x.eq)}</b><div class="small mute">${esc(x.desc||'')}</div>`,t:x=>(x.veic||'')+' '+(x.eq||'')+' '+(x.desc||'')},{h:'Posto',f:x=>esc(x.posto),t:x=>x.posto},{h:'Combustível',f:x=>esc(String(x.comb||'').replace(/_/g,' ')),t:x=>x.comb},{h:'Litros',n:1,f:x=>fmt(abL(x),1)},{h:'Valor',n:1,f:x=>fmt(+x.valor||0)},{h:'R$/L',n:1,f:x=>abL(x)?fmt((+x.valor||0)/abL(x),3):'—'}],rows,foot:f2=>`<span>Litros: <b>${fmt(f2.reduce((s,x)=>s+abL(x),0),1)}</b> · Valor: <b>${brl(f2.reduce((s,x)=>s+(+x.valor||0),0))}</b></span>`})};
 /* ---------- Despacho: avançar carga e remessa ---------- */
 function nextRem(){const se=SERIE();let m=se?0:4830;S.ped.forEach(p=>p.cargas.forEach(c=>{if(c.rem&&(se?c.rem.startsWith('REC '+se):/^REC \d+$/.test(c.rem)))m=Math.max(m,+c.rem.replace(/\D/g,''))}));return 'REC '+se+String(m+1).padStart(se?5:6,'0')}
 function advance(pid,n){
@@ -1209,8 +1217,10 @@ function fechDados(a,b){
   const linhas=[...Object.values(it),...Object.values(outros).sort((x,y)=>y.v-x.v)];
   const g=k=>it[k]||{v:0,r:0};
   const consumo={aditivo:cons.AD1?fmt(cons.AD1,2)+' l':'',areia:cons.A01?fmt(cons.A01/dens('A01'),1)+' m³':'',britas:(cons.B0+cons.B1)?fmt(cons.B0/dens('B0')+cons.B1/dens('B1'),1)+' m³':'',cimento:cons.CPII?fmt(cons.CPII/1000,1)+' t':''};
+  const abP=(S.ab||[]).filter(x=>x.d>=a&&x.d<=b),litD=abP.filter(abDiesel).reduce((s,x)=>s+abL(x),0),litG=abP.filter(x=>!abDiesel(x)).reduce((s,x)=>s+abL(x),0);
+  if(litD)consumo.combustiveloperacional=fmt(litD,1)+' l';if(litG)consumo.combustiveladm=fmt(litG,1)+' l';
   const tv=linhas.reduce((s,x)=>s+x.v,0),tr=linhas.reduce((s,x)=>s+x.r,0),inv=g('investimento');
-  return {a,b,meses,fatur,m3,cons,consumo,linhas,tv,tr,inv,comb:g('combustiveladm').v+g('combustiveloperacional').v,agreg:g('cimento').v+g('britas').v+g('areia').v};
+  return {a,b,meses,fatur,m3,cons,consumo,litD,litG,linhas,tv,tr,inv,comb:g('combustiveladm').v+g('combustiveloperacional').v,agreg:g('cimento').v+g('britas').v+g('areia').v};
 }
 function fechHTML(D){const {fatur,m3}=D;const pc=v=>fatur?fmt(v/fatur*100,2)+'%':'—';const R=v=>'R$ '+fmt(v);const vm=m3?fatur/m3:0;
   const mesN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];const per=D.a.slice(0,7)===D.b.slice(0,7)?`${mesN[+D.a.slice(5,7)-1]}-${D.a.slice(0,4)}`:`${mesN[+D.a.slice(5,7)-1]}${D.a.slice(0,4)!==D.b.slice(0,4)?'-'+D.a.slice(0,4):''} A ${mesN[+D.b.slice(5,7)-1]}-${D.b.slice(0,4)}`;
@@ -1218,7 +1228,7 @@ function fechHTML(D){const {fatur,m3}=D;const pc=v=>fatur?fmt(v/fatur*100,2)+'%'
   const saldoV=fatur-D.tv,saldoR=fatur-D.tr,apV=saldoV+D.inv.v,apR=saldoR+D.inv.r;
   let rows='';D.linhas.forEach(x=>{const k=fechKey(x.nome);if(x.outro&&!x.v&&!x.r)return;const mat=['aditivo','areia','britas','cimento'].includes(k);
     const pcCell=k==='combustiveladm'?`<td class="pc" rowspan="2">${pc(D.comb)}</td>`:k==='combustiveloperacional'?'':`<td class="pc">${pc(x.v)}</td>`;
-    rows+=`<tr><td>${esc(x.nome)}</td><td class="n">${R(x.v)}</td><td class="n${mat?' red':''}">${R(x.r)}</td><td class="n">${mat?(D.consumo[k]||'—'):'—'}</td>${pcCell}</tr>`});
+    rows+=`<tr><td>${esc(x.nome)}</td><td class="n">${R(x.v)}</td><td class="n${mat?' red':''}">${R(x.r)}</td><td class="n">${D.consumo[k]||'—'}</td>${pcCell}</tr>`});
   const kg=v=>m3?fmt(v/m3,2):'0';
   return `<div class="fech"><table class="ft">
 <tr><th colspan="5" class="blue">RELATÓRIO ${esc(un)} - ${per}</th></tr>
@@ -1239,10 +1249,10 @@ ${rows}
 </table>
 <div class="fb"><table class="ft sm"><tr><th colspan="2" class="blue"><i>Média de agregados utilizados por m³</i></th></tr>
 <tr><td>Cimento</td><td class="b">${kg(D.cons.CPII)} kg</td></tr><tr><td>Brita</td><td class="b">${kg(D.cons.B0+D.cons.B1)} kg</td></tr><tr><td>Areia</td><td class="b">${kg(D.cons.A01)} kg</td></tr><tr><td>Aditivo</td><td class="b">${kg(D.cons.AD1)} l</td></tr>
-<tr><td>Custo do agregado</td><td class="b">R$ ${m3?fmt(D.agreg/m3):'0,00'}</td></tr><tr><td>Custo combustível</td><td class="b">R$ ${m3?fmt(D.comb/m3):'0,00'}</td></tr>
+${D.litD?`<tr><td>Diesel por m³</td><td class="b">${kg(D.litD)} l</td></tr>`:''}<tr><td>Custo do agregado</td><td class="b">R$ ${m3?fmt(D.agreg/m3):'0,00'}</td></tr><tr><td>Custo combustível</td><td class="b">R$ ${m3?fmt(D.comb/m3):'0,00'}</td></tr>
 <tr><td>MÉDIA DE CONCRETO POR MÊS</td><td class="b">${fmt(m3/D.meses,2)} m³</td></tr></table>
 <table class="ft sm2"><tr><th class="lblue">MÉDIA MENSAL DO SALDO</th></tr><tr><td class="b">R$ ${fmt(apV/D.meses)}</td></tr></table></div>
-<div class="nota">Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Valores: títulos a pagar com vencimento no período, por centro de custo. Despesa real: pagamentos (baixas) feitos no período. Consumo: produção × composição do traço de cada pedido. %: valores ÷ faturamento; no total, saldo ÷ faturamento. Emitido em ${br(today())}.</div></div>`}
+<div class="nota">Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Valores: títulos a pagar com vencimento no período, por centro de custo. Despesa real: pagamentos (baixas) feitos no período. Consumo: produção × composição do traço de cada pedido; combustível em litros vem dos abastecimentos (diesel no operacional, gasolina no ADM). %: valores ÷ faturamento; no total, saldo ÷ faturamento. Emitido em ${br(today())}.</div></div>`}
 const FECHCSS=`.fech{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;max-width:760px;margin:0 auto;font-size:11px}
 .fech .ft{width:100%;border-collapse:collapse}.fech .ft td,.fech .ft th{border:1px solid #000;padding:1px 4px;text-align:center;line-height:1.25}
 .fech .n{text-align:center;white-space:nowrap}.fech .blue{background:#1a1aff;color:#fff;font-weight:700}.fech .lblue{background:#4a86e8;color:#fff;font-weight:700;font-size:10px}
@@ -1265,7 +1275,7 @@ function fechCompHTML(Ds,O={}){const N=Ds.length;const R=v=>'R$ '+fmt(v);const P
   const desp=nomes.filter(n=>Ds.some(D=>val(D,n))).map(n=>`<tr><td class="l">${esc(n)}</td>${Ds.map(D=>{const v=val(D,n);return `<td class="n">${fmt(v)}</td><td class="n p">${P(v,D.fatur)}</td><td class="n p">${D.m3?fmt(v/D.m3):'—'}</td>`}).join('')}${N>1&&!SV?`<td class="n v ${vcls(val(Ds[N-2],n),val(Ds[N-1],n),0)}">${VAR(val(Ds[N-2],n),val(Ds[N-1],n))}</td>`:''}</tr>`).join('');
   const tot=`<tr class="tot"><td class="l">TOTAL DESPESAS</td>${Ds.map(D=>`<td class="n">${fmt(D.tv)}</td><td class="n p">${P(D.tv,D.fatur)}</td><td class="n p">${D.m3?fmt(D.tv/D.m3):'—'}</td>`).join('')}${N>1&&!SV?`<td class="n v">${VAR(Ds[N-2].tv,Ds[N-1].tv)}</td>`:''}</tr>`;
   const ag=(t,f,u)=>`<tr><td class="l">${t}</td>${Ds.map(D=>`<td class="n">${f(D)}${u}</td>`).join('')}</tr>`;const pm=(D,v)=>D.m3?fmt(v/D.m3,2):'0';
-  const agreg=ag('Cimento por m³',D=>pm(D,D.cons.CPII),' kg')+ag('Brita por m³',D=>pm(D,D.cons.B0+D.cons.B1),' kg')+ag('Areia por m³',D=>pm(D,D.cons.A01),' kg')+ag('Aditivo por m³',D=>pm(D,D.cons.AD1),' l')+ag('Consumo de cimento',D=>fmt(D.cons.CPII/1000,1),' t')+ag('Consumo de areia',D=>D.consumo.areia||'0',' ')+ag('Consumo de brita',D=>D.consumo.britas||'0',' ')+ag('Consumo de aditivo',D=>D.consumo.aditivo||'0',' ')+ag('Custo do agregado por m³',D=>'R$ '+(D.m3?fmt(D.agreg/D.m3):'0,00'),'')+ag('Custo combustível por m³',D=>'R$ '+(D.m3?fmt(D.comb/D.m3):'0,00'),'');
+  const agreg=ag('Cimento por m³',D=>pm(D,D.cons.CPII),' kg')+ag('Brita por m³',D=>pm(D,D.cons.B0+D.cons.B1),' kg')+ag('Areia por m³',D=>pm(D,D.cons.A01),' kg')+ag('Aditivo por m³',D=>pm(D,D.cons.AD1),' l')+ag('Consumo de cimento',D=>fmt(D.cons.CPII/1000,1),' t')+ag('Consumo de areia',D=>D.consumo.areia||'0',' ')+ag('Consumo de brita',D=>D.consumo.britas||'0',' ')+ag('Consumo de aditivo',D=>D.consumo.aditivo||'0',' ')+ag('Custo do agregado por m³',D=>'R$ '+(D.m3?fmt(D.agreg/D.m3):'0,00'),'')+ag('Custo combustível por m³',D=>'R$ '+(D.m3?fmt(D.comb/D.m3):'0,00'),'')+(Ds.some(D=>D.litD)?ag('Diesel consumido',D=>fmt(D.litD||0,1),' l')+ag('Diesel por m³',D=>pm(D,D.litD||0),' l'):'');
   const per=D=>D.rot?D.rot:D.a.slice(5)==='01-01'&&D.b.slice(5)==='12-31'?D.a.slice(0,4):`${br(D.a)} a ${br(D.b)}`;
   return `<div class="fech fc"><table class="ft"><tr><th colspan="${1+N+(N>1&&!SV?1:0)}" class="blue">${O.titulo?esc(O.titulo):`FECHAMENTO ${esc(un)} · ${anos.join(' × ')}`}</th></tr>
 <tr class="hd"><td class="l">RESUMO</td>${Ds.map(D=>`<td>${per(D)}</td>`).join('')}${N>1&&!SV?'<td>VARIAÇÃO</td>':''}</tr>${resumo}</table>
@@ -1273,11 +1283,11 @@ function fechCompHTML(Ds,O={}){const N=Ds.length;const R=v=>'R$ '+fmt(v);const P
 <tr class="hd"><td class="l" rowspan="2">ITENS</td>${Ds.map(D=>`<td colspan="3">${per(D)}</td>`).join('')}${N>1&&!SV?'<td rowspan="2">VAR.</td>':''}</tr><tr class="hd">${Ds.map(()=>'<td>R$</td><td>% fat.</td><td>R$/m³</td>').join('')}</tr>${desp}${tot}</table>
 <div class="fb"><table class="ft sm"><tr><th colspan="${1+N}" class="blue"><i>Consumo e agregados</i></th></tr><tr class="hd"><td class="l"></td>${Ds.map(D=>`<td>${per(D)}</td>`).join('')}</tr>${agreg}</table>
 <div class="nota" style="flex:1">Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Despesas lançadas: títulos a pagar com vencimento no período, por centro de custo; pagas: baixas no período. % sobre o faturamento; R$/m³ sobre a produção. ${SV?'Grupo: soma de SJE e MON. ':'Variação: último período contra o anterior (verde = melhora, vermelho = piora). '}Consumo: produção × composição do traço de cada pedido. Emitido em ${br(today())}.</div></div></div>`}
-function fechOutro(a,b){const R=window.__GRUPOF.raw;if(!R)return null;const bak={fat:S.fat,ped:S.ped,pag:S.pag,tr:S.tr,ins:S.ins,hist:S.hist};
-  try{Object.assign(S,{fat:R.fat,ped:R.ped,pag:R.pag,tr:R.tr,ins:R.ins,hist:[]});return fechDados(a,b)}finally{Object.assign(S,bak)}}
+function fechOutro(a,b){const R=window.__GRUPOF.raw;if(!R)return null;const bak={fat:S.fat,ped:S.ped,pag:S.pag,tr:S.tr,ins:S.ins,hist:S.hist,ab:S.ab};
+  try{Object.assign(S,{fat:R.fat,ped:R.ped,pag:R.pag,tr:R.tr,ins:R.ins,hist:[],ab:R.ab||[]});return fechDados(a,b)}finally{Object.assign(S,bak)}}
 function fechSoma(A,B){const linhas=[];[...A.linhas,...B.linhas].forEach(x=>{const o=linhas.find(y=>y.nome===x.nome);if(o){o.v+=x.v;o.r+=x.r}else linhas.push({...x})});
   const cons={};Object.keys(A.cons).forEach(k=>cons[k]=(A.cons[k]||0)+(B.cons[k]||0));const f=(x,u,d)=>x?fmt(x/d,1)+u:'';
-  return {...A,fatur:A.fatur+B.fatur,m3:A.m3+B.m3,cons,consumo:{aditivo:cons.AD1?fmt(cons.AD1,2)+' l':'',areia:f(cons.A01,' m³',1500),britas:(cons.B0+cons.B1)?fmt(cons.B0/1380+cons.B1/1440,1)+' m³':'',cimento:f(cons.CPII,' t',1000)},linhas,tv:A.tv+B.tv,tr:A.tr+B.tr,inv:{v:A.inv.v+B.inv.v,r:A.inv.r+B.inv.r},comb:A.comb+B.comb,agreg:A.agreg+B.agreg}}
+  return {...A,fatur:A.fatur+B.fatur,m3:A.m3+B.m3,cons,consumo:{aditivo:cons.AD1?fmt(cons.AD1,2)+' l':'',areia:f(cons.A01,' m³',1500),britas:(cons.B0+cons.B1)?fmt(cons.B0/1380+cons.B1/1440,1)+' m³':'',cimento:f(cons.CPII,' t',1000),...((A.litD||B.litD)?{combustiveloperacional:fmt((A.litD||0)+(B.litD||0),1)+' l'}:{}),...((A.litG||B.litG)?{combustiveladm:fmt((A.litG||0)+(B.litG||0),1)+' l'}:{})},litD:(A.litD||0)+(B.litD||0),litG:(A.litG||0)+(B.litG||0),linhas,tv:A.tv+B.tv,tr:A.tr+B.tr,inv:{v:A.inv.v+B.inv.v,r:A.inv.r+B.inv.r},comb:A.comb+B.comb,agreg:A.agreg+B.agreg}}
 V.fechamento=()=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fp=q('fp','sem');
   const semA=m<=6?`${y}-01-01`:`${y}-07-01`,semB=m<=6?`${y}-06-30`:`${y}-12-31`,semAntA=m<=6?`${y-1}-07-01`:`${y}-01-01`,semAntB=m<=6?`${y-1}-12-31`:`${y}-06-30`;
   const P={atual:[mesIni(0),mesFim(0)],ant:[mesIni(-1),mesFim(-1)],tri:[mesIni(-2),mesFim(0)],sem:[semA,semB],semant:[semAntA,semAntB],ano:[y+'-01-01',y+'-12-31']};
@@ -1753,7 +1763,7 @@ function grupoAtual(){if(!USRINFO||USRINFO.gerente||MODE!=='db')return null;cons
   const id=a?.grupo||PERFIL_GRUPO[norm(USRINFO.perfil||'')];return gs.find(g=>g.id===id)||{id:'_sem',nome:'Sem grupo',perm:{}}}
 function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if(!x)return false;return p==='v'?!!x.v:p==='c'?!!x.c:p==='a'?!!x.a:!!x.x?.[p]}
 const CFGV=['config','usuarios','grupos'];
-const VMOD={motoristas:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
+const VMOD={motoristas:'frota',abastecimentos:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
 const modDe=v=>VMOD[v]||MODS.find(([,,tb])=>tb.some(t=>t[0]===v))?.[0];
 function viewOk(v){const g=grupoAtual();if(!g)return true;if(v==='inicio'||!v)return !g.soMotorista&&['pagar','receber','indicadores'].some(k=>pode(k,'v'));if(g.soMotorista)return v==='motorista';
   const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');return pode(m,'v')}
