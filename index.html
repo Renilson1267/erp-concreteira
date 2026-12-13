@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261213170923';</script><script>
+<script>window.__BUILD='20261213221025';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -208,9 +208,23 @@ function sair(){token='';user=null;guarda();location.reload()}
 /* ---------- banco: coleções com onSnapshot, doc().set() e doc().delete() ---------- */
 const store={},ouv={},prontos=new Set();let carregado=null;
 function avisa(col){(ouv[col]||[]).forEach(f=>{clearTimeout(f.t);f.t=setTimeout(()=>f.cb({docs:Object.values(store[col]||{}).map(r=>({id:r.chave,data:()=>r.data||{}}))}),40)})}
-async function carregar(){const todos=[];let page=1;
-  for(;;){const j=await api(`/api/collections/${COL}/records?page=${page}&perPage=500&skipTotal=1&sort=col`);todos.push(...j.items);if(j.items.length<500)break;page++}
-  todos.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r;if(r.updated>ultAtu)ultAtu=r.updated});ultCarga=Date.now()}
+/* cópia local (IndexedDB): o app abre na hora com a última cópia e atualiza em segundo plano */
+const IDBK=()=>'snap:'+PB+'|'+COL+'|'+(user?.id||'');
+function idb(){return new Promise((ok,er)=>{try{const r=indexedDB.open('erp-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)}catch(e){er(e)}})}
+async function idbGet(k){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function idbSet(k,v){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=ok;t.onabort=ok})}catch(e){}}
+let sujo=false;function salvarCopia(){sujo=false;const recs=[];Object.values(store).forEach(m=>Object.values(m).forEach(r=>recs.push({id:r.id,col:r.col,chave:r.chave,data:r.data,updated:r.updated})));return idbSet(IDBK(),{t:Date.now(),ult:ultAtu,recs})}
+setInterval(()=>{if(sujo&&ultCarga)salvarCopia()},180000);
+async function carregar(){const pg=p=>api(`/api/collections/${COL}/records?page=${p}&perPage=500&sort=col${p===1?'':'&skipTotal=1'}`);
+  const j1=await pg(1),todos=[...j1.items],tp=j1.totalPages||1;let prox=2;
+  await Promise.all(Array.from({length:Math.min(4,Math.max(0,tp-1))},async()=>{while(prox<=tp){const p=prox++;const j=await pg(p);todos.push(...j.items)}}));
+  const novo={};let ult='';todos.forEach(r=>{(novo[r.col]=novo[r.col]||{})[r.chave]=r;if(r.updated>ult)ult=r.updated});
+  Object.keys(store).forEach(k=>delete store[k]);Object.assign(store,novo);if(ult>ultAtu)ultAtu=ult;ultCarga=Date.now();salvarCopia()}
+async function inicial(){const c=await idbGet(IDBK());
+  if(c&&c.recs&&Date.now()-c.t<3*864e5){c.recs.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r});ultAtu=c.ult||'';
+    /* abre já com a cópia; a carga completa roda em segundo plano e corrige o que mudou ou foi apagado */
+    setTimeout(()=>carregar().then(()=>Object.keys(ouv).forEach(avisa)).catch(e=>console.warn('recarga',e)),300);return}
+  return carregar()}
 /* ao reconectar: busca só o que mudou (economiza o limite de acessos); recarga completa no máximo a cada 2 h */
 let ultAtu='',ultCarga=0;
 async function atualizar(){if(!ultAtu||Date.now()-ultCarga>120*60000)return carregar();let page=1;const f=encodeURIComponent(`updated>="${ultAtu}"`);
@@ -222,7 +236,7 @@ async function tempoReal(){if(window.__pbES&&window.__pbES.readyState!==2)return
     try{await api('/api/realtime',{method:'POST',json:{clientId:id,subscriptions:[COL+'/*']}})}catch(e){console.warn('realtime',e)}
     if(prontos.has('reconectar'))atualizar().then(()=>Object.keys(ouv).forEach(avisa)).catch(()=>{});prontos.add('reconectar')});
   es.addEventListener(COL+'/*',ev=>{const {action,record:r}=JSON.parse(ev.data);const s=(store[r.col]=store[r.col]||{});
-    if(action==='delete')delete s[r.chave];else{s[r.chave]=r;if(r.updated>ultAtu)ultAtu=r.updated}avisa(r.col)});
+    if(action==='delete')delete s[r.chave];else{s[r.chave]=r;if(r.updated>ultAtu)ultAtu=r.updated}sujo=true;avisa(r.col)});
   es.onerror=()=>{if(es.readyState===2){setTimeout(tempoReal,espera);espera=Math.min(espera*2,300000)}};
   window.__pbES=es}
 /* gravação em lote: junta as alterações e envia num só pedido (Batch API do PocketBase), para não estourar o limite de pedidos por hora */
@@ -240,7 +254,7 @@ async function enviarLote(lote){
       if(e.status===400||e.status===403||e.status===404)loteOk=false;else{lote.forEach(it=>it.rej(e));return}}}
   for(const it of lote){try{await umPorUm(it);it.res()}catch(e){it.rej(e)}}}
 const db={collection(col){return {
-  onSnapshot(cb,err){(ouv[col]=ouv[col]||[]).push({cb});(carregado=carregado||carregar().then(r=>{tempoReal();return r})).then(()=>avisa(col)).catch(e=>{console.error(e);err&&err(e)});return ()=>{ouv[col]=ouv[col].filter(x=>x.cb!==cb)}},
+  onSnapshot(cb,err){(ouv[col]=ouv[col]||[]).push({cb});(carregado=carregado||inicial().then(r=>{tempoReal();return r})).then(()=>avisa(col)).catch(e=>{console.error(e);err&&err(e)});return ()=>{ouv[col]=ouv[col].filter(x=>x.cb!==cb)}},
   doc(chave){const id=rid(col+'/'+chave);return {
     set(data){return enfileirar(col,chave,id,data).then(r=>{try{window.__espelho?.(col,chave,data)}catch(e){}return r})},
     async delete(){const old=store[col]?.[chave]?.data;try{await api(`/api/collections/${COL}/records/${id}`,{method:'DELETE'})}catch(e){if(e.status!==404)throw e}if(store[col])delete store[col][chave];try{window.__espelho?.(col,chave,null,old)}catch(e){}}}}}}};
