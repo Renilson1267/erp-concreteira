@@ -69,6 +69,6 @@ XA.orcBaixar=(b,id)=>{const p=S.ped.find(x=>x.id===id);baixar(`Proposta ${p.id.r
 XA.orcZap=(b,id)=>{const p=S.ped.find(x=>x.id===id),txt=orcTexto(p,ORCOP),f=b.dataset.f;copiar(txt,'Resumo copiado. Anexe o PDF da proposta na conversa.');
   const n=f?(f.length<=11?'55'+f:f):'';try{window.open(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,'_blank','noopener')}catch(e){}};
 
-XA.fechPrint=async()=>{const h=fechHTML(window.__FECH);let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
+XA.fechPrint=async()=>{const h=window.__FECHC?fechCompHTML(window.__FECHC):fechHTML(window.__FECH);let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
   pa.innerHTML=`<style>${FECHCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${h}`;
   try{if(DESK?.window?.print)await DESK.window.print();else window.print()}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}};
