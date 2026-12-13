@@ -124,7 +124,7 @@ const REL={
         (t.hist||[]).filter(h=>!h.est&&!h.ant&&dentro(h.d)).forEach(h=>out.push({e:'6. Recebimentos (caixa)',doc:t.num,d:h.d,cli:t.emp,m3:0,v:+h.valor||0}))});
       return out},dt:x=>x.d,
     g:{Etapa:x=>x.e,Cliente:x=>empN(x.cli),'Mês':x=>mes(x.d)},
-    v:[['Quantidade',()=>1,fmt0],['m³',x=>x.m3,v=>fmt(v,1)],['Valor',x=>x.v,fmt]],det:x=>[x.e,x.doc,br(x.d),empN(x.cli)]},
+    v:[['Pedidos R$',x=>x.e[0]==='1'?x.v:0,fmt],['Produção m³',x=>x.e[0]==='2'?x.m3:0,v=>fmt(v,1)],['Produção R$',x=>x.e[0]==='2'?x.v:0,fmt],['Faturado R$',x=>x.e[0]==='3'?x.v:0,fmt],['Títulos emitidos R$',x=>x.e[0]==='4'?x.v:0,fmt],['Títulos a vencer R$',x=>x.e[0]==='5'?x.v:0,fmt],['Recebido R$',x=>x.e[0]==='6'?x.v:0,fmt],['Pendências',x=>/^[789]/.test(x.e)?1:0,fmt0]],det:x=>[x.e,x.doc,br(x.d),empN(x.cli)]},
   comercial:{t:'Vendas (pedidos)',src:(a,b)=>S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&p.data>=a&&p.data<=b),dt:p=>p.data,
     g:{Cliente:p=>empN(p.cli),Vendedor:p=>vendN(p.vend)||'Sem vendedor','Traço':p=>trc(p.tr)?.cod||p.tr,Cidade:p=>`${p.cidade||'—'}/${p.uf||''}`,Dia:p=>br(p.data),'Mês':p=>mes(p.data)},
     v:[['Pedidos',()=>1,fmt0],['m³',p=>p.vol,fmt0],['Valor',p=>pedValor(p),fmt]],det:p=>[p.id,br(p.data),empN(p.cli),trc(p.tr)?.cod,vendN(p.vend)]},
