@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261213222301';</script><script>
+<script>window.__BUILD='20261213222550';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -879,7 +879,7 @@ V.despacho=()=>{
    ${p.cargas.map(c=>{const e=elapsed(c),act=['Carregando','Em trânsito','Na obra'].includes(c.st),late=act&&e>=AVISO,i=ST.indexOf(c.st);
     return `<div class="load${late?' late':''}"><div class="num">${c.n}</div><div><b>${fmt0(c.vol)} m³</b> ${chip(c.st)} ${c.cam?`<span class="small">${c.cam} · ${esc(c.mot)}</span>`:''}<div class="small mute">${c.sai?`${c.rem} · saída ${c.hs}${c.hChe?` · chegada ${c.hChe}`:''}${c.hDesc?` · fim descarga ${c.hDesc}`:''}${c.slumpM!=null?` · slump ${fmt0(c.slumpM)} cm`:''}${c.agua?` · <b style="color:var(--warn)">+${fmt0(c.agua)} L água</b>`:''}${act?` · <b style="color:${late?'var(--bad)':'inherit'}">${e} min</b> desde a mistura`:''}`:`Previsto ${toHM(plan(p,c))}`}</div></div><div class="bar1" style="grid-column:2">${c.rem?`<button class="btn" data-act="os" data-id="${esc(p.id)}" data-n="${c.n}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}OS 2 vias</button><button class="btn" data-act="rem" data-id="${p.id}" data-n="${c.n}">Remessa</button>`:''}${i<ST.length-1?`<button class="btn ${i===0?'p':'w'}" data-act="adv" data-id="${p.id}" data-n="${c.n}">${i===0?'Carregar':'→ '+ST[i+1]}</button>`:''}</div></div>`}).join('')}`}
   return `<div class="card"><h3>Acompanhamento de hoje <span class="small mute">Concreto tem ${LIMITE} min da mistura ao lançamento; alerta aos ${AVISO}.${pend?` · <a href="#aprovacao">${pend} pedido(s) aguardando aprovação</a>`:''}</span></h3><div class="cb">${gantt(tp)}</div></div>
-  <div class="grid2"><div class="card">${det}</div><div class="card"><h3>Frota agora</h3><table class="stack"><thead><tr><th>Veículo</th><th>Motorista</th><th>Status</th></tr></thead><tbody>${S.fro.map(f=>`<tr><td><b>${esc(f.id)}</b> <span class="small mute">${esc(f.placa)}</span></td><td>${esc(f.mot)}</td><td>${chip(f.st)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  <div class="grid2"><div class="card">${det}</div><div class="card"><h3>Frota agora</h3><table class="stack"><thead><tr><th>Veículo</th><th>Motorista</th><th>Status</th></tr></thead><tbody>${froVis().map(f=>`<tr><td><b>${esc(f.id)}</b> <span class="small mute">${esc(f.placa)}</span></td><td>${esc(f.mot)}</td><td>${chip(f.st)}</td></tr>`).join('')}</tbody></table></div></div>`;
 };
 V.calendario=()=>{const base=q('w',today()),[y,m,d]=base.split('-').map(Number),dt=new Date(y,m-1,d),mon=addD(base,-((dt.getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(mon,i));
   const nm=['seg','ter','qua','qui','sex','sáb','dom'];
@@ -1071,7 +1071,7 @@ V.produtos=()=>{const sg=q('sg','VENDA');
 /* ---------- Frota ---------- */
 V.frota=()=>{const cst=id=>S.pag.filter(p=>p.veic===id).reduce((s,p)=>s+p.valor,0);
   return list({acts:`<button class="btn p" data-act="veNovo">${I('M12 5v14M5 12h14')}Adicionar</button><span class="small mute">Custo por m³ vem das contas a pagar lançadas no veículo.</span>`,sel:false,
-    cols:[{h:'Descrição',f:f=>`<b>${esc(f.id)}</b>`,t:f=>f.id},{h:'Tipo',f:f=>esc(f.tipo)},{h:'Placa',f:f=>esc(f.placa),t:f=>f.placa},{h:'Marca / modelo',f:f=>esc(f.obs)},{h:'Motorista',f:f=>esc(f.mot),t:f=>f.mot},{h:'Km',n:1,f:f=>`${fmt0(f.km,0)}<div class="small mute">revisão ${fmt0(f.rev,0)}</div>`},{h:'m³ mês',n:1,f:f=>fmt0(f.m3||0,0)},{h:'Custos',n:1,f:f=>fmt(cst(f.id))},{h:'R$/m³',n:1,f:f=>f.m3?fmt(cst(f.id)/f.m3):'—'},{h:'Status',f:f=>chip(f.st)}],rows:S.fro,open:'veEd'})};
+    cols:[{h:'Descrição',f:f=>`<b>${esc(f.id)}</b>`,t:f=>f.id},{h:'Tipo',f:f=>esc(f.tipo)},{h:'Placa',f:f=>esc(f.placa),t:f=>f.placa},{h:'Marca / modelo',f:f=>esc(f.obs)},{h:'Motorista',f:f=>esc(f.mot),t:f=>f.mot},{h:'Km',n:1,f:f=>`${fmt0(f.km,0)}<div class="small mute">revisão ${fmt0(f.rev,0)}</div>`},{h:'m³ mês',n:1,f:f=>fmt0(f.m3||0,0)},{h:'Custos',n:1,f:f=>fmt(cst(f.id))},{h:'R$/m³',n:1,f:f=>f.m3?fmt(cst(f.id)/f.m3):'—'},{h:'Status',f:f=>chip(f.st)}],rows:froVis(),open:'veEd'})};
 /* ---------- Abastecimentos (vindos do GH; o valor pago continua no contas a pagar) ---------- */
 const abL=x=>+x.l||0,abDiesel=x=>/diesel|s10|s500|arla/i.test(x.comb||'');
 V.abastecimentos=()=>{const rows=(S.ab||[]).slice().sort((a,b)=>(b.d+(b.hora||'')).localeCompare(a.d+(a.hora||'')));const [pa,pb]=perFaixa('');const f=pa?rows.filter(r=>r.d>=pa&&r.d<=pb):rows;
@@ -1801,10 +1801,13 @@ function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if
 const CFGV=['config','usuarios','grupos'];
 const VMOD={motoristas:'frota',abastecimentos:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
 /* relatórios mostram valores: o grupo Operacional (balanceiros) só vê se a opção estiver marcada; os outros grupos veem, a menos que esteja desmarcada */
+/* balanceiro (grupo Operacional) vê só as betoneiras na frota */
+const soBet=()=>grupoAtual()?.id==='grupo-operacional';
+const froVis=()=>soBet()?S.fro.filter(f=>String(f.tipo||'').startsWith('Betoneira')):S.fro;
 function relOk(m){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m]?.x||{};return g.id==='grupo-operacional'?x.relatorios===true:x.relatorios!==false}
 const modDe=v=>VMOD[v]||MODS.find(([,,tb])=>tb.some(t=>t[0]===v))?.[0];
 function viewOk(v){const g=grupoAtual();if(!g)return true;if(v==='inicio'||!v)return !g.soMotorista&&['pagar','receber','indicadores'].some(k=>pode(k,'v'));if(g.soMotorista)return v==='motorista';
-  const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');if(/^rel-/.test(v)&&!relOk(m))return false;return pode(m,'v')}
+  const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');if(/^rel-/.test(v)&&!relOk(m))return false;if(v==='abastecimentos'&&soBet())return false;return pode(m,'v')}
 const modOk=k=>{const m=MODS.find(x=>x[0]===k);return m&&m[2].some(t=>viewOk(t[0]))};
 const viewInicial=()=>{const g=grupoAtual();if(!g||viewOk('inicio'))return 'inicio';if(g.inicio&&viewOk(g.inicio))return g.inicio;if(g.soMotorista)return 'motorista';for(const [,,tb] of MODS)for(const [v] of tb)if(viewOk(v))return v;return 'semacesso'};
 V.semacesso=()=>{const g=grupoAtual();return `<div class="card"><div class="cb"><h3 style="margin-top:0">${g?.bloq?'Usuário inativo':'Sem permissão de acesso'}</h3>${g?.bloq?'Seu acesso foi desativado.':'Seu usuário ainda não tem um grupo de acesso.'} Peça ao gerente para ajustar em Configurações → Usuários.</div></div>`};

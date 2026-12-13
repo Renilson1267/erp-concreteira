@@ -25,10 +25,13 @@ function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if
 const CFGV=['config','usuarios','grupos'];
 const VMOD={motoristas:'frota',abastecimentos:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
 /* relatórios mostram valores: o grupo Operacional (balanceiros) só vê se a opção estiver marcada; os outros grupos veem, a menos que esteja desmarcada */
+/* balanceiro (grupo Operacional) vê só as betoneiras na frota */
+const soBet=()=>grupoAtual()?.id==='grupo-operacional';
+const froVis=()=>soBet()?S.fro.filter(f=>String(f.tipo||'').startsWith('Betoneira')):S.fro;
 function relOk(m){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m]?.x||{};return g.id==='grupo-operacional'?x.relatorios===true:x.relatorios!==false}
 const modDe=v=>VMOD[v]||MODS.find(([,,tb])=>tb.some(t=>t[0]===v))?.[0];
 function viewOk(v){const g=grupoAtual();if(!g)return true;if(v==='inicio'||!v)return !g.soMotorista&&['pagar','receber','indicadores'].some(k=>pode(k,'v'));if(g.soMotorista)return v==='motorista';
-  const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');if(/^rel-/.test(v)&&!relOk(m))return false;return pode(m,'v')}
+  const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');if(/^rel-/.test(v)&&!relOk(m))return false;if(v==='abastecimentos'&&soBet())return false;return pode(m,'v')}
 const modOk=k=>{const m=MODS.find(x=>x[0]===k);return m&&m[2].some(t=>viewOk(t[0]))};
 const viewInicial=()=>{const g=grupoAtual();if(!g||viewOk('inicio'))return 'inicio';if(g.inicio&&viewOk(g.inicio))return g.inicio;if(g.soMotorista)return 'motorista';for(const [,,tb] of MODS)for(const [v] of tb)if(viewOk(v))return v;return 'semacesso'};
 V.semacesso=()=>{const g=grupoAtual();return `<div class="card"><div class="cb"><h3 style="margin-top:0">${g?.bloq?'Usuário inativo':'Sem permissão de acesso'}</h3>${g?.bloq?'Seu acesso foi desativado.':'Seu usuário ainda não tem um grupo de acesso.'} Peça ao gerente para ajustar em Configurações → Usuários.</div></div>`};

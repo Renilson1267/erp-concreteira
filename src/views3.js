@@ -71,7 +71,7 @@ V.produtos=()=>{const sg=q('sg','VENDA');
 /* ---------- Frota ---------- */
 V.frota=()=>{const cst=id=>S.pag.filter(p=>p.veic===id).reduce((s,p)=>s+p.valor,0);
   return list({acts:`<button class="btn p" data-act="veNovo">${I('M12 5v14M5 12h14')}Adicionar</button><span class="small mute">Custo por m³ vem das contas a pagar lançadas no veículo.</span>`,sel:false,
-    cols:[{h:'Descrição',f:f=>`<b>${esc(f.id)}</b>`,t:f=>f.id},{h:'Tipo',f:f=>esc(f.tipo)},{h:'Placa',f:f=>esc(f.placa),t:f=>f.placa},{h:'Marca / modelo',f:f=>esc(f.obs)},{h:'Motorista',f:f=>esc(f.mot),t:f=>f.mot},{h:'Km',n:1,f:f=>`${fmt0(f.km,0)}<div class="small mute">revisão ${fmt0(f.rev,0)}</div>`},{h:'m³ mês',n:1,f:f=>fmt0(f.m3||0,0)},{h:'Custos',n:1,f:f=>fmt(cst(f.id))},{h:'R$/m³',n:1,f:f=>f.m3?fmt(cst(f.id)/f.m3):'—'},{h:'Status',f:f=>chip(f.st)}],rows:S.fro,open:'veEd'})};
+    cols:[{h:'Descrição',f:f=>`<b>${esc(f.id)}</b>`,t:f=>f.id},{h:'Tipo',f:f=>esc(f.tipo)},{h:'Placa',f:f=>esc(f.placa),t:f=>f.placa},{h:'Marca / modelo',f:f=>esc(f.obs)},{h:'Motorista',f:f=>esc(f.mot),t:f=>f.mot},{h:'Km',n:1,f:f=>`${fmt0(f.km,0)}<div class="small mute">revisão ${fmt0(f.rev,0)}</div>`},{h:'m³ mês',n:1,f:f=>fmt0(f.m3||0,0)},{h:'Custos',n:1,f:f=>fmt(cst(f.id))},{h:'R$/m³',n:1,f:f=>f.m3?fmt(cst(f.id)/f.m3):'—'},{h:'Status',f:f=>chip(f.st)}],rows:froVis(),open:'veEd'})};
 /* ---------- Abastecimentos (vindos do GH; o valor pago continua no contas a pagar) ---------- */
 const abL=x=>+x.l||0,abDiesel=x=>/diesel|s10|s500|arla/i.test(x.comb||'');
 V.abastecimentos=()=>{const rows=(S.ab||[]).slice().sort((a,b)=>(b.d+(b.hora||'')).localeCompare(a.d+(a.hora||'')));const [pa,pb]=perFaixa('');const f=pa?rows.filter(r=>r.d>=pa&&r.d<=pb):rows;
