@@ -11,6 +11,7 @@ function alerts(){
   S.fro.forEach(f=>{if(f.km>=f.rev-1000)a.push(['var(--warn)',`${f.id} perto da revisão (${fmt0(f.km,0)} de ${fmt0(f.rev,0)} km).`,'frota'])});
   const pa=S.ped.filter(p=>p.stage==='PED'&&p.st==='Aberto'&&p.aprov?.st==='Pendente').length;if(pa)a.push(['var(--warn)',`${pa} pedido(s) aguardando aprovação do gerente.`,'aprovacao']);
   const nr=S.ped.flatMap(p=>p.cargas.filter(c=>c.rem&&!c.fat&&c.st!=='Carregando')).length;if(nr)a.push(['var(--blue)',`${nr} remessa(s) aguardando faturamento.`,'faturamento']);
+  const n7=S.ped.flatMap(p=>p.cargas.filter(c=>c.rem&&!c.fat&&c.sai&&c.sai<Date.now()-7*864e5)).length;if(n7)a.push(['var(--bad)',`${n7} remessa(s) entregue(s) há mais de 7 dias sem fatura.`,'faturamento']);
   return a;
 }
 function gantt(list){
@@ -168,6 +169,8 @@ function pedSalvar(f){
   const {p,cli}=pedCapture(f);
   if(!cli){toast('Escolha um cliente da lista.');return}
   if(!(p.vol>0)){toast('Informe a quantidade.');return}
+  if(p.stage!=='ORC'&&!p.cond){toast('Escolha a condição de pagamento.');return}
+  if(p.stage!=='ORC'&&!p.vend&&S.vend.length){toast('Escolha o vendedor.');return}
   delete p.precoDig;p.itens=(p.itens||[]).filter(i=>i.qtd>0);if(p.conc)p.conc=p.conc.filter(c=>c.tr&&c.vol>0);
   if(p.ida+DESC_MIN>LIMITE)toast(`Atenção: trajeto passa de ${LIMITE} min de vida útil do concreto.`);
   if(!REC.id){p.id=nextPed();Object.assign(p,carimbo());if(p.stage==='PED')p.aprov={st:'Pendente'};S.ped.push(p);REC={v:'ped',id:p.id};delete REC.novo}

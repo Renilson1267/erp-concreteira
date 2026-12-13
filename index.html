@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261213023919';</script><script>
+<script>window.__BUILD='20261213104624';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -616,6 +616,7 @@ function alerts(){
   S.fro.forEach(f=>{if(f.km>=f.rev-1000)a.push(['var(--warn)',`${f.id} perto da revisão (${fmt0(f.km,0)} de ${fmt0(f.rev,0)} km).`,'frota'])});
   const pa=S.ped.filter(p=>p.stage==='PED'&&p.st==='Aberto'&&p.aprov?.st==='Pendente').length;if(pa)a.push(['var(--warn)',`${pa} pedido(s) aguardando aprovação do gerente.`,'aprovacao']);
   const nr=S.ped.flatMap(p=>p.cargas.filter(c=>c.rem&&!c.fat&&c.st!=='Carregando')).length;if(nr)a.push(['var(--blue)',`${nr} remessa(s) aguardando faturamento.`,'faturamento']);
+  const n7=S.ped.flatMap(p=>p.cargas.filter(c=>c.rem&&!c.fat&&c.sai&&c.sai<Date.now()-7*864e5)).length;if(n7)a.push(['var(--bad)',`${n7} remessa(s) entregue(s) há mais de 7 dias sem fatura.`,'faturamento']);
   return a;
 }
 function gantt(list){
@@ -773,6 +774,8 @@ function pedSalvar(f){
   const {p,cli}=pedCapture(f);
   if(!cli){toast('Escolha um cliente da lista.');return}
   if(!(p.vol>0)){toast('Informe a quantidade.');return}
+  if(p.stage!=='ORC'&&!p.cond){toast('Escolha a condição de pagamento.');return}
+  if(p.stage!=='ORC'&&!p.vend&&S.vend.length){toast('Escolha o vendedor.');return}
   delete p.precoDig;p.itens=(p.itens||[]).filter(i=>i.qtd>0);if(p.conc)p.conc=p.conc.filter(c=>c.tr&&c.vol>0);
   if(p.ida+DESC_MIN>LIMITE)toast(`Atenção: trajeto passa de ${LIMITE} min de vida útil do concreto.`);
   if(!REC.id){p.id=nextPed();Object.assign(p,carimbo());if(p.stage==='PED')p.aprov={st:'Pendente'};S.ped.push(p);REC={v:'ped',id:p.id};delete REC.novo}
@@ -1303,7 +1306,12 @@ const relPlaca=c=>c.placa||S.fro.find(f=>f.id===c.cam)?.placa||c.cam||'—';
 const relBomb=p=>{const b=p.bomba||{};return b.op||(b.emp?empN(b.emp):'')||(b.veic?(S.fro.find(f=>f.id===b.veic)?.placa||b.veic):'')||'Sem bomba'};
 const relEnd=p=>p?((p.obra||p.end||'—')+(p.cidade?' · '+p.cidade:'')):'—';
 const relPedFat=f=>S.ped.find(p=>p.id===f.ped);
+const relAtraso=t=>Math.max(0,Math.round((new Date(today())-new Date(t.venc))/864e5));
+const relFaixa=t=>{const d=relAtraso(t);return d<=30?'1 a 30 dias':d<=60?'31 a 60 dias':d<=90?'61 a 90 dias':'Mais de 90 dias'};
 const REL={
+  cobranca:{t:'Cobrança (vencidos)',src:()=>S.rec.filter(t=>saldo(t)>=1&&t.venc<today()),dt:t=>t.venc,so:{},
+    g:{Cliente:t=>empN(t.emp),'Faixa de atraso':t=>relFaixa(t),'Mês de vencimento':t=>mes(t.venc),Vendedor:t=>{const p=S.ped.find(x=>(x.cargas||[]).some(c=>c.fat&&String(c.fat).replace(/\D/g,'')===String(t.num||'').replace(/\D/g,'')));return vendN(p?.vend)||'—'}},
+    v:[['Títulos',()=>1,fmt0],['Saldo vencido',t=>saldo(t),fmt],['Média de dias em atraso',t=>relAtraso(t),v=>fmt0(v,0)+' dias']],det:t=>[t.num,br(t.venc),empN(t.emp),relAtraso(t)+' dias']},
   remessas:{t:'Produção (remessas)',src:(a,b)=>S.ped.flatMap(p=>(p.cargas||[]).filter(c=>c.sai&&c.rem).map(c=>({p,c,d:ymd(new Date(c.sai))}))).filter(x=>x.d>=a&&x.d<=b),dt:x=>x.d,
     g:{Empresa:x=>empN(x.p.cli),'Endereço':x=>relEnd(x.p),Data:x=>br(x.d),'Mês':x=>mes(x.d),Forma:x=>tabN(x.p.forma)||x.p.forma||'—','CFOP / tipo':x=>x.c.cfop||x.p.cfop||x.p.fat||'—',Motorista:x=>x.c.mot||'—',Placa:x=>relPlaca(x.c),Vendedor:x=>vendN(x.p.vend)||'Sem vendedor',Bombista:x=>relBomb(x.p),'Traço':x=>trc(x.p.tr)?.cod||x.p.tr||'—','Centro de custo':x=>x.p.cc||'—',Pedido:x=>x.p.id,'Situação':x=>x.c.fat?'Faturada':'A faturar'},
     v:[['Remessas',()=>1,fmt0],['m³',x=>+x.c.vol||0,v=>fmt(v,1)],['Valor',x=>(+x.c.vol||0)*(+x.p.preco||0),fmt]],det:x=>[x.c.rem,br(x.d),empN(x.p.cli),relEnd(x.p),trc(x.p.tr)?.cod||'',x.c.mot||'',relPlaca(x.c),x.c.fat||'A faturar']},
@@ -1327,8 +1335,8 @@ const REL={
   frota:{t:'Custo da frota',src:(a,b)=>S.pag.filter(t=>t.veic&&t.emi>=a&&t.emi<=b),dt:t=>t.emi,g:{'Veículo':t=>t.veic,Conta:t=>tabN(t.conta)||'—',Fornecedor:t=>empN(t.emp)},v:[['Lançamentos',()=>1,fmt0],['Valor',t=>t.valor,fmt]],det:t=>[t.num,br(t.emi),t.veic,tabN(t.conta)]},
   laboratorio:{t:'Corpos de prova',src:(a,b)=>S.cps.filter(c=>c.mold>=a&&c.mold<=b),dt:c=>c.mold,g:{Status:c=>cpSt(c),Idade:c=>c.idade+' dias',Pedido:c=>c.ped,'Fck':c=>'fck '+c.fck},v:[['CPs',()=>1,fmt0],['Rompidos',c=>c.res!=null?1:0,fmt0],['Conformes',c=>cpSt(c)==='Conforme'?1:0,fmt0]],det:c=>[c.ped+' · '+c.c,br(c.mold),c.idade+' d',c.res??'—']}
 };
-const RELDH={comercial:['Pedido','Data','Cliente','Traço','Vendedor'],orcamentos:['Orçamento','Data','Cliente','Status'],producao:['Remessa','Saída','Cliente','Betoneira','Motorista'],remessas:['Remessa','Data','Empresa','Endereço','Traço','Motorista','Placa','Fatura'],faturamento:['Fatura','Emissão','Cliente','Pedido'],receber:['Título','Vencimento','Cliente','Status'],recebimentos:['Título','Data','Cliente','Forma'],pagar:['Título','Vencimento','Credor','Status'],pagamentos:['Título','Data','Credor','Forma'],compras:['Ordem','Data','Fornecedor','Insumo'],frota:['Documento','Emissão','Veículo','Conta'],laboratorio:['Pedido · carga','Moldagem','Idade','MPa']};
-const RELMOD={comercial:['comercial','orcamentos'],producao:['producao','remessas'],faturamento:['remessas','faturamento'],receber:['receber','recebimentos'],pagar:['pagar','pagamentos'],compras:['compras'],frota:['frota'],laboratorio:['laboratorio']};
+const RELDH={comercial:['Pedido','Data','Cliente','Traço','Vendedor'],orcamentos:['Orçamento','Data','Cliente','Status'],producao:['Remessa','Saída','Cliente','Betoneira','Motorista'],remessas:['Remessa','Data','Empresa','Endereço','Traço','Motorista','Placa','Fatura'],faturamento:['Fatura','Emissão','Cliente','Pedido'],receber:['Título','Vencimento','Cliente','Status'],cobranca:['Título','Vencimento','Cliente','Atraso'],recebimentos:['Título','Data','Cliente','Forma'],pagar:['Título','Vencimento','Credor','Status'],pagamentos:['Título','Data','Credor','Forma'],compras:['Ordem','Data','Fornecedor','Insumo'],frota:['Documento','Emissão','Veículo','Conta'],laboratorio:['Pedido · carga','Moldagem','Idade','MPa']};
+const RELMOD={comercial:['comercial','orcamentos'],producao:['producao','remessas'],faturamento:['remessas','faturamento'],receber:['cobranca','receber','recebimentos'],pagar:['pagar','pagamentos'],compras:['compras'],frota:['frota'],laboratorio:['laboratorio']};
 /* relatórios financeiros cruzados: quem vê os dois módulos acha pagar e receber na mesma aba */
 const RELCRUZ={pagar:[['receber',['receber','recebimentos']]],receber:[['pagar',['pagar','pagamentos']]]};
 Object.entries(RELMOD).forEach(([m,rs0])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m)){const i=M[2].findIndex(t=>t[0]===m);M[2].splice(i>=0?i+1:1,0,['rel-'+m,'Relatórios'])}
