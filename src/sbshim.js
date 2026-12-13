@@ -69,8 +69,8 @@ async function enviar(){if(enviando)return;enviando=true;try{while(fila.length){
 const db={collection(col){return {
   onSnapshot(cb,err){(ouv[col]=ouv[col]||[]).push({cb});(carregado=carregado||carregar().then(r=>{tempoReal();return r})).then(()=>avisa(col)).catch(e=>{console.error(e);err&&err(e)});return ()=>{ouv[col]=ouv[col].filter(x=>x.cb!==cb)}},
   doc(chave){const id=rid(col+'/'+chave);return {
-    set(data){return enfileirar({id,col,chave,data,del:false})},
-    async delete(){await enfileirar({id,col,chave,data:null,del:true});if(store[col])delete store[col][chave]}}}}}};
+    set(data){return enfileirar({id,col,chave,data,del:false}).then(r=>{try{window.__espelho?.(col,chave,data)}catch(e){}return r})},
+    async delete(){await enfileirar({id,col,chave,data:null,del:true});if(store[col])delete store[col][chave];try{window.__espelho?.(col,chave,null)}catch(e){}}}}}}};
 /* ---------- usuários ---------- */
 const mapU=u=>({id:u.user_id,name:u.nome||u.email,email:u.email,gerente:!!u.gerente,perfil:String(u.perfil||''),ativo:!!u.ativo});
 const usuario={id:async()=>user?.id||'',

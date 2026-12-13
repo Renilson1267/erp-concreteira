@@ -65,8 +65,8 @@ async function enviarLote(lote){
 const db={collection(col){return {
   onSnapshot(cb,err){(ouv[col]=ouv[col]||[]).push({cb});(carregado=carregado||carregar().then(r=>{tempoReal();return r})).then(()=>avisa(col)).catch(e=>{console.error(e);err&&err(e)});return ()=>{ouv[col]=ouv[col].filter(x=>x.cb!==cb)}},
   doc(chave){const id=rid(col+'/'+chave);return {
-    set(data){return enfileirar(col,chave,id,data)},
-    async delete(){try{await api(`/api/collections/${COL}/records/${id}`,{method:'DELETE'})}catch(e){if(e.status!==404)throw e}if(store[col])delete store[col][chave]}}}}}};
+    set(data){return enfileirar(col,chave,id,data).then(r=>{try{window.__espelho?.(col,chave,data)}catch(e){}return r})},
+    async delete(){const old=store[col]?.[chave]?.data;try{await api(`/api/collections/${COL}/records/${id}`,{method:'DELETE'})}catch(e){if(e.status!==404)throw e}if(store[col])delete store[col][chave];try{window.__espelho?.(col,chave,null,old)}catch(e){}}}}}}};
 /* ---------- usuários: nome de quem lançou e perfil de gerente ---------- */
 const usuario={id:async()=>user?.id||'',
   canEdit:async()=>!!(user?.gerente||user?.perfil==='gerente'||user?.perfil==='admin'),
