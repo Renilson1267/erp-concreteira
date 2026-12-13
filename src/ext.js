@@ -94,7 +94,7 @@ const relPedFat=f=>S.ped.find(p=>p.id===f.ped);
 let RVM={k:'',m:null};
 function remVals(){const k=S.ped.length+'|'+S.fat.length+'|'+Math.floor(Date.now()/3000);if(RVM.k===k&&RVM.m)return RVM.m;
   const byNum=new Map(S.fat.map(f=>[f.num,f])),rems=new Map();S.ped.forEach(p=>(p.cargas||[]).forEach(c=>{if(c.rem)rems.set(c.rem,{p,c})}));
-  const m=new Map();S.fat.forEach(f=>{const rs=(f.rems||[]).map(r=>rems.get(r)).filter(Boolean);const tv=rs.reduce((x,y)=>x+(+y.c.vol||0),0);rs.forEach(({c})=>m.set(c,tv?(+f.valor||0)*(+c.vol||0)/tv:(+f.valor||0)/rs.length))});
+  const m=new Map();S.fat.forEach(f=>{const rs=(f.rems||[]).map(r=>rems.get(r)).filter(Boolean);const tv=rs.reduce((x,y)=>x+(+y.c.vol||0),0);rs.forEach(({c})=>m.set(c,(m.get(c)||0)+(tv?(+f.valor||0)*(+c.vol||0)/tv:(+f.valor||0)/rs.length)))});
   S.ped.forEach(p=>(p.cargas||[]).forEach(c=>{if(m.has(c))return;const f=c.fat&&byNum.get(c.fat);if(f&&!(f.rems||[]).length){const irm=(p.cargas||[]).filter(x=>x.fat===c.fat),tv=irm.reduce((x,y)=>x+(+y.vol||0),0);m.set(c,tv?(+f.valor||0)*(+c.vol||0)/tv:0)}}));
   RVM={k,m};return m}
 const remValor=(p,c)=>{const m=remVals();if(m.has(c))return m.get(c);const v=+c.vol||0;return v*(+p.preco||0)+((+p.bomba?.valor||0)*(p.vol?v/p.vol:0))};
