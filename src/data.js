@@ -159,11 +159,15 @@ const comVal=(v,base)=>{if(!v)return 0;const fx=v.faixas||[];if(!fx.length)retur
 const comResumo=v=>v.faixas&&v.faixas.length?v.faixas.map(f=>String(f.pct).replace('.',',')+'%').join(' → ')+' (progressiva)':fmt0(v.com)+'%';
 /* comissão: base = faturas emitidas no mês (padrão) ou valores recebidos no mês; a faixa escalonada soma SJE + MON */
 const comBase=()=>(S.tab.find(t=>t.id==='cfg-comissao')?.base)||'emissao';
-function comItens(D,base){const ped={};(D.ped||[]).forEach(p=>ped[p.id]=p);const out=[];const fb={};(D.fat||[]).forEach(f=>fb[String(f.num||'').replace(/\D/g,'')]=f);
+/* a partir deste mês (AAAA-MM) a comissão passa a ser pelo recebimento; títulos emitidos antes continuam pela emissão (não pagam duas vezes) */
+const comDesde=()=>(S.tab.find(t=>t.id==='cfg-comissao')?.desde)||'';
+let COMDESDE='';
+function comItens(D,base){COMDESDE=comDesde();const ped={};(D.ped||[]).forEach(p=>ped[p.id]=p);const out=[];const fb={};(D.fat||[]).forEach(f=>fb[String(f.num||'').replace(/\D/g,'')]=f);
   /* fatura sem pedido ligado: usa o vendedor mais frequente dos pedidos do cliente */
   const vc={};(D.ped||[]).forEach(p=>{if(p.vend&&p.cli){const m=(vc[p.cli]=vc[p.cli]||{});m[p.vend]=(m[p.vend]||0)+1}});const vendCli=c=>{const m=vc[c];return m?Object.entries(m).sort((a,b)=>b[1]-a[1])[0][0]:''};
   (D.rec||[]).forEach(t=>{const f=fb[String(t.num||'').replace(/\D/g,'')];const p=f&&ped[f.ped];const vend=p?.vend||vendCli(f?.cli)||vendCli(t.emp);if(!vend)return;
-    if(base==='recebimento')(t.hist||[]).filter(h=>!h.est&&!h.estornado&&+h.valor>0).forEach(h=>out.push({vend,mes:String(h.d||'').slice(0,7),d:h.d,valor:+h.valor,doc:t.num,cli:t.emp||f?.cli,ref:t.id+'/'+h.id}));
+    const em=String(t.emi||'').slice(0,7),rb=base==='recebimento'||(base==='emissao'&&COMDESDE&&em>=COMDESDE);
+    if(rb)(t.hist||[]).filter(h=>!h.est&&!h.estornado&&+h.valor>0).forEach(h=>out.push({vend,mes:String(h.d||'').slice(0,7),d:h.d,valor:+h.valor,doc:t.num,cli:t.emp||f?.cli,ref:t.id+'/'+h.id}));
     else out.push({vend,mes:String(t.emi||'').slice(0,7),d:t.emi,valor:+t.valor||0,doc:t.num,cli:t.emp||f?.cli,ref:t.id})});
   return out}
 const comTot=its=>{const v={};its.forEach(x=>{const k=x.vend+'|'+x.mes;v[k]=(v[k]||0)+x.valor});return v};
