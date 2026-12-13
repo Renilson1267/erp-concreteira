@@ -138,7 +138,7 @@ async function connect(){
   if(!db){demo();render();return}
   DB=db;let got=0;const n=Object.keys(COLS).length,tm=setTimeout(()=>{if(MODE==='carregando'){MODE='erro';render()}},45000);
   Object.entries(COLS).forEach(([k,col])=>{let first=true;db.collection(col).onSnapshot(q=>{
-    const prev=new Map((S[k]||[]).map(o=>[o.id,o]));S[k]=q.docs.map(d=>{const o={...d.data(),id:d.data().id??d.id};last[col+'/'+d.id]=JSON.stringify(o);const p=prev.get(o.id);if(p){Object.keys(p).forEach(x=>delete p[x]);return Object.assign(p,o)}return o});
+    const prev=new Map((S[k]||[]).map(o=>[o.id,o]));const uni=new Map();q.docs.forEach(d=>{const o={...d.data(),id:d.data().id??d.id},c=uni.get(o.id);if(!c||(c.k!==docId(o.id)&&d.id===docId(o.id)))uni.set(o.id,{o,k:d.id})});/* um registro por id: se houver cópia com chave fora do padrão (ex. 000107/24 e 000107_24), vale a do padrão */S[k]=[...uni.values()].map(({o,k:dk})=>{if(dk===docId(o.id))last[col+'/'+dk]=JSON.stringify(o);const p=prev.get(o.id);if(p){Object.keys(p).forEach(x=>delete p[x]);return Object.assign(p,o)}return o});
     if(first){first=false;if(++got===n){clearTimeout(tm);MODE='db';render()}}
     else if(MODE==='db'&&!ov.classList.contains('on')&&!editing())render();
   },()=>{clearTimeout(tm);MODE='erro';render()})});
