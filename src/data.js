@@ -157,17 +157,26 @@ const faixasTxt=v=>(v.faixas||[]).map(f=>`${f.de}:${String(f.pct).replace('.',',
 const faixasParse=t=>String(t||'').split(/[;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>{const [a,b]=x.split(':');return {de:num(String(a).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'')),pct:num(b)}}).filter(f=>!isNaN(f.de)&&f.pct>=0).sort((a,b)=>a.de-b.de);
 const comVal=(v,base)=>{if(!v)return 0;const fx=v.faixas||[];if(!fx.length)return base*(v.com||0)/100;let c=0;fx.forEach((f,i)=>{const fim=i+1<fx.length?fx[i+1].de:Infinity;const parte=Math.max(0,Math.min(base,fim)-f.de);c+=parte*f.pct/100});return r2(c)};
 const comResumo=v=>v.faixas&&v.faixas.length?v.faixas.map(f=>String(f.pct).replace('.',',')+'%').join(' → ')+' (progressiva)':fmt0(v.com)+'%';
-/* vendas do mesmo vendedor na outra empresa do grupo (SJE <-> MON), para a faixa escalonada somar as duas */
-window.__GRUPO=window.__GRUPO||{v:{},t:0,ok:false,erro:''};
+/* comissão: base = faturas emitidas no mês (padrão) ou valores recebidos no mês; a faixa escalonada soma SJE + MON */
+const comBase=()=>(S.tab.find(t=>t.id==='cfg-comissao')?.base)||'emissao';
+function comItens(D,base){const ped={};(D.ped||[]).forEach(p=>ped[p.id]=p);const out=[];
+  if(base==='recebimento'){const fb={};(D.fat||[]).forEach(f=>fb[String(f.num||'').replace(/\D/g,'')]=f);
+    (D.rec||[]).forEach(t=>{const f=fb[String(t.num||'').replace(/\D/g,'')];const p=f&&ped[f.ped];if(!p?.vend)return;(t.hist||[]).filter(h=>!h.est&&!h.estornado&&+h.valor>0).forEach(h=>out.push({vend:p.vend,mes:String(h.d||'').slice(0,7),d:h.d,valor:+h.valor,doc:t.num,cli:t.emp||f.cli,ref:t.id+'/'+h.id}))})}
+  else (D.fat||[]).forEach(f=>{const p=ped[f.ped];if(!p?.vend)return;out.push({vend:p.vend,mes:String(f.emi||'').slice(0,7),d:f.emi,valor:+f.valor||0,doc:f.num,cli:f.cli,ref:f.id})});
+  return out}
+const comTot=its=>{const v={};its.forEach(x=>{const k=x.vend+'|'+x.mes;v[k]=(v[k]||0)+x.valor});return v};
+window.__GRUPO=window.__GRUPO||{raw:null,t:0,ok:false,erro:''};
 function grupoCarregar(){const G=window.__GRUPO;if(G.carregando||(G.t&&Date.now()-G.t<10*60000))return;G.carregando=true;G.t=Date.now();
-  const soma=arr=>{const v={};arr.forEach(p=>{if(!p||p.stage!=='PED'||p.st==='Cancelado'||!p.vend)return;const k=p.vend+'|'+String(p.data||'').slice(0,7);try{v[k]=(v[k]||0)+pedTot(p)}catch(e){}});return v};
-  (async()=>{try{let arr=[];
+  (async()=>{try{const D={ped:[],fat:[],rec:[]};
     if(window.__SB){const a=JSON.parse(localStorage.getItem('erp.auth')||'null');if(!a?.token)throw new Error('entre também no ERP SJE neste navegador');
-      for(let pg=1;pg<=20;pg++){const r=await fetch('https://gcmix.pockethost.io/api/collections/erp_docs/records?perPage=500&skipTotal=1&fields=data&page='+pg+'&filter='+encodeURIComponent('col="pedidos"&&data.stage="PED"'),{headers:{Authorization:a.token}});if(!r.ok)throw new Error('SJE '+r.status);const j=await r.json();arr.push(...j.items.map(x=>x.data));if(j.items.length<500)break}}
+      for(const [col,k] of [['pedidos','ped'],['faturas','fat'],['receber','rec']])for(let pg=1;pg<=20;pg++){const r=await fetch('https://gcmix.pockethost.io/api/collections/erp_docs/records?perPage=500&skipTotal=1&fields=data&page='+pg+'&filter='+encodeURIComponent('col="'+col+'"'),{headers:{Authorization:a.token}});if(!r.ok)throw new Error('SJE '+r.status);const j=await r.json();D[k].push(...j.items.map(x=>x.data));if(j.items.length<500)break}}
     else{const g=JSON.parse(localStorage.getItem('gcc.auth')||'null');if(!g?.access_token)throw new Error('entre também no ERP MON neste navegador');const K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';
-      for(let i=0;;i+=1000){const r=await fetch('https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/gcc_docs?select=data&col=eq.pedidos&del=is.false&order=id',{headers:{apikey:K,Authorization:'Bearer '+g.access_token,Range:i+'-'+(i+999)}});if(!r.ok)throw new Error('MON '+r.status);const j=await r.json();arr.push(...j.map(x=>x.data));if(j.length<1000)break}}
-    G.v=soma(arr);G.ok=true;G.erro=''}catch(e){G.ok=false;G.erro=e.message||'falha'}finally{G.carregando=false;try{render()}catch(e){}}})()}
-const comPed=p=>{const v=S.vend.find(x=>x.id===p.vend);if(!v)return 0;if(!(v.faixas||[]).length)return pedTot(p)*(v.com||0)/100;grupoCarregar();const m=String(p.data||'').slice(0,7);const T0=S.ped.filter(q=>q.vend===p.vend&&q.stage==='PED'&&q.st!=='Cancelado'&&String(q.data||'').slice(0,7)===m).reduce((s,q)=>s+pedTot(q),0);const T=T0+(window.__GRUPO.v[p.vend+'|'+m]||0);return T?comVal(v,T)*pedTot(p)/T:0};
+      for(const [col,k] of [['pedidos','ped'],['faturas','fat'],['receber','rec']])for(let i=0;;i+=1000){const r=await fetch('https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/gcc_docs?select=data&col=eq.'+col+'&del=is.false&order=id',{headers:{apikey:K,Authorization:'Bearer '+g.access_token,Range:i+'-'+(i+999)}});if(!r.ok)throw new Error('MON '+r.status);const j=await r.json();D[k].push(...j.map(x=>x.data));if(j.length<1000)break}}
+    G.raw=D;G.ok=true;G.erro=''}catch(e){G.ok=false;G.erro=e.message||'falha'}finally{G.carregando=false;try{render()}catch(e){}}})()}
+const grupoTot=base=>{const G=window.__GRUPO;if(!G.raw)return {};if(G.base!==base||!G.v){G.v=comTot(comItens(G.raw,base));G.base=base}return G.v};
+/* comissão de um item (fatura ou recebimento) */
+function comItem(x,proprio){const v=S.vend.find(y=>y.id===x.vend);if(!v)return 0;if(!(v.faixas||[]).length)return x.valor*(v.com||0)/100;grupoCarregar();const k=x.vend+'|'+x.mes;const T=(proprio[k]||0)+(grupoTot(comBase())[k]||0);return T?comVal(v,T)*x.valor/T:0}
+const comPed=p=>0;
 const tabL=l=>S.tab.filter(x=>x.lista===l).sort((a,b)=>String(a.cod||a.nome).localeCompare(String(b.cod||b.nome),'pt-BR',{numeric:true}));
 const tabN=id=>S.tab.find(x=>x.id===id)?.nome||id||'';
 const regN=id=>S.reg.find(r=>r.id===id)?.nome||'';
