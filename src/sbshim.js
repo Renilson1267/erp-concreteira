@@ -11,8 +11,13 @@ async function req(path,opt={}){const h={apikey:KEYA,...(opt.headers||{})};h.Aut
 function rid(s){let h1=0x811c9dc5,h2=0x1b873593;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,16777619)>>>0;h2=Math.imul(h2^c,2654435761)>>>0}
   return (h1.toString(36)+h2.toString(36)+'0000000000').slice(0,15).padStart(15,'0').replace(/[^a-z0-9]/g,'0')}
 const salvaSes=j=>{ses={access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user?.id,email:j.user?.email};guarda()};
-async function renovar(){if(!ses?.refresh_token)throw Object.assign(new Error('sem sessão'),{status:401});
-  const j=await req('/auth/v1/token?grant_type=refresh_token',{method:'POST',anon:1,json:{refresh_token:ses.refresh_token}});salvaSes(j)}
+const lerSes=()=>{try{return JSON.parse(localStorage.getItem(LS('auth'))||'null')}catch(e){return null}};
+window.addEventListener('storage',e=>{if(e.key===LS('auth')){const s=lerSes();if(s&&s.access_token)ses=s}});
+/* várias abas abertas: só uma renova; as outras aproveitam a sessão nova gravada no navegador */
+async function renovar(){const s2=lerSes();if(s2?.access_token&&s2.access_token!==ses?.access_token&&s2.exp-Date.now()>5*60000){ses=s2;return}
+  if(!ses?.refresh_token)throw Object.assign(new Error('sem sessão'),{status:401});
+  try{const j=await req('/auth/v1/token?grant_type=refresh_token',{method:'POST',anon:1,json:{refresh_token:ses.refresh_token}});salvaSes(j)}
+  catch(e){await new Promise(r=>setTimeout(r,800));const s3=lerSes();if(s3?.access_token&&s3.access_token!==ses?.access_token&&s3.exp>Date.now()){ses=s3;return}throw e}}
 setInterval(()=>{if(ses&&ses.exp-Date.now()<10*60000)renovar().catch(()=>{})},60000);
 /* ---------- tela de login ---------- */
 function tela(html,onsub){return new Promise(res=>{let d=document.getElementById('pblogin');if(d)d.remove();d=document.createElement('div');d.id='pblogin';
@@ -46,7 +51,7 @@ async function garantirLogin(){await trataLink();
     try{if(ses.exp-Date.now()<5*60000)await renovar();const mb=await membro();
       if(!mb.ativo){await tela(`<p style="margin:0;font-size:14px;line-height:1.5">Sua conta <b>${String(ses.email).replace(/[<>&]/g,'')}</b> foi criada e está aguardando liberação de um gerente.</p><button type="submit">Tentar de novo</button><button type="button" class="lk" data-a="s">Sair</button>`,(d,f,res)=>{f.onsubmit=e=>{e.preventDefault();d.remove();res()};f.querySelector('[data-a="s"]').onclick=()=>{ses=null;guarda();d.remove();res()}});continue}
       user={id:ses.uid,email:mb.email||ses.email,name:mb.nome||ses.email,gerente:!!mb.gerente,perfil:mb.perfil||'',fin:!!mb.fin};return}
-    catch(e){if(e.status===401||e.status===400||e.status===403){ses=null;guarda();continue}throw e}}}
+    catch(e){if(e.status===401||e.status===400||e.status===403){const s4=lerSes();if(s4?.access_token&&s4.access_token!==ses?.access_token){ses=s4;continue}ses=null;guarda();continue}throw e}}}
 function sair(){ses=null;user=null;guarda();location.reload()}
 /* ---------- banco: coleções com onSnapshot, doc().set() e doc().delete() ---------- */
 const store={},ouv={};let carregado=null,ultAtu='';
