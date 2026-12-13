@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261212214723';</script><script>
+<script>window.__BUILD='20261213013838';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -519,7 +519,7 @@ const MODS=[
  ['faturamento','Faturamento',[['faturamento','Faturamento']]],
  ['pagar','Contas a pagar',[['pagar','Contas a pagar'],...FIN]],
  ['receber','Contas a receber',[['receber','Contas a receber'],...FIN]],
- ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial']]],
+ ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial'],['fechamento','Fechamento']]],
  ['produtos','Produtos',[['produtos','Produtos'],['servicos','Serviços']]],
  ['frota','Frota',[['frota','Frota'],['motoristas','Equipe']]]];
 let cur='inicio',mod='inicio',REC=null,SEL=new Set(),Q={};
@@ -1123,6 +1123,73 @@ V.dre=()=>{
   ${row('(+) Receitas financeiras',G('RFR'))}${bloco('(-) Despesas financeiras','DFI')}${row('= Resultado antes do IR',lai,{tot:1})}
   ${bloco('(-) IRPJ e CSLL','IRC')}${row('= Lucro líquido',ll,{tot:1})}
   </tbody></table></div><div class="cb small mute">Fora do DRE no período: investimentos ${brl(G('INV'))} · movimentos não operacionais ${brl(G('MNO'))}. ${reg==='COMP'?'Competência usa a data de emissão dos títulos.':'Caixa usa as datas de recebimento e pagamento.'} R$/m³ divide pelo volume produzido no período (${fmt0(m3)} m³).</div></div>`};
+
+/* ---------- Fechamento (folha única, modelo da planilha Fec. Caixa) ---------- */
+const FECH_ITENS=['ADITIVO','ALUGUÉIS','AREIA','BRITAS','CIMENTO','COMBUSTÍVEL ADM','COMBUSTÍVEL OPERACIONAL','DESPESAS GERAIS / ADMINISTRATIVO','ENERGIA/ÁGUA/SISTEMA/CELULAR/INTERNET','FOLHA DE PAGAMENTO','IMPOSTOS','INVESTIMENTO','JUROS','LUBRIFICANTES','PEÇAS (BETONEIRA)','PNEUS','PÓ DE PEDRA','REFEIÇÃO','SERVIÇO BT.(MECÂNICA/ELÉTRICA)','USINA'];
+const fechKey=s=>{const n=norm(s).replace(/[^a-z0-9]/g,'');if(/^pecas/.test(n))return 'pecasbetoneira';if(/^servico/.test(n))return 'servicobtmecanicaeletrica';if(/^usina$/.test(n))return 'usina';return n};
+function fechDados(a,b){
+  const meses=Math.max(1,(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7))+1);
+  const fatur=S.fat.filter(f=>f.emi>=a&&f.emi<=b).reduce((s,f)=>s+(+f.valor||0),0);
+  const cons={CPII:0,A01:0,B0:0,B1:0,AD1:0};let m3=0;
+  S.ped.forEach(p=>{const t=trc(p.tr);(p.cargas||[]).forEach(c=>{if(!c.sai||!c.rem)return;const d=ymd(new Date(c.sai));if(d<a||d>b)return;m3+=+c.vol||0;if(t)Object.keys(cons).forEach(k=>cons[k]+=(+t[k]||0)*(+c.vol||0))})});
+  m3+=(S.hist||[]).filter(h=>h.d>=a&&h.d<=b).reduce((s,h)=>s+(+h.m3||0),0);
+  const dens=id=>+(insN(id)?.dens)||({A01:1500,B0:1380,B1:1440}[id]||1000);
+  const it={};FECH_ITENS.forEach(n=>it[fechKey(n)]={nome:n,v:0,r:0});const outros={};
+  S.pag.forEach(t=>{const k=fechKey(t.cc||'');let o=it[k];if(!o){const nm=(t.cc||'Sem centro de custo').trim();o=outros[nm]=outros[nm]||{nome:nm,v:0,r:0,outro:1}}
+    const d=t.venc||t.emi;if(d>=a&&d<=b)o.v+=(+t.valor||0)-(+t.desc||0)+(+t.acr||0);
+    (t.hist||[]).filter(h=>!h.est&&!h.estornado).forEach(h=>{if(h.d>=a&&h.d<=b)o.r+=+h.valor||0})});
+  const linhas=[...Object.values(it),...Object.values(outros).sort((x,y)=>y.v-x.v)];
+  const g=k=>it[k]||{v:0,r:0};
+  const consumo={aditivo:cons.AD1?fmt(cons.AD1,2)+' l':'',areia:cons.A01?fmt(cons.A01/dens('A01'),1)+' m³':'',britas:(cons.B0+cons.B1)?fmt(cons.B0/dens('B0')+cons.B1/dens('B1'),1)+' m³':'',cimento:cons.CPII?fmt(cons.CPII/1000,1)+' t':''};
+  const tv=linhas.reduce((s,x)=>s+x.v,0),tr=linhas.reduce((s,x)=>s+x.r,0),inv=g('investimento');
+  return {a,b,meses,fatur,m3,cons,consumo,linhas,tv,tr,inv,comb:g('combustiveladm').v+g('combustiveloperacional').v,agreg:g('cimento').v+g('britas').v+g('areia').v};
+}
+function fechHTML(D){const {fatur,m3}=D;const pc=v=>fatur?fmt(v/fatur*100,2)+'%':'—';const R=v=>'R$ '+fmt(v);const vm=m3?fatur/m3:0;
+  const mesN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];const per=D.a.slice(0,7)===D.b.slice(0,7)?`${mesN[+D.a.slice(5,7)-1]}-${D.a.slice(0,4)}`:`${mesN[+D.a.slice(5,7)-1]}${D.a.slice(0,4)!==D.b.slice(0,4)?'-'+D.a.slice(0,4):''} A ${mesN[+D.b.slice(5,7)-1]}-${D.b.slice(0,4)}`;
+  const un=(tabL('unid')[0]?.nome||'SJ EGITO').toUpperCase();
+  const saldoV=fatur-D.tv,saldoR=fatur-D.tr,apV=saldoV+D.inv.v,apR=saldoR+D.inv.r;
+  let rows='';D.linhas.forEach(x=>{const k=fechKey(x.nome);if(x.outro&&!x.v&&!x.r)return;const mat=['aditivo','areia','britas','cimento'].includes(k);
+    const pcCell=k==='combustiveladm'?`<td class="pc" rowspan="2">${pc(D.comb)}</td>`:k==='combustiveloperacional'?'':`<td class="pc">${pc(x.v)}</td>`;
+    rows+=`<tr><td>${esc(x.nome)}</td><td class="n">${R(x.v)}</td><td class="n${mat?' red':''}">${R(x.r)}</td><td class="n">${mat?(D.consumo[k]||'—'):'—'}</td>${pcCell}</tr>`});
+  const kg=v=>m3?fmt(v/m3,2):'0';
+  return `<div class="fech"><table class="ft">
+<tr><th colspan="5" class="blue">RELATÓRIO ${esc(un)} - ${per}</th></tr>
+<tr class="hd"><td colspan="1">FATURAMENTO</td><td colspan="2">PRODUÇÃO M³</td><td colspan="2">VALOR MÉDIO M³</td></tr>
+<tr class="big"><td>${R(fatur)}</td><td colspan="2">${fmt0(m3,1)}</td><td colspan="2">${fmt(vm)}</td></tr>
+<tr><th colspan="5" class="blue">DESPESAS</th></tr>
+<tr class="hd"><td>ITENS</td><td>VALORES</td><td>DESPESA REAL</td><td>CONSUMO NO PERÍODO</td><td>%</td></tr>
+${rows}
+<tr class="tot"><td>TOTAL DESPESAS</td><td class="n">${R(D.tv)}</td><td class="n">${R(D.tr)}</td><td></td><td class="pc blue">${pc(saldoV)}</td></tr>
+<tr><th colspan="5" class="blue">RESUMO</th></tr>
+<tr><td>TOTAL GERAL DE VENDAS</td><td class="n bluec">${R(fatur)}</td><td class="n bluec">${R(fatur)}</td><td></td><td></td></tr>
+<tr><td>TOTAL GERAL DE DESPESAS</td><td class="n redc">${R(D.tv)}</td><td class="n redc">${R(D.tr)}</td><td></td><td></td></tr>
+<tr><td>SALDO</td><td class="n bluec">${R(saldoV)}</td><td class="n bluec">${R(saldoR)}</td><td></td><td></td></tr>
+<tr><td>INVESTIMENTO</td><td class="n">${R(D.inv.v)}</td><td class="n">${R(D.inv.r)}</td><td></td><td></td></tr>
+<tr><td>LOCAÇÕES</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>DESPESAS EQUIPAMENTO EXTERNO</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>SALDO APÓS INVESTIMENTO</td><td class="n bluec">${R(apV)}</td><td class="n bluec">${R(apR)}</td><td></td><td></td></tr>
+</table>
+<div class="fb"><table class="ft sm"><tr><th colspan="2" class="blue"><i>Média de agregados utilizados por m³</i></th></tr>
+<tr><td>Cimento</td><td class="b">${kg(D.cons.CPII)} kg</td></tr><tr><td>Brita</td><td class="b">${kg(D.cons.B0+D.cons.B1)} kg</td></tr><tr><td>Areia</td><td class="b">${kg(D.cons.A01)} kg</td></tr><tr><td>Aditivo</td><td class="b">${kg(D.cons.AD1)} l</td></tr>
+<tr><td>Custo do agregado</td><td class="b">R$ ${m3?fmt(D.agreg/m3):'0,00'}</td></tr><tr><td>Custo combustível</td><td class="b">R$ ${m3?fmt(D.comb/m3):'0,00'}</td></tr>
+<tr><td>MÉDIA DE CONCRETO POR MÊS</td><td class="b">${fmt(m3/D.meses,2)} m³</td></tr></table>
+<table class="ft sm2"><tr><th class="lblue">MÉDIA MENSAL DO SALDO</th></tr><tr><td class="b">R$ ${fmt(apV/D.meses)}</td></tr></table></div>
+<div class="nota">Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Valores: títulos a pagar com vencimento no período, por centro de custo. Despesa real: pagamentos (baixas) feitos no período. Consumo: produção × composição do traço de cada pedido. %: valores ÷ faturamento; no total, saldo ÷ faturamento. Emitido em ${br(today())}.</div></div>`}
+const FECHCSS=`.fech{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;max-width:760px;margin:0 auto;font-size:11px}
+.fech .ft{width:100%;border-collapse:collapse}.fech .ft td,.fech .ft th{border:1px solid #000;padding:1px 4px;text-align:center;line-height:1.25}
+.fech .n{text-align:center;white-space:nowrap}.fech .blue{background:#1a1aff;color:#fff;font-weight:700}.fech .lblue{background:#4a86e8;color:#fff;font-weight:700;font-size:10px}
+.fech .hd td{font-weight:700}.fech .big td{background:#ff0000;color:#fff;font-weight:700;font-size:13px}
+.fech .pc{background:#ff0000;color:#fff}.fech .red{color:#ff0000;font-weight:700}.fech .redc{background:#ff0000;color:#fff;font-weight:700}.fech .bluec{background:#1a1aff;color:#fff;font-weight:700}
+.fech .tot td{font-weight:700}.fech .fb{display:flex;gap:40px;align-items:flex-start;margin-top:12px}.fech .sm{width:58%}.fech .sm2{width:32%}.fech .sm2 td{border:0}.fech .b{font-weight:700}
+.fech .nota{font-size:9px;color:#555;margin-top:10px}
+@media print{@page{size:A4 portrait;margin:8mm}.fech{max-width:none;font-size:10px}}`;
+V.fechamento=()=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fp=q('fp','sem');
+  const semA=m<=6?`${y}-01-01`:`${y}-07-01`,semB=m<=6?`${y}-06-30`:`${y}-12-31`,semAntA=m<=6?`${y-1}-07-01`:`${y}-01-01`,semAntB=m<=6?`${y-1}-12-31`:`${y}-06-30`;
+  const P={atual:[mesIni(0),mesFim(0)],ant:[mesIni(-1),mesFim(-1)],tri:[mesIni(-2),mesFim(0)],sem:[semA,semB],semant:[semAntA,semAntB],ano:[y+'-01-01',y+'-12-31']};
+  const a=P[fp]?P[fp][0]:q('fa',mesIni(0)),b=P[fp]?P[fp][1]:q('fb',mesFim(0));
+  window.__FECH=fechDados(a,b);
+  return `<div class="card"><div class="lbar"><div class="bar1" style="margin:0">${seg('fp',[['atual','Mês atual'],['ant','Mês anterior'],['tri','Últimos 3 meses'],['sem','Semestre atual'],['semant','Semestre anterior'],['ano','Ano'],['data','Data']],fp)}${fp==='data'?`<label class="small mute">De <input type="date" class="btn" data-q="fa" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="fb" value="${b}"></label>`:`<span class="small mute">${br(a)} a ${br(b)}</span>`}</div><div class="bar1" style="margin:0"><button class="btn p" data-act="fechPrint">Imprimir folha única</button></div></div>
+  <div class="cb" style="background:#e9ebec;overflow:auto"><style>${FECHCSS}</style><div style="background:#fff;padding:14px;box-shadow:0 1px 6px rgba(0,0,0,.2);max-width:800px;margin:0 auto">${fechHTML(window.__FECH)}</div></div></div>`};
 /* ---------- recursos da plataforma: app instalado, usuários, anexos, downloads ---------- */
 let DESK=null,USR=null,ME='',ASSETS=null,DL=null,MCP=null;const SUPA_PROJ='saovgdnepweivuzzsvqr';const NAMES={};
 (async()=>{
@@ -1574,7 +1641,7 @@ function grupoAtual(){if(!USRINFO||USRINFO.gerente||MODE!=='db')return null;cons
   const id=a?.grupo||PERFIL_GRUPO[norm(USRINFO.perfil||'')];return gs.find(g=>g.id===id)||{id:'_sem',nome:'Sem grupo',perm:{}}}
 function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if(!x)return false;return p==='v'?!!x.v:p==='c'?!!x.c:p==='a'?!!x.a:!!x.x?.[p]}
 const CFGV=['config','usuarios','grupos'];
-const VMOD={motoristas:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
+const VMOD={motoristas:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
 const modDe=v=>VMOD[v]||MODS.find(([,,tb])=>tb.some(t=>t[0]===v))?.[0];
 function viewOk(v){const g=grupoAtual();if(!g)return true;if(v==='inicio'||!v)return !g.soMotorista&&['pagar','receber','indicadores'].some(k=>pode(k,'v'));if(g.soMotorista)return v==='motorista';
   const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');return pode(m,'v')}
@@ -1717,6 +1784,10 @@ XA.orcPrint=async(b,id)=>{const p=S.ped.find(x=>x.id===id),h=orcHTML(p,ORCOP);
 XA.orcBaixar=(b,id)=>{const p=S.ped.find(x=>x.id===id);baixar(`Proposta ${p.id.replace(/\W+/g,'-')} ${(empN(p.cli)||'').replace(/[^\w\s-]/g,'').trim()}.html`,`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Proposta ${esc(p.id)}</title><style>body{margin:0;background:#fff}${ORCCSS}</style></head><body onload="print()">${orcHTML(p,ORCOP)}</body></html>`)};
 XA.orcZap=(b,id)=>{const p=S.ped.find(x=>x.id===id),txt=orcTexto(p,ORCOP),f=b.dataset.f;copiar(txt,'Resumo copiado. Anexe o PDF da proposta na conversa.');
   const n=f?(f.length<=11?'55'+f:f):'';try{window.open(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,'_blank','noopener')}catch(e){}};
+
+XA.fechPrint=async()=>{const h=fechHTML(window.__FECH);let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
+  pa.innerHTML=`<style>${FECHCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${h}`;
+  try{if(DESK?.window?.print)await DESK.window.print();else window.print()}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}};
 /* ---------- Contas a pagar: importar XML da NF-e e ler QR code / código de barras ---------- */
 const xq=(el,path)=>{let n=el;for(const p of path.split('/')){if(!n)return null;n=[...n.children].find(c=>c.localName===p)||null}return n};
 const xt=(el,path)=>xq(el,path)?.textContent?.trim()||'';

@@ -14,7 +14,7 @@ const MODS=[
  ['faturamento','Faturamento',[['faturamento','Faturamento']]],
  ['pagar','Contas a pagar',[['pagar','Contas a pagar'],...FIN]],
  ['receber','Contas a receber',[['receber','Contas a receber'],...FIN]],
- ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial']]],
+ ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial'],['fechamento','Fechamento']]],
  ['produtos','Produtos',[['produtos','Produtos'],['servicos','Serviços']]],
  ['frota','Frota',[['frota','Frota'],['motoristas','Equipe']]]];
 let cur='inicio',mod='inicio',REC=null,SEL=new Set(),Q={};
