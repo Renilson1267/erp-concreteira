@@ -1,6 +1,6 @@
 /* ---------- Usuários, grupos de acesso e permissões (modelo do SIGA: Ver / Criar-editar / Apagar + ações especiais) ---------- */
-const PMODS=[['empresas','Cadastros (empresas, vendedores)'],['comercial','Comercial',[['aprovar','Aprovar pedidos']]],['compras','Compras',[['receber','Receber compra (entrada no estoque)']]],
-  ['producao','Produção',[]],['laboratorio','Laboratório'],['faturamento','Faturamento',[['faturar','Faturar'],['cancelar','Cancelar OS / fatura']]],
+const PMODS=[['empresas','Cadastros (empresas, vendedores)'],['comercial','Comercial',[['aprovar','Aprovar pedidos'],['relatorios','Ver relatórios (com valores)']]],['compras','Compras',[['receber','Receber compra (entrada no estoque)']]],
+  ['producao','Produção',[['relatorios','Ver relatórios (com valores)']]],['laboratorio','Laboratório'],['faturamento','Faturamento',[['faturar','Faturar'],['cancelar','Cancelar OS / fatura']]],
   ['pagar','Contas a pagar',[['parcelar','Parcelar / dividir'],['acrescimos','Acréscimos'],['descontos','Descontos'],['baixar','Baixar'],['estornar','Estornar']]],
   ['receber','Contas a receber',[['parcelar','Parcelar / dividir'],['acrescimos','Acréscimos'],['descontos','Descontos'],['baixar','Baixar'],['estornar','Estornar']]],
   ['tabelas','Bancos, formas, condições, plano e centros de custo'],['indicadores','Indicadores e DRE'],['produtos','Produtos e traços',[['estoque','Ajustar estoque']]],['frota','Frota'],['config','Configurações e usuários']];
@@ -24,9 +24,11 @@ function grupoAtual(){if(!USRINFO||USRINFO.gerente||MODE!=='db')return null;cons
 function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if(!x)return false;return p==='v'?!!x.v:p==='c'?!!x.c:p==='a'?!!x.a:!!x.x?.[p]}
 const CFGV=['config','usuarios','grupos'];
 const VMOD={motoristas:'frota',abastecimentos:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
+/* relatórios mostram valores: o grupo Operacional (balanceiros) só vê se a opção estiver marcada; os outros grupos veem, a menos que esteja desmarcada */
+function relOk(m){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m]?.x||{};return g.id==='grupo-operacional'?x.relatorios===true:x.relatorios!==false}
 const modDe=v=>VMOD[v]||MODS.find(([,,tb])=>tb.some(t=>t[0]===v))?.[0];
 function viewOk(v){const g=grupoAtual();if(!g)return true;if(v==='inicio'||!v)return !g.soMotorista&&['pagar','receber','indicadores'].some(k=>pode(k,'v'));if(g.soMotorista)return v==='motorista';
-  const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');return pode(m,'v')}
+  const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');if(/^rel-/.test(v)&&!relOk(m))return false;return pode(m,'v')}
 const modOk=k=>{const m=MODS.find(x=>x[0]===k);return m&&m[2].some(t=>viewOk(t[0]))};
 const viewInicial=()=>{const g=grupoAtual();if(!g||viewOk('inicio'))return 'inicio';if(g.inicio&&viewOk(g.inicio))return g.inicio;if(g.soMotorista)return 'motorista';for(const [,,tb] of MODS)for(const [v] of tb)if(viewOk(v))return v;return 'semacesso'};
 V.semacesso=()=>{const g=grupoAtual();return `<div class="card"><div class="cb"><h3 style="margin-top:0">${g?.bloq?'Usuário inativo':'Sem permissão de acesso'}</h3>${g?.bloq?'Seu acesso foi desativado.':'Seu usuário ainda não tem um grupo de acesso.'} Peça ao gerente para ajustar em Configurações → Usuários.</div></div>`};
