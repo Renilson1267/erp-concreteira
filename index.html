@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261214003411';</script><script>
+<script>window.__BUILD='20261214004058';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -582,17 +582,17 @@ const toastEl=document.getElementById('toast');let tt;
 const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),3200)};
 const I=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
 const IC={inicio:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',empresas:'M3 21V7l7-4v18M10 21h11V10l-11-3M14 13h3M14 17h3M6 9h1M6 13h1M6 17h1',comercial:'M3 7h18v13H3zM8 7V4h8v3',compras:'M3 4h2l2.5 11h11L21 7H6.5M9 20a1 1 0 100-2 1 1 0 000 2zm9 0a1 1 0 100-2 1 1 0 000 2z',producao:'M4 6l6 6-6 6M12 6l6 6-6 6',laboratorio:'M9 3v6L4 19a2 2 0 002 2h12a2 2 0 002-2L15 9V3M8 3h8',faturamento:'M4 6h16M4 12h10M4 18h16',pagar:'M4 4h16v16H4zM8 9h8M8 13h5',receber:'M12 2a10 10 0 100 20 10 10 0 000-20zM12 6v12M9 9h4.5a2 2 0 010 4H10a2 2 0 000 4h5',indicadores:'M5 20V10M12 20V4M19 20v-7',produtos:'M4 7h16v13H4zM4 7l2-4h12l2 4',frota:'M2 7h11v9H2zm11 3h4l4 4v2h-8M6 19a2 2 0 100-4 2 2 0 000 4zm11 0a2 2 0 100-4 2 2 0 000 4z'};
-const FIN=[['formas','Formas de pagamento'],['condicoes','Condições de pagamento'],['bancos','Bancos'],['plano','Plano de contas'],['centros','Centro de custos']];
+const FIN=[['formas','Formas de pagamento'],['condicoes','Condições'],['bancos','Bancos'],['plano','Plano de contas'],['centros','Centros de custo']];
 const MODS=[
  ['inicio','Início',[['inicio','Início']]],
- ['empresas','Cadastros',[['empresas','Empresas'],['vendedores','Vendedores'],['motoristas','Funcionários'],['importar','Importar cadastros']]],
+ ['empresas','Cadastros',[['empresas','Empresas'],['vendedores','Vendedores'],['motoristas','Funcionários'],...FIN,['importar','Importar']]],
  ['comercial','Comercial',[['obras','Obras'],['comercial','Pedidos'],['aprovacao','Aprovação'],['precos','Tabela de preços']]],
  ['compras','Compras',[['compras','Compras']]],
  ['producao','Produção',[['producao','Itens a entregar'],['despacho','Acompanhamento'],['calendario','Calendário'],['motorista','App do motorista']]],
  ['laboratorio','Laboratório',[['laboratorio','Corpos de prova']]],
  ['faturamento','Faturamento',[['faturamento','Faturamento']]],
- ['pagar','Contas a pagar',[['pagar','Contas a pagar'],...FIN]],
- ['receber','Contas a receber',[['receber','Contas a receber'],...FIN]],
+ ['pagar','Contas a pagar',[['pagar','Contas a pagar']]],
+ ['receber','Contas a receber',[['receber','Contas a receber']]],
  ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial'],['fechamento','Fechamento']]],
  ['produtos','Produtos',[['produtos','Produtos'],['servicos','Serviços']]],
  ['frota','Frota',[['frota','Frota'],['abastecimentos','Abastecimentos']]]];
