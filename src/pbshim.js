@@ -32,15 +32,15 @@ function sair(){token='';user=null;guarda();location.reload()}
 const store={},ouv={},prontos=new Set();let carregado=null;
 function avisa(col){(ouv[col]||[]).forEach(f=>{clearTimeout(f.t);f.t=setTimeout(()=>f.cb({docs:Object.values(store[col]||{}).map(r=>({id:r.chave,data:()=>r.data||{}}))}),40)})}
 /* cópia local (IndexedDB): o app abre na hora com a última cópia e atualiza em segundo plano */
-const IDBK=()=>'snap:'+PB+'|'+COL+'|'+(user?.id||'');
+const IDBK=()=>'snap:'+PB+'|'+COL;/* mesma cópia para qualquer usuário do aparelho: os dados são os mesmos */
 function idb(){return new Promise((ok,er)=>{try{const r=indexedDB.open('erp-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)}catch(e){er(e)}})}
 async function idbGet(k){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=ok;t.onabort=ok})}catch(e){}}
 let sujo=false,tFull=0;function salvarCopia(){sujo=false;const recs=[];Object.values(store).forEach(m=>Object.values(m).forEach(r=>recs.push({id:r.id,col:r.col,chave:r.chave,data:r.data,updated:r.updated})));window.__erpCache='salvando '+recs.length;return idbSet(IDBK(),{t:Date.now(),tFull,ult:ultAtu,recs}).then(()=>{window.__erpCache='salvo '+recs.length})}
 setInterval(()=>{if(sujo&&ultCarga)salvarCopia()},180000);
 async function carregar(){/* páginas em sequência (o PocketHost recusa pedidos simultâneos), com nova tentativa em falha de rede */
-  const pg=async p=>{for(let t=0;;t++){try{return await api(`/api/collections/${COL}/records?page=${p}&perPage=500&skipTotal=1&sort=col`)}catch(e){if(t>=2||e.status===401||e.status===403)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}};
-  const todos=[];for(let p=1;;p++){const j=await pg(p);todos.push(...j.items);if(j.items.length<500)break}
+  const pg=async p=>{for(let t=0;;t++){try{return await api(`/api/collections/${COL}/records?page=${p}&perPage=1000&skipTotal=1&sort=col`)}catch(e){if(t>=2||e.status===401||e.status===403)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}};
+  const todos=[];for(let p=1;;p++){const j=await pg(p);todos.push(...j.items);if(j.items.length<(j.perPage||500)||!j.items.length)break}
   const novo={};let ult='';todos.forEach(r=>{(novo[r.col]=novo[r.col]||{})[r.chave]=r;if(r.updated>ult)ult=r.updated});
   Object.keys(store).forEach(k=>delete store[k]);Object.assign(store,novo);if(ult>ultAtu)ultAtu=ult;ultCarga=Date.now();tFull=Date.now();salvarCopia()}
 async function inicial(){const c=await idbGet(IDBK());
