@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261214143842';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
+<script>window.__BUILD='20261214153458';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
 /* Adaptador Supabase: oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST do Supabase (PostgREST, Auth e Storage). Usado pelos ERPs de outras empresas (ex.: G. C. Concreto). */
 (()=>{
 const CFG=window.__SB||{};const SB=CFG.url,KEYA=CFG.anon,T=CFG.tabela||'gcc_docs',TM=CFG.membros||'gcc_membros',BK=CFG.bucket||'gcc-arquivos',NS=CFG.ns||'gcc';
@@ -797,7 +797,7 @@ function pedRec(){
   const tot=pedTot(p),cst=custo(t)*p.vol,mg=tot?(p.vol*p.preco-cst)/(p.vol*p.preco)*100:0;
   return `<form class="ff-form" id="rf" data-kind="ped">${empList('dl_cli','Cliente')}${empList('dl_bomb','Bombista')}<div class="rec"><div class="card">${recHead(`${p.stage==='ORC'?'ORÇAMENTO':'PEDIDO'} ${REC.id?p.id:'(novo)'}`,`${chip(p.st==='Aberto'?aprSt(p):p.st)}${REC.id&&p.aprov?.st==='Pendente'&&ehGerente()?`<button type="button" class="btn p" data-act="aprovar" data-id="${esc(p.id)}">Aprovar</button><button type="button" class="btn w" data-act="reprovar" data-id="${esc(p.id)}">Reprovar</button>`:''}${REC.id?`<button type="button" class="btn" data-act="orcDoc" data-id="${esc(p.id)}">${I('M6 2h9l5 5v15H6zM14 2v6h6')}Proposta</button>`:''}${p.st==='Aberto'?'<button class="btn p">Salvar</button>':''}`)}
   <div class="ff">${fld('Cliente','cli',empVal(p.cli),{list:'dl_cli',req:1,w:1,ph:'Digite nome ou CNPJ'})}
-  ${fld('Obra (cadastrada no cliente)','obraId',p.obraId,{opts:p.cli?obrasDo(p.cli).map(o=>[o.id,o.nome+' · '+(o.cidade||'')]):[],btn:'obraNovaDoPed',btnl:'Cadastrar obra',ico:'M12 5v14M5 12h14'})}${fld('Referência / peça','obra',p.obra,{req:1,ph:'Ex.: laje 7º pavimento'})}${fld('Contato na obra','contato',p.contato)}
+  ${fld('Obra (cadastrada no cliente)','obraId',p.obraId,{req:p.stage!=='ORC'?1:0,opts:p.cli?obrasDo(p.cli).map(o=>[o.id,o.nome+' · '+(o.cidade||'')]):[],btn:'obraNovaDoPed',btnl:'Cadastrar obra',ico:'M12 5v14M5 12h14'})}${fld('Referência / peça','obra',p.obra,{req:1,ph:'Ex.: laje 7º pavimento'})}${fld('Contato na obra','contato',p.contato)}
   ${fld('Data de entrega','data',p.data,{t:'date',req:1})}${fld('Hora da 1ª carga','hora',p.hora,{t:'time',req:1})}
   ${fld('Condição de pagamento','cond',p.cond,{opts:tabL('cond').map(x=>[x.id,x.nome])})}${fld('Forma de pagamento','forma',p.forma,{opts:tabL('forma').map(x=>[x.nome,x.nome])})}
   ${fld('Tipo faturamento','fat',p.fat,{opts:[['Nota Fiscal','Nota Fiscal'],['Recibo','Recibo']],blank:false})}${fld('Vendedor','vend',p.vend,{opts:S.vend.map(v=>[v.id,v.nome])})}
@@ -844,6 +844,7 @@ function pedSalvar(f){
   if(!(p.vol>0)){toast('Informe a quantidade.');return}
   if(p.stage!=='ORC'&&!p.cond){toast('Escolha a condição de pagamento.');return}
   if(p.stage!=='ORC'&&!p.vend&&S.vend.length){toast('Escolha o vendedor.');return}
+  if(p.stage!=='ORC'&&!(p.obraId&&S.obras.some(o=>o.id===p.obraId))){toast('Escolha a obra do cliente ou clique em "Cadastrar obra".');return}
   delete p.precoDig;p.itens=(p.itens||[]).filter(i=>i.qtd>0);if(p.conc)p.conc=p.conc.filter(c=>c.tr&&c.vol>0);
   if(p.ida+DESC_MIN>LIMITE)toast(`Atenção: trajeto passa de ${LIMITE} min de vida útil do concreto.`);
   if(!REC.id){p.id=nextPed();Object.assign(p,carimbo());if(p.stage==='PED')p.aprov={st:'Pendente'};S.ped.push(p);REC={v:'ped',id:p.id};delete REC.novo}
