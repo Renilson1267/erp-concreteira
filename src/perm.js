@@ -31,7 +31,7 @@ const froVis=()=>soBet()?S.fro.filter(f=>String(f.tipo||'').startsWith('Betoneir
 function relOk(m){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m]?.x||{};return g.id==='grupo-operacional'?x.relatorios===true:x.relatorios!==false}
 const modDe=v=>VMOD[v]||MODS.find(([,,tb])=>tb.some(t=>t[0]===v))?.[0];
 function viewOk(v){const g=grupoAtual();if(!g)return true;if(v==='inicio'||!v)return !g.soMotorista&&['pagar','receber','indicadores'].some(k=>pode(k,'v'));if(g.soMotorista)return v==='motorista';
-  const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');if(/^rel-/.test(v)&&!relOk(m))return false;if((v==='abastecimentos'||v==='produtos'||v==='servicos')&&soBet())return false;return pode(m,'v')}
+  const m=modDe(v);if(!m)return true;if(v==='importar')return pode('empresas','c');if(/^rel-/.test(v)&&!relOk(m))return false;if(soBet()&&(v==='abastecimentos'||v==='produtos'||v==='servicos'||m==='comercial'))return false;return pode(m,'v')}
 const modOk=k=>{const m=MODS.find(x=>x[0]===k);return m&&m[2].some(t=>viewOk(t[0]))};
 const viewInicial=()=>{const g=grupoAtual();if(!g||viewOk('inicio'))return 'inicio';if(g.inicio&&viewOk(g.inicio))return g.inicio;if(g.soMotorista)return 'motorista';for(const [,,tb] of MODS)for(const [v] of tb)if(viewOk(v))return v;return 'semacesso'};
 V.semacesso=()=>{const g=grupoAtual();return `<div class="card"><div class="cb"><h3 style="margin-top:0">${g?.bloq?'Usuário inativo':'Sem permissão de acesso'}</h3>${g?.bloq?'Seu acesso foi desativado.':'Seu usuário ainda não tem um grupo de acesso.'} Peça ao gerente para ajustar em Configurações → Usuários.</div></div>`};
