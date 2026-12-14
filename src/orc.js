@@ -74,3 +74,10 @@ XA.fechPrint=async()=>{const h=window.__FECHC?fechCompHTML(window.__FECHC,window
   try{if(DESK?.window?.print)await DESK.window.print();else window.print()}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}};
 
 XA.comBase=(b,id)=>{if(!['emissao','recebimento'].includes(id))return;let c=S.tab.find(t=>t.id==='cfg-comissao');if(!c){c={id:'cfg-comissao',lista:'cfg',nome:'Comissão'};S.tab.push(c)}c.base=id;Object.assign(c,carimbo());if(window.__GRUPO)window.__GRUPO.v=null;save();render();toast(id==='emissao'?'Comissão pelas faturas emitidas no mês.':'Comissão pelos valores recebidos no mês.')};
+
+XA.acNovo=()=>acForm();
+XA.acEd=(b,id)=>{const x=acLista().find(y=>y.id===id);if(x)acForm(x)};
+XA.acRem=()=>{const ids=selRows();if(!ids.length){toast('Selecione os abatimentos.');return}if(!confirm(`Apagar ${ids.length} abatimento(s)?`))return;S.ac=(S.ac||[]).filter(x=>!ids.includes(x.id));save();render()};
+XA.fcPrint=async()=>{if(!window.__FC)return;let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
+  pa.innerHTML=`<style>${FCCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${fcHTML(window.__FC)}`;
+  try{if(DESK?.window?.print)await DESK.window.print();else window.print()}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}};

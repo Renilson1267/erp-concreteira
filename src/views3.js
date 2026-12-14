@@ -324,9 +324,6 @@ function acForm(x){const n=!x;x=x||{tipo:'Diesel',data:today(),sit:'Abatido',un:
     {k:'obs',l:'Observações',v:x.obs||'',w:1}],d=>{const cli=empFrom(d.cli);if(!cli){toast('Escolha o cliente da lista.');return false}
       const o=x.id?x:{id:'AC-'+Date.now().toString(36)};Object.assign(o,{cli,tipo:d.tipo,data:d.data,doc:d.doc.trim(),forn:d.forn.trim(),qtd:num(d.qtd)||0,unit:num(d.unit)||0,valor:num(d.valor)||r2((num(d.qtd)||0)*(num(d.unit)||0)),sit:d.sit,obs:d.obs,...carimbo()});
       if(!x.id){S.ac=S.ac||[];S.ac.push(o)}save();render();toast('Abatimento salvo.')})}
-XA.acNovo=()=>acForm();
-XA.acEd=(b,id)=>{const x=acLista().find(y=>y.id===id);if(x)acForm(x)};
-XA.acRem=()=>{const ids=selRows();if(!ids.length){toast('Selecione os abatimentos.');return}if(!confirm(`Apagar ${ids.length} abatimento(s)?`))return;S.ac=(S.ac||[]).filter(x=>!ids.includes(x.id));save();render()};
 V.acertos=()=>list({acts:`<button class="btn p" data-act="acNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="acRem">Remover</button><span class="small mute">Diesel, cimento e outros valores que o cliente forneceu e que são abatidos no fechamento de conta.</span>`,
   per:x=>x.data,rows:acLista().slice().sort((a,b)=>b.data.localeCompare(a.data)),open:'acEd',
   cols:[{h:'Data',f:x=>br(x.data),t:x=>br(x.data)},{h:'Cliente',f:x=>esc(empN(x.cli)),t:x=>empN(x.cli)},{h:'Tipo',f:x=>esc(x.tipo)},{h:'NF / recibo',f:x=>esc(x.doc),t:x=>x.doc},{h:'Fornecedor',f:x=>esc(x.forn||''),t:x=>x.forn},{h:'Qtd',n:1,f:x=>x.qtd?fmt(x.qtd,0):''},{h:'Valor',n:1,f:x=>fmt(x.valor)},{h:'Situação',f:x=>esc(x.sit||'')}],
@@ -353,6 +350,3 @@ V.fechconta=()=>{const cv=q('fcc',''),cli=cv?empFrom(cv):'';const f0=cli?(S.fat.
   const ctl=`<div class="card"><div class="bar1" style="flex-wrap:wrap;gap:8px;padding:10px"><input class="btn" style="min-width:280px" list="dl_cli" data-q="fcc" value="${esc(cv)}" placeholder="Cliente"><label class="small mute">Vendas de <input type="date" class="btn" data-q="fca" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="fcb" value="${b}"></label>${cli?'<button class="btn p" data-act="fcPrint">Imprimir folha</button>':''}<a class="btn" href="#acertos">Encontro de contas</a></div>${empList('dl_cli')}</div>`;
   if(!cli)return ctl+'<div class="card"><div class="empty">Escolha o cliente para montar o fechamento de conta.</div></div>';
   window.__FC=fcDados(cli,a,b);return ctl+`<div class="card"><style>${FCCSS}</style>${fcHTML(window.__FC)}</div>`};
-XA.fcPrint=async()=>{if(!window.__FC)return;let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
-  pa.innerHTML=`<style>${FCCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${fcHTML(window.__FC)}`;
-  try{if(DESK?.window?.print)await DESK.window.print();else window.print()}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}};
