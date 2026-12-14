@@ -38,13 +38,15 @@ async function idbGet(k){try{const d=await idb();return await new Promise(ok=>{c
 async function idbSet(k,v){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=ok;t.onabort=ok})}catch(e){}}
 let sujo=false,tFull=0;function salvarCopia(){sujo=false;const recs=[];Object.values(store).forEach(m=>Object.values(m).forEach(r=>recs.push({id:r.id,col:r.col,chave:r.chave,data:r.data,updated:r.updated})));window.__erpCache='salvando '+recs.length;return idbSet(IDBK(),{t:Date.now(),tFull,ult:ultAtu,recs}).then(()=>{window.__erpCache='salvo '+recs.length})}
 setInterval(()=>{if(sujo&&ultCarga)salvarCopia()},180000);
+/* exclusão 'macia': o registro apagado fica com data._del, assim todo aparelho (até os com cópia local) fica sabendo */
+function poe(st,r){if(r?.data&&r.data._del){if(st[r.col])delete st[r.col][r.chave]}else (st[r.col]=st[r.col]||{})[r.chave]=r}
 async function carregar(){/* páginas em sequência (o PocketHost recusa pedidos simultâneos), com nova tentativa em falha de rede */
   const pg=async p=>{for(let t=0;;t++){try{return await api(`/api/collections/${COL}/records?page=${p}&perPage=1000&skipTotal=1&sort=col`)}catch(e){if(t>=2||e.status===401||e.status===403)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}};
   const todos=[];for(let p=1;;p++){const j=await pg(p);todos.push(...j.items);if(j.items.length<(j.perPage||500)||!j.items.length)break}
-  const novo={};let ult='';todos.forEach(r=>{(novo[r.col]=novo[r.col]||{})[r.chave]=r;if(r.updated>ult)ult=r.updated});
+  const novo={};let ult='';todos.forEach(r=>{poe(novo,r);if(r.updated>ult)ult=r.updated});
   Object.keys(store).forEach(k=>delete store[k]);Object.assign(store,novo);if(ult>ultAtu)ultAtu=ult;ultCarga=Date.now();tFull=Date.now();salvarCopia()}
 async function inicial(){const c=await idbGet(IDBK());
-  window.__erpCache=c?'achado '+(c.recs||[]).length:'sem cópia';if(c&&c.recs&&Date.now()-c.t<3*864e5){c.recs.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r});ultAtu=c.ult||'';
+  window.__erpCache=c?'achado '+(c.recs||[]).length:'sem cópia';if(c&&c.recs&&Date.now()-c.t<3*864e5){c.recs.forEach(r=>poe(store,r));ultAtu=c.ult||'';
     /* abre já com a cópia; a carga completa roda em segundo plano e corrige o que mudou ou foi apagado */
     tFull=c.tFull||0;const inc=Date.now()-tFull<20*3600e3;
     /* até 20 h depois da última carga completa, busca só o que mudou; passado isso, recarrega tudo em segundo plano (pega exclusões) */
@@ -53,7 +55,7 @@ async function inicial(){const c=await idbGet(IDBK());
 /* ao reconectar: busca só o que mudou (economiza o limite de acessos); recarga completa no máximo a cada 2 h */
 let ultAtu='',ultCarga=0;
 async function atualizar(){if(!ultAtu||Date.now()-ultCarga>120*60000)return carregar();let page=1;const f=encodeURIComponent(`updated>="${ultAtu}"`);
-  for(;;){const j=await api(`/api/collections/${COL}/records?page=${page}&perPage=500&skipTotal=1&filter=${f}`);j.items.forEach(r=>{(store[r.col]=store[r.col]||{})[r.chave]=r;if(r.updated>ultAtu)ultAtu=r.updated});if(j.items.length<500)break;page++}}
+  for(;;){const j=await api(`/api/collections/${COL}/records?page=${page}&perPage=500&skipTotal=1&filter=${f}`);j.items.forEach(r=>{poe(store,r);if(r.updated>ultAtu)ultAtu=r.updated});if(j.items.length<500)break;page++}}
 let espera=5000;
 async function tempoReal(){if(window.__pbES&&window.__pbES.readyState!==2)return;
   const es=new EventSource(PB+'/api/realtime');
@@ -61,7 +63,7 @@ async function tempoReal(){if(window.__pbES&&window.__pbES.readyState!==2)return
     try{await api('/api/realtime',{method:'POST',json:{clientId:id,subscriptions:[COL+'/*']}})}catch(e){console.warn('realtime',e)}
     if(prontos.has('reconectar'))atualizar().then(()=>Object.keys(ouv).forEach(avisa)).catch(()=>{});prontos.add('reconectar')});
   es.addEventListener(COL+'/*',ev=>{const {action,record:r}=JSON.parse(ev.data);const s=(store[r.col]=store[r.col]||{});
-    if(action==='delete')delete s[r.chave];else{s[r.chave]=r;if(r.updated>ultAtu)ultAtu=r.updated}sujo=true;avisa(r.col)});
+    if(action==='delete'||r.data?._del)delete s[r.chave];else{s[r.chave]=r}if(r.updated>ultAtu)ultAtu=r.updated;sujo=true;avisa(r.col)});
   es.onerror=()=>{if(es.readyState===2){setTimeout(tempoReal,espera);espera=Math.min(espera*2,300000)}};
   window.__pbES=es}
 /* gravação em lote: junta as alterações e envia num só pedido (Batch API do PocketBase), para não estourar o limite de pedidos por hora */
@@ -69,12 +71,12 @@ let fila=[],tmr=null,loteOk=true;
 function enfileirar(col,chave,id,data){return new Promise((res,rej)=>{fila.push({col,chave,id,data,res,rej});clearTimeout(tmr);tmr=setTimeout(enviar,250)})}
 async function umPorUm(it){const s=(store[it.col]=store[it.col]||{}),body={col:it.col,chave:it.chave,data:it.data},
   patch=()=>api(`/api/collections/${COL}/records/${it.id}`,{method:'PATCH',json:body}),post=()=>api(`/api/collections/${COL}/records`,{method:'POST',json:{id:it.id,...body}});
-  let r;if(s[it.chave]){try{r=await patch()}catch(e){if(e.status!==404)throw e;r=await post()}}else{try{r=await post()}catch(e){if(e.status!==400)throw e;r=await patch()}}s[it.chave]=r}
+  let r;if(s[it.chave]){try{r=await patch()}catch(e){if(e.status!==404)throw e;r=await post()}}else{try{r=await post()}catch(e){if(e.status!==400)throw e;r=await patch()}}poe(store,r)}
 let enviando=false;
 async function enviar(){if(enviando)return;enviando=true;try{while(fila.length)await enviarLote(fila.splice(0,50))}finally{enviando=false}}
 async function enviarLote(lote){
   if(loteOk&&lote.length>1){try{const j=await api('/api/batch',{method:'POST',json:{requests:lote.map(it=>({method:'PUT',url:`/api/collections/${COL}/records`,body:{id:it.id,col:it.col,chave:it.chave,data:it.data}}))}});
-      lote.forEach((it,k)=>{const r=j?.[k]?.body;if(r&&r.id)(store[it.col]=store[it.col]||{})[it.chave]=r;it.res()});return}
+      lote.forEach((it,k)=>{const r=j?.[k]?.body;if(r&&r.id)poe(store,r);it.res()});return}
     catch(e){if(e.status===429){lote.forEach(it=>it.rej(new Error('limite de pedidos do servidor atingido; tente em alguns minutos')));return}
       if(e.status===400||e.status===403||e.status===404)loteOk=false;else{lote.forEach(it=>it.rej(e));return}}}
   for(const it of lote){try{await umPorUm(it);it.res()}catch(e){it.rej(e)}}}
@@ -82,7 +84,7 @@ const db={collection(col){return {
   onSnapshot(cb,err){(ouv[col]=ouv[col]||[]).push({cb});(carregado=carregado||inicial().then(r=>{tempoReal();return r})).then(()=>avisa(col)).catch(e=>{console.error(e);err&&err(e)});return ()=>{ouv[col]=ouv[col].filter(x=>x.cb!==cb)}},
   doc(chave){const id=rid(col+'/'+chave);return {
     set(data){return enfileirar(col,chave,id,data).then(r=>{try{window.__espelho?.(col,chave,data)}catch(e){}return r})},
-    async delete(){const old=store[col]?.[chave]?.data;try{await api(`/api/collections/${COL}/records/${id}`,{method:'DELETE'})}catch(e){if(e.status!==404)throw e}if(store[col])delete store[col][chave];try{window.__espelho?.(col,chave,null,old)}catch(e){}}}}}}};
+    async delete(){const old=store[col]?.[chave]?.data;await enfileirar(col,chave,id,{_del:true,em:new Date().toISOString()});if(store[col])delete store[col][chave];try{window.__espelho?.(col,chave,null,old)}catch(e){}}}}}}};
 /* ---------- usuários: nome de quem lançou e perfil de gerente ---------- */
 const usuario={id:async()=>user?.id||'',
   canEdit:async()=>!!(user?.gerente||user?.perfil==='gerente'||user?.perfil==='admin'),
