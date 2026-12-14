@@ -41,8 +41,8 @@ setInterval(()=>{if(sujo&&ultCarga)salvarCopia()},180000);
 /* exclusão 'macia': o registro apagado fica com data._del, assim todo aparelho (até os com cópia local) fica sabendo */
 function poe(st,r){if(r?.data&&r.data._del){if(st[r.col])delete st[r.col][r.chave]}else (st[r.col]=st[r.col]||{})[r.chave]=r}
 async function carregar(){/* páginas em sequência (o PocketHost recusa pedidos simultâneos), com nova tentativa em falha de rede */
-  const pg=async p=>{for(let t=0;;t++){try{return await api(`/api/collections/${COL}/records?page=${p}&perPage=1000&skipTotal=1&sort=col`)}catch(e){if(t>=2||e.status===401||e.status===403)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}};
-  const todos=[];for(let p=1;;p++){const j=await pg(p);todos.push(...j.items);if(j.items.length<(j.perPage||500)||!j.items.length)break}
+  const pg=async p=>{for(let t=0;;t++){try{return await api(`/api/collections/${COL}/records?page=${p}&perPage=500&skipTotal=1&sort=col`)}catch(e){if(t>=2||e.status===401||e.status===403)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}};
+  const todos=[];for(let p=1;;p++){const j=await pg(p);todos.push(...j.items);if(!j.items.length||j.items.length<500)break}/* só para quando vier página incompleta (o servidor limita a 500) */
   const novo={};let ult='';todos.forEach(r=>{poe(novo,r);if(r.updated>ult)ult=r.updated});
   Object.keys(store).forEach(k=>delete store[k]);Object.assign(store,novo);if(ult>ultAtu)ultAtu=ult;ultCarga=Date.now();tFull=Date.now();salvarCopia()}
 async function inicial(){const c=await idbGet(IDBK());
