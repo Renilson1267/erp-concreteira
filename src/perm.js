@@ -23,7 +23,7 @@ function grupoAtual(){if(!USRINFO||USRINFO.gerente||MODE!=='db')return null;cons
   const id=a?.grupo||PERFIL_GRUPO[norm(USRINFO.perfil||'')];return gs.find(g=>g.id===id)||{id:'_sem',nome:'Sem grupo',perm:{}}}
 function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if(!x)return false;return p==='v'?!!x.v:p==='c'?!!x.c:p==='a'?!!x.a:!!x.x?.[p]}
 const CFGV=['config','usuarios','grupos'];
-const VMOD={motoristas:'frota',abastecimentos:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
+const VMOD={motoristas:'empresas',abastecimentos:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
 /* relatórios mostram valores: o grupo Operacional (balanceiros) só vê se a opção estiver marcada; os outros grupos veem, a menos que esteja desmarcada */
 /* balanceiro (grupo Operacional) vê só as betoneiras na frota */
 const soBet=()=>grupoAtual()?.id==='grupo-operacional';
@@ -42,7 +42,7 @@ const GATE={obraNova:['comercial','c'],obraNovaDoPed:['comercial','c'],pedDaObra
   ocNova:['compras','c'],compXml:['compras','c'],ocEd:['compras','c'],ocExcluir:['compras','a'],ocCancelar1:['compras','a'],compCod:['compras','c'],ocAprovar:['compras','c'],ocCanc:['compras','a'],ocReceber:['compras','receber'],adv:['producao','c'],umidSalvar:['producao','c'],remCancel:['faturamento','cancelar'],romper:['laboratorio','c'],labAbrir:['laboratorio','v'],
   faturar:['faturamento','faturar'],fatCliJa:['faturamento','faturar'],fatCanc:['faturamento','cancelar'],osVia:['faturamento','c'],
   titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],nfeXml:['pagar','c'],codLer:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
-  antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:[()=>cur==='motoristas'?'frota':'tabelas','c'],auxRem:[()=>cur==='motoristas'?'frota':'tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
+  antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:[()=>cur==='motoristas'?'empresas':'tabelas','c'],auxRem:[()=>cur==='motoristas'?'empresas':'tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
   insNovo:['produtos','c'],insEd:['produtos','c'],inv:['produtos','estoque'],trNovo:['produtos','c'],veNovo:['frota','c'],unidNova:['config','c'],unidEd:['config','c'],seedDb:['config','c'],anexoRem:[()=>modDe(cur),'a'],
   usrEd:['config','c'],serieCfg:['config','c'],usrNovo:['config','c'],grupoEd:['config','c'],grupoNovo:['config','c'],colunas:['config','c']};
 const PNOME={c:'criar/editar',a:'apagar',v:'ver'};

@@ -6,7 +6,7 @@ const IC={inicio:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',empresas:'M3 21V7l7-4v18M10 21h
 const FIN=[['formas','Formas de pagamento'],['condicoes','Condições de pagamento'],['bancos','Bancos'],['plano','Plano de contas'],['centros','Centro de custos']];
 const MODS=[
  ['inicio','Início',[['inicio','Início']]],
- ['empresas','Cadastros',[['empresas','Empresas'],['vendedores','Vendedores'],['importar','Importar cadastros']]],
+ ['empresas','Cadastros',[['empresas','Empresas'],['vendedores','Vendedores'],['motoristas','Funcionários'],['importar','Importar cadastros']]],
  ['comercial','Comercial',[['obras','Obras'],['comercial','Pedidos'],['aprovacao','Aprovação'],['precos','Tabela de preços']]],
  ['compras','Compras',[['compras','Compras']]],
  ['producao','Produção',[['producao','Itens a entregar'],['despacho','Acompanhamento'],['calendario','Calendário'],['motorista','App do motorista']]],
@@ -16,7 +16,7 @@ const MODS=[
  ['receber','Contas a receber',[['receber','Contas a receber'],...FIN]],
  ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial'],['fechamento','Fechamento']]],
  ['produtos','Produtos',[['produtos','Produtos'],['servicos','Serviços']]],
- ['frota','Frota',[['frota','Frota'],['abastecimentos','Abastecimentos'],['motoristas','Equipe']]]];
+ ['frota','Frota',[['frota','Frota'],['abastecimentos','Abastecimentos']]]];
 let cur='inicio',mod='inicio',REC=null,SEL=new Set(),Q={};
 const V={},R={};
 const seg=(key,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${val===v?'on':''}" data-act="seg" data-k="${key}" data-id="${v}">${l}</button>`).join('')}</div>`;
@@ -95,7 +95,7 @@ function cidadeBusca(uf,txt,cb){cityCb=cb;const u=CIDADES[uf]?uf:'PB';
     document.getElementById('cls').innerHTML=L?L.filter(c=>norm(c).includes(t)).slice(0,60).map(c=>`<button type="button" data-act="cpick" data-id="${esc(c)}" data-uf="${U}">${esc(c)} <span class="mute">${U}</span></button>`).join('')||'<div class="empty">Nenhuma cidade encontrada.</div>':`<div class="empty">A lista embutida cobre PB, PE, RN e CE. Para ${U}, digite a cidade e use o botão abaixo.<br><br><button type="button" class="btn" data-act="cpick" data-id="__txt" data-uf="${U}">Usar o texto digitado</button></div>`};
   document.getElementById('cuf').onchange=draw;document.getElementById('ctx').oninput=draw;draw();setTimeout(()=>document.getElementById('ctx').focus(),30)}
 /* seletor de empresa com busca (datalist) */
-const empList=(id,tipo)=>`<datalist id="${id}">${tipo==='Bombista'?S.tab.filter(x=>x.lista==='mot'&&(/BOMB/i.test(x.func||'')||/^Bomba/.test(S.fro.find(f=>f.id===x.veic)?.tipo||''))).map(m=>`<option value="${esc(m.nome)} · equipe"></option>`).join(''):''}${tipo==='Bombista'?'':S.cli.filter(c=>!tipo||c.tipo===tipo).map(c=>`<option value="${esc(c.fant||c.nome)} · ${esc(c.doc||c.id)}"></option>`).join('')}</datalist>`;
+const empList=(id,tipo)=>`<datalist id="${id}">${tipo==='Bombista'?S.tab.filter(x=>x.lista==='mot'&&x.st!=='Inativo'&&(/BOMB/i.test(x.func||'')||/^Bomba/.test(S.fro.find(f=>f.id===x.veic)?.tipo||''))).map(m=>`<option value="${esc(m.nome)} · equipe"></option>`).join(''):''}${tipo==='Bombista'?'':S.cli.filter(c=>!tipo||c.tipo===tipo).map(c=>`<option value="${esc(c.fant||c.nome)} · ${esc(c.doc||c.id)}"></option>`).join('')}</datalist>`;
 /* bombista vem sempre da Equipe (função BOMBISTA) */
 const empVal=id=>{const e=emp(id);if(e)return `${e.fant||e.nome} · ${e.doc||e.id}`;const m=eqMem(id);return m?`${m.nome} · equipe`:''};
 const empFrom=txt=>{const t=String(txt||'').trim();if(!t)return '';const d=t.split(' · ').pop();const e=(S.cli.find(c=>(c.doc||c.id)===d)||S.cli.find(c=>norm(c.fant||c.nome)===norm(t)))?.id;if(e)return e;const n=d==='equipe'?t.slice(0,-' · equipe'.length):t;return S.tab.find(x=>x.lista==='mot'&&norm(x.nome)===norm(n))?.id||''};

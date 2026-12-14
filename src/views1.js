@@ -8,6 +8,7 @@ function alerts(){
   const rh=S.cps.filter(c=>['Romper hoje','Atrasado'].includes(cpSt(c)));if(rh.length)a.push(['var(--warn)',`${rh.length} corpo(s) de prova para romper hoje ou atrasados.`,'laboratorio']);
   const vr=S.rec.filter(venc);if(vr.length)a.push(['var(--bad)',`${vr.length} conta(s) a receber vencida(s): ${brl(vr.reduce((s,t)=>s+saldo(t),0))}.`,'receber']);
   const vp=S.pag.filter(t=>tSt(t)!=='Baixada'&&t.venc<=addD(today(),2));if(vp.length)a.push(['var(--warn)',`${vp.length} conta(s) a pagar vencendo até ${brs(addD(today(),2))}.`,'pagar']);
+  tabL('mot').filter(m=>m.st!=='Inativo').forEach(m=>{[['cnhVal','CNH'],['aso','ASO']].forEach(([k,n])=>{if(!m[k])return;const dd=Math.round((new Date(m[k])-new Date(today()))/864e5);if(dd<=30)a.push([dd<0?'var(--bad)':'var(--warn)',`${n} de ${m.nome} ${dd<0?'venceu em':'vence em'} ${br(m[k])}.`,'motoristas'])})});
   S.fro.forEach(f=>{if(f.km>=f.rev-1000)a.push(['var(--warn)',`${f.id} perto da revisão (${fmt0(f.km,0)} de ${fmt0(f.rev,0)} km).`,'frota'])});
   const pa=S.ped.filter(p=>p.stage==='PED'&&p.st==='Aberto'&&p.aprov?.st==='Pendente').length;if(pa)a.push(['var(--warn)',`${pa} pedido(s) aguardando aprovação do gerente.`,'aprovacao']);
   const nr=S.ped.flatMap(p=>p.cargas.filter(c=>c.rem&&!c.fat&&c.st!=='Carregando')).length;if(nr)a.push(['var(--blue)',`${nr} remessa(s) aguardando faturamento.`,'faturamento']);
