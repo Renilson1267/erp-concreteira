@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261213222550';</script><script>
+<script>window.__BUILD='20261214002533';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -674,7 +674,8 @@ function cidadeBusca(uf,txt,cb){cityCb=cb;const u=CIDADES[uf]?uf:'PB';
     document.getElementById('cls').innerHTML=L?L.filter(c=>norm(c).includes(t)).slice(0,60).map(c=>`<button type="button" data-act="cpick" data-id="${esc(c)}" data-uf="${U}">${esc(c)} <span class="mute">${U}</span></button>`).join('')||'<div class="empty">Nenhuma cidade encontrada.</div>':`<div class="empty">A lista embutida cobre PB, PE, RN e CE. Para ${U}, digite a cidade e use o botão abaixo.<br><br><button type="button" class="btn" data-act="cpick" data-id="__txt" data-uf="${U}">Usar o texto digitado</button></div>`};
   document.getElementById('cuf').onchange=draw;document.getElementById('ctx').oninput=draw;draw();setTimeout(()=>document.getElementById('ctx').focus(),30)}
 /* seletor de empresa com busca (datalist) */
-const empList=(id,tipo)=>`<datalist id="${id}">${tipo==='Bombista'?S.tab.filter(x=>x.lista==='mot'&&x.func==='BOMBISTA').map(m=>`<option value="${esc(m.nome)} · equipe"></option>`).join(''):''}${S.cli.filter(c=>!tipo||c.tipo===tipo).map(c=>`<option value="${esc(c.fant||c.nome)} · ${esc(c.doc||c.id)}"></option>`).join('')}</datalist>`;
+const empList=(id,tipo)=>`<datalist id="${id}">${tipo==='Bombista'?S.tab.filter(x=>x.lista==='mot'&&/BOMB/i.test(x.func||'')).map(m=>`<option value="${esc(m.nome)} · equipe"></option>`).join(''):''}${tipo==='Bombista'?'':S.cli.filter(c=>!tipo||c.tipo===tipo).map(c=>`<option value="${esc(c.fant||c.nome)} · ${esc(c.doc||c.id)}"></option>`).join('')}</datalist>`;
+/* bombista vem sempre da Equipe (função BOMBISTA) */
 const empVal=id=>{const e=emp(id);if(e)return `${e.fant||e.nome} · ${e.doc||e.id}`;const m=eqMem(id);return m?`${m.nome} · equipe`:''};
 const empFrom=txt=>{const t=String(txt||'').trim();if(!t)return '';const d=t.split(' · ').pop();const e=(S.cli.find(c=>(c.doc||c.id)===d)||S.cli.find(c=>norm(c.fant||c.nome)===norm(t)))?.id;if(e)return e;const n=d==='equipe'?t.slice(0,-' · equipe'.length):t;return S.tab.find(x=>x.lista==='mot'&&norm(x.nome)===norm(n))?.id||''};
 /* ---------- Início ---------- */
@@ -1397,7 +1398,7 @@ async function imprimir(){if(DESK?.window?.print){try{await DESK.window.print();
 /* ---------- relatórios por módulo ---------- */
 const mes=d=>d?d.slice(0,7).split('-').reverse().join('/'):'—';
 const relPlaca=c=>c.placa||S.fro.find(f=>f.id===c.cam)?.placa||c.cam||'—';
-const relBomb=p=>{const b=p.bomba||{};return b.op||(b.emp?empN(b.emp):'')||(b.veic?(S.fro.find(f=>f.id===b.veic)?.placa||b.veic):'')||'Sem bomba'};
+const relBomb=p=>{const b=p.bomba||{};return b.op||(b.emp?(eqMem(b.emp)?.nome||empN(b.emp)):'')||(b.veic?(S.fro.find(f=>f.id===b.veic)?.placa||b.veic):'')||'Sem bomba'};
 const relEnd=p=>p?((p.obra||p.end||'—')+(p.cidade?' · '+p.cidade:'')):'—';
 const relPedFat=f=>S.ped.find(p=>p.id===f.ped);
 /* Valor de cada remessa igual ao que foi faturado: remessa faturada recebe a parte dela na fatura (inclui bomba e serviços);
@@ -1620,7 +1621,7 @@ function cargaCampos(p,c,fs){const u=umid();return [
   {k:'vol',l:'Quantidade (m³)',t:'number',v:c.vol,req:1},{k:'umA',l:'Umidade areia (%)',t:'number',v:c.umA??u.areia,req:1},{k:'umAA',l:'Areia artificial (%)',t:'number',v:c.umAA??u.art,req:1},
   {k:'cam',l:'Veículo',opts:fs.map(v=>[v.id,`${v.id} · ${v.placa}`]),v:fs[0]?.id,blank:false,req:1},{k:'mot',l:'Motorista',v:fs[0]?.mot||'',req:1,list:'dl_mot'},{k:'hs',l:'Horário de saída',t:'time',v:hm()},
   {k:'frete',l:'Frete',opts:[['Entrega (CIF)','Entrega (CIF)'],['Retira (FOB)','Retira (FOB)']],v:p.frete||'Entrega (CIF)',blank:false,req:1},
-  {k:'bomb',l:'Bombista',v:empN(p.bomba?.emp)||'',list:'dl_bomb'},{k:'btipo',l:'Tipo bomba',opts:[['','Sem bomba'],['Bomba lança','Bomba lança'],['Bomba estacionária','Bomba estacionária']],v:p.bomba?.tipo||'',blank:false},
+  {k:'bomb',l:'Bombista',v:empVal(p.bomba?.emp)||'',list:'dl_bomb'},{k:'btipo',l:'Tipo bomba',opts:[['','Sem bomba'],['Bomba lança','Bomba lança'],['Bomba estacionária','Bomba estacionária']],v:p.bomba?.tipo||'',blank:false},
   {k:'compl',l:'Liberar saldo do pedido para complemento',t:'check',v:true},{k:'lacre',l:'Lacre',req:1},{k:'cp',l:'Gerar CP / laboratório',t:'check',v:c.n===1||c.n%3===0},{k:'dadic',l:'Dados adicionais',t:'area',w:1}]}
 /* depois da carga montada pelo balanceiro: o saldo do pedido vira as próximas cargas (complemento) */
 function rebalCargas(p){const feitas=p.cargas.filter(x=>x.st!=='Programada'),prog=p.cargas.filter(x=>x.st==='Programada');let saldo=r2((p.vol||0)-feitas.reduce((s,x)=>s+(+x.vol||0),0));

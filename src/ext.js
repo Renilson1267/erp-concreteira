@@ -86,7 +86,7 @@ async function imprimir(){if(DESK?.window?.print){try{await DESK.window.print();
 /* ---------- relatórios por módulo ---------- */
 const mes=d=>d?d.slice(0,7).split('-').reverse().join('/'):'—';
 const relPlaca=c=>c.placa||S.fro.find(f=>f.id===c.cam)?.placa||c.cam||'—';
-const relBomb=p=>{const b=p.bomba||{};return b.op||(b.emp?empN(b.emp):'')||(b.veic?(S.fro.find(f=>f.id===b.veic)?.placa||b.veic):'')||'Sem bomba'};
+const relBomb=p=>{const b=p.bomba||{};return b.op||(b.emp?(eqMem(b.emp)?.nome||empN(b.emp)):'')||(b.veic?(S.fro.find(f=>f.id===b.veic)?.placa||b.veic):'')||'Sem bomba'};
 const relEnd=p=>p?((p.obra||p.end||'—')+(p.cidade?' · '+p.cidade:'')):'—';
 const relPedFat=f=>S.ped.find(p=>p.id===f.ped);
 /* Valor de cada remessa igual ao que foi faturado: remessa faturada recebe a parte dela na fatura (inclui bomba e serviços);
