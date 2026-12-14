@@ -13,7 +13,7 @@ const MODS=[
  ['laboratorio','Laboratório',[['laboratorio','Corpos de prova']]],
  ['faturamento','Faturamento',[['faturamento','Faturamento']]],
  ['pagar','Contas a pagar',[['pagar','Contas a pagar']]],
- ['receber','Contas a receber',[['receber','Contas a receber']]],
+ ['receber','Contas a receber',[['receber','Contas a receber'],['acertos','Encontro de contas'],['fechconta','Fechamento de conta']]],
  ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial'],['fechamento','Fechamento']]],
  ['produtos','Produtos',[['produtos','Produtos'],['servicos','Serviços']]],
  ['frota','Frota',[['frota','Frota'],['abastecimentos','Abastecimentos']]]];

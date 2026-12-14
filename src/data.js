@@ -121,7 +121,7 @@ function seed(){
 }
 
 /* ---------- dados ---------- */
-const COLS={ins:'insumos',tr:'tracos',cli:'empresas',vend:'vendedores',reg:'regioes',fro:'frota',ped:'pedidos',fat:'faturas',rec:'receber',pag:'pagar',cps:'cps',comp:'compras',tab:'tabelas',cons:'consultas',obras:'obras',ab:'abastecimentos'};
+const COLS={ins:'insumos',tr:'tracos',cli:'empresas',vend:'vendedores',reg:'regioes',fro:'frota',ped:'pedidos',fat:'faturas',rec:'receber',pag:'pagar',cps:'cps',comp:'compras',tab:'tabelas',cons:'consultas',obras:'obras',ab:'abastecimentos',ac:'acertos'};
 const empty=()=>{const o={v:6,hist:[]};Object.keys(COLS).forEach(k=>o[k]=[]);return o};
 let S=empty(),MODE='carregando',DB=null;const last={};let wq=Promise.resolve();
 function demo(){MODE='demo';let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=d&&d.v===6?d:seed();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}

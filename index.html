@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261214142022';</script><script>
+<script>window.__BUILD='20261214143559';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -488,7 +488,7 @@ function seed(){
 }
 
 /* ---------- dados ---------- */
-const COLS={ins:'insumos',tr:'tracos',cli:'empresas',vend:'vendedores',reg:'regioes',fro:'frota',ped:'pedidos',fat:'faturas',rec:'receber',pag:'pagar',cps:'cps',comp:'compras',tab:'tabelas',cons:'consultas',obras:'obras',ab:'abastecimentos'};
+const COLS={ins:'insumos',tr:'tracos',cli:'empresas',vend:'vendedores',reg:'regioes',fro:'frota',ped:'pedidos',fat:'faturas',rec:'receber',pag:'pagar',cps:'cps',comp:'compras',tab:'tabelas',cons:'consultas',obras:'obras',ab:'abastecimentos',ac:'acertos'};
 const empty=()=>{const o={v:6,hist:[]};Object.keys(COLS).forEach(k=>o[k]=[]);return o};
 let S=empty(),MODE='carregando',DB=null;const last={};let wq=Promise.resolve();
 function demo(){MODE='demo';let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=d&&d.v===6?d:seed();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -594,7 +594,7 @@ const MODS=[
  ['laboratorio','Laboratório',[['laboratorio','Corpos de prova']]],
  ['faturamento','Faturamento',[['faturamento','Faturamento']]],
  ['pagar','Contas a pagar',[['pagar','Contas a pagar']]],
- ['receber','Contas a receber',[['receber','Contas a receber']]],
+ ['receber','Contas a receber',[['receber','Contas a receber'],['acertos','Encontro de contas'],['fechconta','Fechamento de conta']]],
  ['indicadores','Indicadores',[['indicadores','Indicadores'],['dre','DRE gerencial'],['fechamento','Fechamento']]],
  ['produtos','Produtos',[['produtos','Produtos'],['servicos','Serviços']]],
  ['frota','Frota',[['frota','Frota'],['abastecimentos','Abastecimentos']]]];
@@ -1315,6 +1315,53 @@ V.fechamento=()=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fp=q('fp','sem
   window.__FECHC=fp==='anos'?String(q('fy',(y-2)+','+(y-1))).split(/[^0-9]+/).filter(x=>x.length===4).slice(0,4).map(x=>fechDados(x+'-01-01',x+'-12-31')):null;window.__FECH=fechDados(a,b);if(fg&&window.__GRUPOF.raw){const eu=window.__FECH,ou=fechOutro(a,b),mon=!!window.__SB;const pr=(D,r)=>({...D,rot:r});const sje=pr(mon?ou:eu,'SJE'),mo=pr(mon?eu:ou,'MON');if(fgv==='2'){window.__FECH={...fechSoma(sje,mo),un:'GRUPO SJE + MON'};window.__FECHC=null;window.__FECHG=null}else{window.__FECHC=[sje,mo,pr(fechSoma(sje,mo),'GRUPO')];window.__FECHG={titulo:`FECHAMENTO SJE × MON · ${br(a)} A ${br(b)}`,semVar:1}}}else window.__FECHG=null;
   return `<div class="card"><div class="lbar"><div class="bar1" style="margin:0">${seg('fp',[['atual','Mês atual'],['ant','Mês anterior'],['tri','Últimos 3 meses'],['sem','Semestre atual'],['semant','Semestre anterior'],['ano','Ano'],['data','Data'],['anos','Comparar anos']],fp)}${fp==='anos'?`<label class="small mute">Anos <input class="btn" style="width:130px" data-q="fy" value="${esc(q('fy',(y-2)+','+(y-1)))}"></label>`:fp==='data'?`<label class="small mute">De <input type="date" class="btn" data-q="fa" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="fb" value="${b}"></label>`:`<span class="small mute">${br(a)} a ${br(b)}</span>`}</div><div class="bar1" style="margin:0">${fp!=='anos'?`<select class="btn" data-q="fg" aria-label="Empresas"><option value="">Só esta empresa</option><option value="1" ${q('fg','')==='1'?'selected':''}>SJE × MON lado a lado</option><option value="2" ${q('fg','')==='2'?'selected':''}>SJE + MON unidos (folha única)</option></select>`:''}<button class="btn p" data-act="fechPrint">Imprimir folha única</button></div></div>
   <div class="cb" style="background:#e9ebec;overflow:auto"><style>${FECHCSS}</style><div style="background:#fff;padding:14px;box-shadow:0 1px 6px rgba(0,0,0,.2);max-width:800px;margin:0 auto">${gMsg?`<div class="cb small mute" style="text-align:center">${esc(gMsg)}</div>`:''}${window.__FECHC?fechCompHTML(window.__FECHC,window.__FECHG||{}):fechHTML(window.__FECH)}</div></div></div>`};
+
+/* ---------- Encontro de contas (diesel, cimento e outros abatimentos do cliente) e Fechamento de conta ---------- */
+const cfgEmp=()=>S.tab.find(t=>t.id==='cfg-empresa')||{};
+const AC_TIPOS=['Diesel','Cimento','Outro'];
+const acLista=()=>(S.ac||[]).filter(x=>!x._del);
+function acForm(x){const n=!x;x=x||{tipo:'Diesel',data:today(),sit:'Abatido',un:'L'};
+  form(n?'Novo abatimento (encontro de contas)':'Editar abatimento',[
+    {k:'cli',l:'Cliente',v:x.cli?empVal(x.cli):'',list:'dl_cli',req:1,w:1},
+    {k:'tipo',l:'Tipo',opts:AC_TIPOS.map(t=>[t,t]),v:x.tipo,blank:false},{k:'data',l:'Data',t:'date',v:x.data,req:1},
+    {k:'doc',l:'NF / recibo',v:x.doc||'',req:1},{k:'forn',l:'Fornecedor',v:x.forn||''},
+    {k:'qtd',l:'Quantidade (L, sacos…)',t:'number',v:x.qtd??''},{k:'unit',l:'Valor unitário',t:'number',v:x.unit??''},
+    {k:'valor',l:'Valor total (R$)',t:'number',v:x.valor??'',req:1},{k:'sit',l:'Situação',opts:[['Abatido','Abatido'],['Em aberto','Em aberto (abatido no fechamento)']],v:x.sit||'Abatido',blank:false},
+    {k:'obs',l:'Observações',v:x.obs||'',w:1}],d=>{const cli=empFrom(d.cli);if(!cli){toast('Escolha o cliente da lista.');return false}
+      const o=x.id?x:{id:'AC-'+Date.now().toString(36)};Object.assign(o,{cli,tipo:d.tipo,data:d.data,doc:d.doc.trim(),forn:d.forn.trim(),qtd:num(d.qtd)||0,unit:num(d.unit)||0,valor:num(d.valor)||r2((num(d.qtd)||0)*(num(d.unit)||0)),sit:d.sit,obs:d.obs,...carimbo()});
+      if(!x.id){S.ac=S.ac||[];S.ac.push(o)}save();render();toast('Abatimento salvo.')})}
+XA.acNovo=()=>acForm();
+XA.acEd=(b,id)=>{const x=acLista().find(y=>y.id===id);if(x)acForm(x)};
+XA.acRem=()=>{const ids=selRows();if(!ids.length){toast('Selecione os abatimentos.');return}if(!confirm(`Apagar ${ids.length} abatimento(s)?`))return;S.ac=(S.ac||[]).filter(x=>!ids.includes(x.id));save();render()};
+V.acertos=()=>list({acts:`<button class="btn p" data-act="acNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="acRem">Remover</button><span class="small mute">Diesel, cimento e outros valores que o cliente forneceu e que são abatidos no fechamento de conta.</span>`,
+  per:x=>x.data,rows:acLista().slice().sort((a,b)=>b.data.localeCompare(a.data)),open:'acEd',
+  cols:[{h:'Data',f:x=>br(x.data),t:x=>br(x.data)},{h:'Cliente',f:x=>esc(empN(x.cli)),t:x=>empN(x.cli)},{h:'Tipo',f:x=>esc(x.tipo)},{h:'NF / recibo',f:x=>esc(x.doc),t:x=>x.doc},{h:'Fornecedor',f:x=>esc(x.forn||''),t:x=>x.forn},{h:'Qtd',n:1,f:x=>x.qtd?fmt(x.qtd,0):''},{h:'Valor',n:1,f:x=>fmt(x.valor)},{h:'Situação',f:x=>esc(x.sit||'')}],
+  foot:f=>`<span>Total: <b>${brl(f.reduce((s,x)=>s+(+x.valor||0),0))}</b></span>`});
+
+function fcDados(cli,a,b){const fat=S.fat.filter(f=>f.cli===cli&&f.emi>=a&&f.emi<=b).sort((x,y)=>(x.emi+x.num).localeCompare(y.emi+y.num));
+  const ped=id=>S.ped.find(p=>p.id===id),ac=acLista().filter(x=>x.cli===cli&&x.data<=b).sort((x,y)=>x.data.localeCompare(y.data));
+  const tf=fat.reduce((s,f)=>s+(+f.valor||0),0),tm=fat.reduce((s,f)=>s+(+f.m3||0),0),g=t=>ac.filter(x=>x.tipo===t),sm=L=>L.reduce((s,x)=>s+(+x.valor||0),0);
+  return {cli,a,b,fat:fat.map(f=>({num:String(f.num||'').replace(/^FAT\s*/,''),emi:f.emi,tr:trc(ped(f.ped)?.tr)?.cod||trc(ped(f.ped)?.tr)?.ref||'',m3:+f.m3||0,v:+f.valor||0})),tf,tm,die:g('Diesel'),cim:g('Cimento'),out:g('Outro'),td:sm(g('Diesel')),tc:sm(g('Cimento')),to:sm(g('Outro'))}}
+function fcHTML(D){const un=(tabL('unid')[0]?.nome||'').toUpperCase(),emp=cfgEmp(),obra=(S.obras||[]).filter(o=>o.cli===D.cli).map(o=>o.nome).filter(Boolean).slice(0,2).join(' / ');
+  const sec=(t,head,rows,foot)=>`<h4>${t}</h4><table><thead><tr>${head.map(h=>`<th${/VALOR|TOTAL|m3|SACOS|UNIT/.test(h)?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>${foot?`<tfoot>${foot}</tfoot>`:''}</table>`;
+  const saldo=D.tf-D.td-D.tc-D.to;
+  return `<div class="fc"><div class="fct"><div><b>${esc(emp?.nome||'G C MIX')}</b><div class="small">CONCRETO USINADO${un?' • '+esc(un):''}</div></div><div style="text-align:right"><b>FECHAMENTO DE CONTA</b><div class="small">Emitido em ${br(today())}</div></div></div>
+  <table class="fch"><tr><td><b>Contratante:</b> ${esc(empN(D.cli))}</td><td><b>Período das vendas:</b> ${br(D.a)} a ${br(D.b)}</td></tr><tr><td><b>Obra:</b> ${esc(obra||'—')}</td><td><b>Data do fechamento:</b> ${br(D.b)}</td></tr></table>
+  ${sec(`VENDAS FATURADAS (${D.fat.length} notas)`,['NOTA','EMISSÃO','TRAÇO','m3','TOTAL'],D.fat.map(f=>`<tr><td>${esc(f.num)}</td><td>${br(f.emi)}</td><td>${esc(f.tr)}</td><td class="n">${fmt(f.m3)}</td><td class="n">${brl(f.v)}</td></tr>`).join(''),`<tr><th colspan="3">TOTAL FATURADO</th><th class="n">${fmt(D.tm)}</th><th class="n">${brl(D.tf)}</th></tr>`)}
+  ${D.die.length?sec(`DESCONTOS DE COMBUSTÍVEL – DIESEL (${D.die.length} NFs)`,['NF','DATA','FORNECEDOR','LITROS','VALOR'],D.die.map(x=>`<tr><td>${esc(x.doc)}</td><td>${br(x.data)}</td><td>${esc(x.forn||'')}</td><td class="n">${x.qtd?fmt(x.qtd,0):''}</td><td class="n">${brl(x.valor)}</td></tr>`).join(''),`<tr><th colspan="4">TOTAL DIESEL</th><th class="n">${brl(D.td)}</th></tr>`):''}
+  ${D.cim.length?sec('CIMENTO UTILIZADO',['DATA','RECIBO','SACOS','VLR UNIT','VLR TOTAL','SITUAÇÃO'],D.cim.map(x=>`<tr><td>${br(x.data)}</td><td>${esc(x.doc)}</td><td class="n">${fmt(x.qtd,0)}</td><td class="n">${brl(x.unit)}</td><td class="n">${brl(x.valor)}</td><td>${esc((x.sit||'').toUpperCase())}</td></tr>`).join(''),`<tr><th colspan="4">Total (abatido)</th><th class="n">${brl(D.tc)}</th><th></th></tr>`):''}
+  ${D.out.length?sec('OUTROS ABATIMENTOS',['DATA','DOCUMENTO','DESCRIÇÃO','VALOR'],D.out.map(x=>`<tr><td>${br(x.data)}</td><td>${esc(x.doc)}</td><td>${esc(x.obs||x.forn||'')}</td><td class="n">${brl(x.valor)}</td></tr>`).join(''),`<tr><th colspan="3">TOTAL OUTROS</th><th class="n">${brl(D.to)}</th></tr>`):''}
+  ${sec('RESUMO DO FECHAMENTO',['DESCRIÇÃO','VALOR'],`<tr><td>(+) Vendas faturadas (${fmt(D.tm)} m3)</td><td class="n">${brl(D.tf)}</td></tr>${D.td?`<tr><td>(−) Diesel</td><td class="n">- ${brl(D.td)}</td></tr>`:''}${D.tc?`<tr><td>(−) Cimento utilizado</td><td class="n">- ${brl(D.tc)}</td></tr>`:''}${D.to?`<tr><td>(−) Outros abatimentos</td><td class="n">- ${brl(D.to)}</td></tr>`:''}`,`<tr><th>(=) SALDO ${saldo>=0?'A RECEBER':'A PAGAR'} ${esc(empN(D.cli))}</th><th class="n">${brl(Math.abs(saldo))}</th></tr>`)}
+  <p class="small">Obs.: vendas conforme faturamento do sistema; diesel, cimento e outros conforme o Encontro de contas do cliente. Não foram considerados outros pagamentos recebidos além dos abatimentos listados.</p>
+  <div class="ass"><div>${esc(emp?.nome||'G C MIX')}</div><div>${esc(empN(D.cli))}</div></div></div>`}
+const FCCSS=`.fc{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;max-width:760px;margin:0 auto;padding:14px;font-size:11px}.fc .fct{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:6px}.fc h4{margin:10px 0 3px;font-size:11px;background:#1f3c88;color:#fff;padding:3px 6px}.fc table{width:100%;border-collapse:collapse}.fc td,.fc th{border:1px solid #999;padding:2px 5px;text-align:left}.fc .n{text-align:right}.fc tfoot th{background:#eef}.fc .fch td{border:none;padding:2px 0}.fc .small{font-size:10px}.fc .ass{display:flex;justify-content:space-around;margin-top:38px}.fc .ass div{border-top:1px solid #000;padding-top:3px;min-width:240px;text-align:center}`;
+V.fechconta=()=>{const cv=q('fcc',''),cli=cv?empFrom(cv):'';const f0=cli?(S.fat.filter(f=>f.cli===cli).map(f=>f.emi).sort()[0]||today()):today();const a=q('fca','')||f0,b=q('fcb','')||today();
+  const ctl=`<div class="card"><div class="bar1" style="flex-wrap:wrap;gap:8px;padding:10px"><input class="btn" style="min-width:280px" list="dl_cli" data-q="fcc" value="${esc(cv)}" placeholder="Cliente"><label class="small mute">Vendas de <input type="date" class="btn" data-q="fca" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="fcb" value="${b}"></label>${cli?'<button class="btn p" data-act="fcPrint">Imprimir folha</button>':''}<a class="btn" href="#acertos">Encontro de contas</a></div>${empList('dl_cli')}</div>`;
+  if(!cli)return ctl+'<div class="card"><div class="empty">Escolha o cliente para montar o fechamento de conta.</div></div>';
+  window.__FC=fcDados(cli,a,b);return ctl+`<div class="card"><style>${FCCSS}</style>${fcHTML(window.__FC)}</div>`};
+XA.fcPrint=async()=>{if(!window.__FC)return;let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
+  pa.innerHTML=`<style>${FCCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${fcHTML(window.__FC)}`;
+  try{if(DESK?.window?.print)await DESK.window.print();else window.print()}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}};
 /* ---------- recursos da plataforma: app instalado, usuários, anexos, downloads ---------- */
 let DESK=null,USR=null,ME='',ASSETS=null,DL=null,MCP=null;const SUPA_PROJ='saovgdnepweivuzzsvqr';const NAMES={};
 (async()=>{
@@ -1805,7 +1852,7 @@ function grupoAtual(){if(!USRINFO||USRINFO.gerente||MODE!=='db')return null;cons
   const id=a?.grupo||PERFIL_GRUPO[norm(USRINFO.perfil||'')];return gs.find(g=>g.id===id)||{id:'_sem',nome:'Sem grupo',perm:{}}}
 function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if(!x)return false;if(m==='frota'&&p!=='v'&&g.id==='grupo-operacional')return false;/* balanceiro só consulta a frota */return p==='v'?!!x.v:p==='c'?!!x.c:p==='a'?!!x.a:!!x.x?.[p]}
 const CFGV=['config','usuarios','grupos'];
-const VMOD={motoristas:'empresas',abastecimentos:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
+const VMOD={acertos:'receber',fechconta:'receber',motoristas:'empresas',abastecimentos:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
 /* relatórios mostram valores: o grupo Operacional (balanceiros) só vê se a opção estiver marcada; os outros grupos veem, a menos que esteja desmarcada */
 /* balanceiro (grupo Operacional) vê só as betoneiras na frota */
 const soBet=()=>grupoAtual()?.id==='grupo-operacional';
@@ -1821,7 +1868,7 @@ V.semacesso=()=>{const g=grupoAtual();return `<div class="card"><div class="cb">
 const AMOD=b=>{const tp=b.dataset.id;return cur==='receber'||tp==='R'?'receber':'pagar'};
 const GATE={obraNova:['comercial','c'],obraNovaDoPed:['comercial','c'],pedDaObra:['comercial','c'],pedNovoM:['comercial','c'],pedNovo:['comercial','c'],orcNovoM:['comercial','c'],orcPed:['comercial','c'],pedCopiar:['comercial','c'],pedCompl:['comercial','c'],pedCanc:['comercial','a'],
   aprovar:['comercial','aprovar'],reprovar:['comercial','aprovar'],aprovarSel:['comercial','aprovar'],empNova:['empresas','c'],empRem:['empresas','a'],vendNovo:['empresas','c'],vendEd:['empresas','c'],regNova:['comercial','c'],regEd:['comercial','c'],
-  ocNova:['compras','c'],compXml:['compras','c'],ocEd:['compras','c'],ocExcluir:['compras','a'],ocCancelar1:['compras','a'],compCod:['compras','c'],ocAprovar:['compras','c'],ocCanc:['compras','a'],ocReceber:['compras','receber'],adv:['producao','c'],remNova:['producao','c'],umidSalvar:['producao','c'],remCancel:['faturamento','cancelar'],romper:['laboratorio','c'],labAbrir:['laboratorio','v'],
+  ocNova:['compras','c'],compXml:['compras','c'],ocEd:['compras','c'],ocExcluir:['compras','a'],ocCancelar1:['compras','a'],compCod:['compras','c'],ocAprovar:['compras','c'],ocCanc:['compras','a'],ocReceber:['compras','receber'],adv:['producao','c'],acNovo:['receber','c'],acEd:['receber','c'],acRem:['receber','a'],remNova:['producao','c'],umidSalvar:['producao','c'],remCancel:['faturamento','cancelar'],romper:['laboratorio','c'],labAbrir:['laboratorio','v'],
   faturar:['faturamento','faturar'],fatCliJa:['faturamento','faturar'],fatCanc:['faturamento','cancelar'],osVia:['faturamento','c'],
   titNovo:[AMOD,'c'],titNovoR:['receber','c'],titNovoP:['pagar','c'],nfeXml:['pagar','c'],codLer:['pagar','c'],titRem:[AMOD,'a'],titBaixar:[AMOD,'baixar'],titBaixarSel:[AMOD,'baixar'],titDividir:[AMOD,'parcelar'],estornar:[AMOD,'estornar'],
   antNova:['receber','c'],antCanc:['receber','estornar'],limEd:['empresas','c'],auxNovo:[()=>cur==='motoristas'?'empresas':'tabelas','c'],auxRem:[()=>cur==='motoristas'?'empresas':'tabelas','a'],auxPadrao:['tabelas','c'],planoAplicar:['tabelas','c'],
