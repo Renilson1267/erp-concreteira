@@ -21,7 +21,7 @@ const atrib=uid=>S.tab.find(x=>x.id==='usr-'+docId(uid));
 function grupoAtual(){if(!USRINFO||USRINFO.gerente||MODE!=='db')return null;const a=atrib(USRINFO.id),gs=grupos();
   if(a?.ativo===false)return {id:'_bloq',nome:'Bloqueado',perm:{},bloq:1};
   const id=a?.grupo||PERFIL_GRUPO[norm(USRINFO.perfil||'')];return gs.find(g=>g.id===id)||{id:'_sem',nome:'Sem grupo',perm:{}}}
-function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if(!x)return false;return p==='v'?!!x.v:p==='c'?!!x.c:p==='a'?!!x.a:!!x.x?.[p]}
+function pode(m,p){const g=grupoAtual();if(!g)return true;const x=g.perm?.[m];if(!x)return false;if(m==='frota'&&p!=='v'&&g.id==='grupo-operacional')return false;/* balanceiro só consulta a frota */return p==='v'?!!x.v:p==='c'?!!x.c:p==='a'?!!x.a:!!x.x?.[p]}
 const CFGV=['config','usuarios','grupos'];
 const VMOD={motoristas:'empresas',abastecimentos:'frota',formas:'tabelas',condicoes:'tabelas',bancos:'tabelas',plano:'tabelas',centros:'tabelas',dre:'indicadores',fechamento:'indicadores',servicos:'produtos',importar:'empresas',usuarios:'config',grupos:'config',config:'config'};
 /* relatórios mostram valores: o grupo Operacional (balanceiros) só vê se a opção estiver marcada; os outros grupos veem, a menos que esteja desmarcada */
