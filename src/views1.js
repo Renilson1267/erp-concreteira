@@ -163,7 +163,7 @@ function pedCapture(f){
   if(p.stage==='ORC')p.conc=(p.conc||[]).map((c,i)=>d['cc_t_'+i]!==undefined?{tr:d['cc_t_'+i],vol:num(d['cc_q_'+i]),preco:num(d['cc_p_'+i])||(cli?precoTab(d['cc_t_'+i],d.reg,cli):0)}:c);
   if(d.obsOrc!==undefined)p.obsOrc=d.obsOrc;
   if(!p.itensFat)p.itens=(p.itens||[]).map((it,i)=>d['it_s_'+i]!==undefined?{s:d['it_s_'+i],qtd:num(d['it_q_'+i]),preco:num(d['it_p_'+i])}:it);
-  const be=empFrom(d.b_emp)||(d.b_veic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.b_veic)?.id||'':'');p.bomba=be||d.b_veic||num(d.b_valor)?{emp:be,veic:d.b_veic,tipo:d.b_tipo,volMin:num(d.b_volMin),adic:num(d.b_adic),valor:num(d.b_valor)}:null;
+  const be=bombFrom(d.b_emp)||(d.b_veic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.b_veic)?.id||'':'');p.bomba=be||d.b_veic||num(d.b_valor)?{emp:be,veic:d.b_veic,tipo:d.b_tipo,volMin:num(d.b_volMin),adic:num(d.b_adic),valor:num(d.b_valor)}:null;
   return {p,cli,vol:num(d.vol)};
 }
 function pedSalvar(f){

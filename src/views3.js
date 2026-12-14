@@ -92,7 +92,7 @@ function advance(pid,n){
       const v=S.fro.find(x=>x.id===d.cam);c.vol=num(d.vol)||c.vol;S.ins.forEach(x=>x.est=Math.max(0,x.est-(t[x.id]||0)*c.vol));
       v.st='Em rota';v.m3=(v.m3||0)+c.vol;if(d.mot&&d.mot!==v.mot)v.mot=d.mot;
       Object.assign(c,{cam:v.id,mot:d.mot||v.mot,placa:v.placa,lacre:d.lacre,rem:nextRem(),sai:Date.now(),hs:d.hs||hm(),umA:num(d.umA),umAA:num(d.umAA),dadic:d.dadic||'',cp:!!d.cp,st:'Carregando',...carimbo()});
-      p.frete=d.frete;salvarUmid(c.umA,c.umAA);if(d.btipo){p.bomba=p.bomba||{};p.bomba.tipo=d.btipo;const be=empFrom(d.bomb);if(be)p.bomba.emp=be}
+      p.frete=d.frete;salvarUmid(c.umA,c.umAA);if(d.btipo){p.bomba=p.bomba||{};p.bomba.tipo=d.btipo;const be=bombFrom(d.bomb);if(be)p.bomba.emp=be}
       if(p.bomba?.veic){const b=S.fro.find(x=>x.id===p.bomba.veic);if(b&&b.st==='Disponível')b.st='Em rota'}
       if(d.cp)cpGerar(p,c,t);
       if(d.compl){const sd=rebalCargas(p);if(sd>0)setTimeout(()=>toast(`Saldo de ${fmt0(sd)} m³ liberado para complemento (${p.cargas.filter(x=>x.st==='Programada').length} carga(s)).`),1200)}

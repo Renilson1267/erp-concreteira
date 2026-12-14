@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261214003240';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
+<script>window.__BUILD='20261214003411';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
 /* Adaptador Supabase: oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST do Supabase (PostgREST, Auth e Storage). Usado pelos ERPs de outras empresas (ex.: G. C. Concreto). */
 (()=>{
 const CFG=window.__SB||{};const SB=CFG.url,KEYA=CFG.anon,T=CFG.tabela||'gcc_docs',TM=CFG.membros||'gcc_membros',BK=CFG.bucket||'gcc-arquivos',NS=CFG.ns||'gcc';
@@ -664,9 +664,11 @@ function cidadeBusca(uf,txt,cb){cityCb=cb;const u=CIDADES[uf]?uf:'PB';
     document.getElementById('cls').innerHTML=L?L.filter(c=>norm(c).includes(t)).slice(0,60).map(c=>`<button type="button" data-act="cpick" data-id="${esc(c)}" data-uf="${U}">${esc(c)} <span class="mute">${U}</span></button>`).join('')||'<div class="empty">Nenhuma cidade encontrada.</div>':`<div class="empty">A lista embutida cobre PB, PE, RN e CE. Para ${U}, digite a cidade e use o botão abaixo.<br><br><button type="button" class="btn" data-act="cpick" data-id="__txt" data-uf="${U}">Usar o texto digitado</button></div>`};
   document.getElementById('cuf').onchange=draw;document.getElementById('ctx').oninput=draw;draw();setTimeout(()=>document.getElementById('ctx').focus(),30)}
 /* seletor de empresa com busca (datalist) */
-const empList=(id,tipo)=>`<datalist id="${id}">${tipo==='Bombista'?S.tab.filter(x=>x.lista==='mot'&&x.st!=='Inativo'&&(/BOMB/i.test(x.func||'')||/^Bomba/.test(S.fro.find(f=>f.id===x.veic)?.tipo||''))).map(m=>`<option value="${esc(m.nome)} · equipe"></option>`).join(''):''}${tipo==='Bombista'?'':S.cli.filter(c=>!tipo||c.tipo===tipo).map(c=>`<option value="${esc(c.fant||c.nome)} · ${esc(c.doc||c.id)}"></option>`).join('')}</datalist>`;
+const empList=(id,tipo)=>`<datalist id="${id}">${tipo==='Bombista'?S.tab.filter(x=>x.lista==='mot'&&x.st!=='Inativo'&&(/BOMB/i.test(x.func||'')||/^Bomba/.test(S.fro.find(f=>f.id===x.veic)?.tipo||''))).map(m=>`<option value="${esc(m.nome)}"></option>`).join(''):''}${tipo==='Bombista'?'':S.cli.filter(c=>!tipo||c.tipo===tipo).map(c=>`<option value="${esc(c.fant||c.nome)} · ${esc(c.doc||c.id)}"></option>`).join('')}</datalist>`;
 /* bombista vem sempre da Equipe (função BOMBISTA) */
-const empVal=id=>{const e=emp(id);if(e)return `${e.fant||e.nome} · ${e.doc||e.id}`;const m=eqMem(id);return m?`${m.nome} · equipe`:''};
+const empVal=id=>{const e=emp(id);if(e)return `${e.fant||e.nome} · ${e.doc||e.id}`;const m=eqMem(id);return m?m.nome:''};
+/* bombista: procura primeiro na Equipe pelo nome */
+const bombFrom=txt=>{const t=String(txt||'').trim();if(!t)return '';const n=t.replace(/ · equipe$/,'');return S.tab.find(x=>x.lista==='mot'&&norm(x.nome)===norm(n))?.id||empFrom(t)};
 const empFrom=txt=>{const t=String(txt||'').trim();if(!t)return '';const d=t.split(' · ').pop();const e=(S.cli.find(c=>(c.doc||c.id)===d)||S.cli.find(c=>norm(c.fant||c.nome)===norm(t)))?.id;if(e)return e;const n=d==='equipe'?t.slice(0,-' · equipe'.length):t;return S.tab.find(x=>x.lista==='mot'&&norm(x.nome)===norm(n))?.id||''};
 /* ---------- Início ---------- */
 function plan(p,c){return toMin(p.hora)+(c.n-1)*p.int}
@@ -833,7 +835,7 @@ function pedCapture(f){
   if(p.stage==='ORC')p.conc=(p.conc||[]).map((c,i)=>d['cc_t_'+i]!==undefined?{tr:d['cc_t_'+i],vol:num(d['cc_q_'+i]),preco:num(d['cc_p_'+i])||(cli?precoTab(d['cc_t_'+i],d.reg,cli):0)}:c);
   if(d.obsOrc!==undefined)p.obsOrc=d.obsOrc;
   if(!p.itensFat)p.itens=(p.itens||[]).map((it,i)=>d['it_s_'+i]!==undefined?{s:d['it_s_'+i],qtd:num(d['it_q_'+i]),preco:num(d['it_p_'+i])}:it);
-  const be=empFrom(d.b_emp)||(d.b_veic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.b_veic)?.id||'':'');p.bomba=be||d.b_veic||num(d.b_valor)?{emp:be,veic:d.b_veic,tipo:d.b_tipo,volMin:num(d.b_volMin),adic:num(d.b_adic),valor:num(d.b_valor)}:null;
+  const be=bombFrom(d.b_emp)||(d.b_veic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.b_veic)?.id||'':'');p.bomba=be||d.b_veic||num(d.b_valor)?{emp:be,veic:d.b_veic,tipo:d.b_tipo,volMin:num(d.b_volMin),adic:num(d.b_adic),valor:num(d.b_valor)}:null;
   return {p,cli,vol:num(d.vol)};
 }
 function pedSalvar(f){
@@ -1084,7 +1086,7 @@ function advance(pid,n){
       const v=S.fro.find(x=>x.id===d.cam);c.vol=num(d.vol)||c.vol;S.ins.forEach(x=>x.est=Math.max(0,x.est-(t[x.id]||0)*c.vol));
       v.st='Em rota';v.m3=(v.m3||0)+c.vol;if(d.mot&&d.mot!==v.mot)v.mot=d.mot;
       Object.assign(c,{cam:v.id,mot:d.mot||v.mot,placa:v.placa,lacre:d.lacre,rem:nextRem(),sai:Date.now(),hs:d.hs||hm(),umA:num(d.umA),umAA:num(d.umAA),dadic:d.dadic||'',cp:!!d.cp,st:'Carregando',...carimbo()});
-      p.frete=d.frete;salvarUmid(c.umA,c.umAA);if(d.btipo){p.bomba=p.bomba||{};p.bomba.tipo=d.btipo;const be=empFrom(d.bomb);if(be)p.bomba.emp=be}
+      p.frete=d.frete;salvarUmid(c.umA,c.umAA);if(d.btipo){p.bomba=p.bomba||{};p.bomba.tipo=d.btipo;const be=bombFrom(d.bomb);if(be)p.bomba.emp=be}
       if(p.bomba?.veic){const b=S.fro.find(x=>x.id===p.bomba.veic);if(b&&b.st==='Disponível')b.st='Em rota'}
       if(d.cp)cpGerar(p,c,t);
       if(d.compl){const sd=rebalCargas(p);if(sd>0)setTimeout(()=>toast(`Saldo de ${fmt0(sd)} m³ liberado para complemento (${p.cargas.filter(x=>x.st==='Programada').length} carga(s)).`),1200)}
@@ -1501,7 +1503,7 @@ function obraRec(){
 }
 function obraSalvar(f){const d=fdata(f),cli=empFrom(d.cli);if(!cli){toast('Escolha um cliente já cadastrado (lista de Empresas).');return}
   const o=REC.id?S.obras.find(x=>x.id===REC.id):{id:uid('OB'),...carimbo()};
-  Object.assign(o,d,{cli,cep:fmtCep(d.cep),ida:num(d.ida)||30,bomb:empFrom(d.bomb)||(d.bveic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.bveic)?.id||'':''),bveic:d.bveic||''});if(!REC.id){S.obras.push(o);REC={v:'obra',id:o.id}}save();toast('Obra salva. Agora crie o pedido de concreto para ela.');render()}
+  Object.assign(o,d,{cli,cep:fmtCep(d.cep),ida:num(d.ida)||30,bomb:bombFrom(d.bomb)||(d.bveic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.bveic)?.id||'':''),bveic:d.bveic||''});if(!REC.id){S.obras.push(o);REC={v:'obra',id:o.id}}save();toast('Obra salva. Agora crie o pedido de concreto para ela.');render()}
 /* Aprovação do gerente */
 V.aprovacao=()=>{
   const st=q('st','Pendente'),rows=S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&(st==='Todos'?p.aprov:(p.aprov?.st===st))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));

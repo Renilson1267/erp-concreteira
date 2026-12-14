@@ -26,7 +26,7 @@ function obraRec(){
 }
 function obraSalvar(f){const d=fdata(f),cli=empFrom(d.cli);if(!cli){toast('Escolha um cliente já cadastrado (lista de Empresas).');return}
   const o=REC.id?S.obras.find(x=>x.id===REC.id):{id:uid('OB'),...carimbo()};
-  Object.assign(o,d,{cli,cep:fmtCep(d.cep),ida:num(d.ida)||30,bomb:empFrom(d.bomb)||(d.bveic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.bveic)?.id||'':''),bveic:d.bveic||''});if(!REC.id){S.obras.push(o);REC={v:'obra',id:o.id}}save();toast('Obra salva. Agora crie o pedido de concreto para ela.');render()}
+  Object.assign(o,d,{cli,cep:fmtCep(d.cep),ida:num(d.ida)||30,bomb:bombFrom(d.bomb)||(d.bveic?S.tab.find(x=>x.lista==='mot'&&x.veic===d.bveic)?.id||'':''),bveic:d.bveic||''});if(!REC.id){S.obras.push(o);REC={v:'obra',id:o.id}}save();toast('Obra salva. Agora crie o pedido de concreto para ela.');render()}
 /* Aprovação do gerente */
 V.aprovacao=()=>{
   const st=q('st','Pendente'),rows=S.ped.filter(p=>p.stage==='PED'&&p.st!=='Cancelado'&&(st==='Todos'?p.aprov:(p.aprov?.st===st))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
