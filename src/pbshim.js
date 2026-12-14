@@ -32,7 +32,7 @@ function sair(){token='';user=null;guarda();location.reload()}
 const store={},ouv={},prontos=new Set();let carregado=null;
 function avisa(col){(ouv[col]||[]).forEach(f=>{clearTimeout(f.t);f.t=setTimeout(()=>f.cb({docs:Object.values(store[col]||{}).map(r=>({id:r.chave,data:()=>r.data||{}}))}),40)})}
 /* cópia local (IndexedDB): o app abre na hora com a última cópia e atualiza em segundo plano */
-const IDBK=()=>'snap:'+PB+'|'+COL;/* mesma cópia para qualquer usuário do aparelho: os dados são os mesmos */
+const IDBK=()=>'snap2:'+PB+'|'+COL;/* v2: descarta cópias incompletas de 14/12 *//* mesma cópia para qualquer usuário do aparelho: os dados são os mesmos */
 function idb(){return new Promise((ok,er)=>{try{const r=indexedDB.open('erp-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)}catch(e){er(e)}})}
 async function idbGet(k){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=ok;t.onabort=ok})}catch(e){}}
