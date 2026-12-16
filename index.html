@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261216134229';</script><script>
+<script>window.__BUILD='20261216140858';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -800,7 +800,7 @@ V.comercial=()=>{
   const sg=cur==='orcamentos'?'ORC':'PED',ab=q('ab','Aberto'),rows=S.ped.filter(p=>p.stage===sg&&(ab==='Todos'||p.st===ab)).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
   return list({acts:`<button class="btn p" data-act="pedNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="pedCanc">${I('M18 6L6 18M6 6l12 12')}Cancelar</button><button class="btn" data-act="imprimir">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir</button>`,
     filters:seg('ab',[['Aberto','Aberto'],['Fechado','Fechado'],['Cancelado','Cancelado'],['Todos','Todos']],ab),
-    cols:[{h:'Número',f:p=>`<b>${p.id}</b>`,t:p=>p.id},{h:'Cliente',f:p=>esc(empN(p.cli)),t:p=>empN(p.cli)},{h:'Obra / referência',f:p=>esc(p.obra),t:p=>p.obra},{h:'Total',n:1,f:p=>fmt(pedTot(p))},{h:'Origem',f:p=>p.origem?`PED ${esc(p.origem)}`:'',t:p=>p.origem},{h:'Criado em',f:p=>p.em?fmtEm(p.em):br(p.criado)},{h:'Entrega',f:p=>`${brs(p.data)} ${p.hora}`},{h:'Entregue',n:1,f:p=>p.stage==='PED'?`${fmt0(pedEnt(p))} / ${fmt0(p.vol)} m³`:`${fmt0(p.vol)} m³`},{h:'Vendedor',f:p=>esc(vendN(p.vend)),t:p=>vendN(p.vend)},{h:'Tipo faturamento',f:p=>esc(p.fat)},{h:'Obra',f:p=>esc(obraN(p.obraId)),t:p=>obraN(p.obraId)},{h:'Status',f:p=>chip(p.st==='Aberto'?aprSt(p):p.st)}],
+    cols:[{h:'Número',f:p=>`<b>${p.id}</b>`,t:p=>p.id},{h:'Cliente',f:p=>esc(empN(p.cli)),t:p=>empN(p.cli)},{h:'Obra',f:p=>esc(obraN(p.obraId)||p.obra),t:p=>obraN(p.obraId)||p.obra},{h:'Total',n:1,f:p=>fmt(pedTot(p))},{h:'Origem',f:p=>p.origem?`PED ${esc(p.origem)}`:'',t:p=>p.origem},{h:'Criado em',f:p=>(p.em&&!/^Importado do SIGA/.test(p.obs||''))?fmtEm(p.em):br(p.criado||p.data),t:p=>p.criado||p.em},{h:'Entrega',f:p=>`${brs(p.data)} ${p.hora}`},{h:'Entregue',n:1,f:p=>p.stage==='PED'?`${fmt0(pedEnt(p))} / ${fmt0(p.vol)} m³`:`${fmt0(p.vol)} m³`},{h:'Vendedor',f:p=>esc(vendN(p.vend)),t:p=>vendN(p.vend)},{h:'Tipo faturamento',f:p=>esc(p.fat)},{h:'Status',f:p=>chip(p.st==='Aberto'?aprSt(p):p.st)}],
     rows,open:'pedAbrir',per:p=>p.data});
 };
 function pedRec(){
