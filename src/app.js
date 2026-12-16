@@ -30,7 +30,7 @@ document.addEventListener('input',e=>{const el=e.target;
 });
 document.addEventListener('change',e=>{const el=e.target;
   if(el.id==='mcam'){MEUCAM=el.value;try{localStorage.setItem('usina.cam',MEUCAM)}catch(x){}render();return}
-  if(el.id==='f_obraId'||(el.id==='f_cli'&&el.closest('form')?.dataset.kind==='ped')){const f=el.closest('form');pedCapture(f);render();document.getElementById('rf').dataset.dirty='1';return}
+  if(el.id==='f_obraNome'||(el.id==='f_cli'&&el.closest('form')?.dataset.kind==='ped')){const f=el.closest('form');pedCapture(f);render();document.getElementById('rf').dataset.dirty='1';return}
   if(el.id==='logoFile'&&el.files[0]){logoUpload(el.files[0]).catch(()=>toast('Não foi possível ler a imagem.'));return}
   if(el.id==='impFile'&&el.files[0])readFile(el.files[0]).catch(()=>toast('Não foi possível ler o arquivo.'));
   if(el.id==='f_doc'){el.value=fmtDoc(el.value);const f=document.getElementById('f_pessoa');if(f)f.value=dig(el.value).length===11?'F':'J'}

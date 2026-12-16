@@ -125,7 +125,7 @@ function pedRec(){
   const tot=pedTot(p),cst=custo(t)*p.vol,mg=tot?(p.vol*p.preco-cst)/(p.vol*p.preco)*100:0;
   return `<form class="ff-form" id="rf" data-kind="ped">${empList('dl_cli','Cliente')}${empList('dl_bomb','Bombista')}<div class="rec"><div class="card">${recHead(`${p.stage==='ORC'?'ORÇAMENTO':'PEDIDO'} ${REC.id?p.id:'(novo)'}`,`${chip(p.st==='Aberto'?aprSt(p):p.st)}${REC.id&&p.aprov?.st==='Pendente'&&ehGerente()?`<button type="button" class="btn p" data-act="aprovar" data-id="${esc(p.id)}">Aprovar</button><button type="button" class="btn w" data-act="reprovar" data-id="${esc(p.id)}">Reprovar</button>`:''}${REC.id?`<button type="button" class="btn" data-act="orcDoc" data-id="${esc(p.id)}">${I('M6 2h9l5 5v15H6zM14 2v6h6')}Proposta</button>`:''}${p.st==='Aberto'?'<button class="btn p">Salvar</button>':''}`)}
   <div class="ff">${fld('Cliente','cli',empVal(p.cli),{list:'dl_cli',req:1,w:1,ph:'Digite nome ou CNPJ'})}
-  ${fld('Obra (cadastrada no cliente)','obraId',p.obraId,{req:p.stage!=='ORC'?1:0,opts:p.cli?obrasDo(p.cli).map(o=>[o.id,o.nome+' · '+(o.cidade||'')]):[],btn:'obraNovaDoPed',btnl:'Cadastrar obra',ico:'M12 5v14M5 12h14'})}${fld('Referência / peça','obra',p.obra,{req:1,ph:'Ex.: laje 7º pavimento'})}${fld('Contato na obra','contato',p.contato)}
+  <datalist id="dl_obras">${(p.cli?obrasDo(p.cli):[]).map(o=>`<option value="${esc(o.nome)}">${esc(o.cidade||'')}</option>`).join('')}</datalist>${fld('Obra','obraNome',obraN(p.obraId)||p.obraNome||'',{req:p.stage!=='ORC'?1:0,list:'dl_obras',ph:'Nome da obra (as já usadas pelo cliente aparecem na lista)'})}${fld('Referência / peça','obra',p.obra,{req:1,ph:'Ex.: laje 7º pavimento'})}${fld('Contato na obra','contato',p.contato)}
   ${fld('Data de entrega','data',p.data,{t:'date',req:1})}${fld('Hora da 1ª carga','hora',p.hora,{t:'time',req:1})}
   ${fld('Condição de pagamento','cond',p.cond,{opts:tabL('cond').map(x=>[x.id,x.nome])})}${fld('Forma de pagamento','forma',p.forma,{opts:tabL('forma').map(x=>[x.nome,x.nome])})}
   ${fld('Tipo faturamento','fat',p.fat,{opts:[['Nota Fiscal','Nota Fiscal'],['Recibo','Recibo']],blank:false})}${fld('Vendedor','vend',p.vend,{opts:S.vend.map(v=>[v.id,v.nome])})}
@@ -153,8 +153,9 @@ function pedRec(){
 }
 function pedCapture(f){
   const d=fdata(f),p=REC.id?S.ped.find(x=>x.id===REC.id):REC.novo,cli=empFrom(d.cli)||p.cli,ce=emp(cli),started=p.cargas.some(x=>x.rem);
-  if(cli!==p.cli){d.obraId=obrasDo(cli)[0]?.id||''}
-  const ob=S.obras.find(x=>x.id===d.obraId),trocou=(d.obraId||'')!==(p.obraId||'');p.obraId=d.obraId||'';
+  /* obra dentro do pedido, como no SIGA: digita o nome; se já existir no cliente, reaproveita (e puxa o endereço) */
+  if(cli!==p.cli&&d.obraNome===undefined)d.obraNome='';
+  const on=String(d.obraNome??(obraN(p.obraId)||p.obraNome||'')).trim(),ob=on?obrasDo(cli).find(o=>norm(o.nome)===norm(on)):null,trocou=(ob?.id||'')!==(p.obraId||'');p.obraId=ob?.id||'';p.obraNome=on;
   if(ob&&trocou){d.end=[[ob.rua,ob.num].filter(Boolean).join(', '),ob.bairro].filter(Boolean).join(' - ');d.cidade=ob.cidade;d.uf=ob.uf;d.reg=ob.reg||d.reg;d.ida=ob.ida||d.ida;d.contato=d.contato||ob.contato}
   Object.assign(p,{cli,obra:d.obra??p.obra,contato:d.contato,data:d.data,hora:d.hora,cond:d.cond||ce?.cond||'',forma:d.forma,fat:d.fat,frete:d.frete,vend:d.vend||ce?.vend||'',conta:d.conta,cc:d.cc,obs:d.obs,insumos:d.insumos||'',end:d.end||[ce?.ent_rua||ce?.rua,ce?.ent_num||ce?.num].filter(Boolean).join(', '),cidade:d.cidade||ce?.ent_cidade||ce?.cidade||'',uf:d.cidade?d.uf:(ce?.ent_uf||ce?.uf||d.uf),reg:d.reg,ida:num(d.ida)||30});
   if(!started&&p.st==='Aberto'&&d.tr!==undefined){p.tr=d.tr;p.int=num(d.int);p.precoDig=d.preco;const vol=num(d.vol);
@@ -172,7 +173,9 @@ function pedSalvar(f){
   if(!(p.vol>0)){toast('Informe a quantidade.');return}
   if(p.stage!=='ORC'&&!p.cond){toast('Escolha a condição de pagamento.');return}
   if(p.stage!=='ORC'&&!p.vend&&S.vend.length){toast('Escolha o vendedor.');return}
-  if(p.stage!=='ORC'&&!(p.obraId&&S.obras.some(o=>o.id===p.obraId))){toast('Escolha a obra do cliente ou clique em "Cadastrar obra".');return}
+  if(p.stage!=='ORC'&&!p.obraId&&!p.obraNome){toast('Informe a obra.');return}
+  if(p.stage!=='ORC'&&!p.end&&!p.cidade){toast('Informe o endereço de entrega (endereço ou cidade).');return}
+  if(!p.obraId&&p.obraNome){const o={id:'OB-'+Date.now().toString(36),cli,nome:p.obraNome,rua:p.end||'',cidade:p.cidade||'',uf:p.uf||'',contato:p.contato||'',reg:p.reg||'',ida:p.ida||30,st:'Ativa',...carimbo()};S.obras.push(o);p.obraId=o.id}
   delete p.precoDig;p.itens=(p.itens||[]).filter(i=>i.qtd>0);if(p.conc)p.conc=p.conc.filter(c=>c.tr&&c.vol>0);
   if(p.ida+DESC_MIN>LIMITE)toast(`Atenção: trajeto passa de ${LIMITE} min de vida útil do concreto.`);
   if(!REC.id){p.id=nextPed();Object.assign(p,carimbo());if(p.stage==='PED')p.aprov={st:'Pendente'};S.ped.push(p);REC={v:'ped',id:p.id};delete REC.novo}
