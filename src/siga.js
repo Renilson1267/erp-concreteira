@@ -88,7 +88,7 @@ XA.umidSalvar=()=>{const a=dlg.querySelector('[name=umA]'),r=dlg.querySelector('
 const fatSt=f=>f.canc?'Inválida':'Faturada';
 function fatItens(f){const by={},out=[];
   f.rems.forEach(id=>{const r=remList().find(x=>x.id===id)||S.ped.flatMap(p=>p.cargas.filter(c=>c.rem===id).map(c=>({id,p,c})))[0];if(!r)return;const k=r.p.id;(by[k]=by[k]||{p:r.p,rs:[]}).rs.push(r)});
-  Object.values(by).forEach(({p,rs})=>{const t=trc(p.tr),nums=rs.map(r=>r.id.replace(/\D/g,'').replace(/^0+/,'')).join('-'),m3=r2(rs.reduce((s,r)=>s+r.c.vol,0)),obra=obraN(p.obraId)||p.obra||'';
+  Object.values(by).forEach(({p,rs})=>{const t=trc(p.tr),nums=rs.map(r=>r.id.replace(/\D/g,'').replace(/^0+/,'')).join('-'),m3=r2(rs.reduce((s,r)=>s+vFat(r.c),0)),obra=obraN(p.obraId)||p.obra||'';
     out.push({tipo:'P',desc:`${t?.cod||'CONCRETO'} | ${t?.ref||t?.id||''} REM ${nums}${obra?' - '+obra:''}`,un:'m3',qtd:m3,preco:p.preco,tot:r2(m3*p.preco)});
     if(p.bomba?.valor&&p.bombaFat===f.num){const d=rs[0]?.c?.sai?brs(ymd(new Date(rs[0].c.sai))):'';out.push({tipo:'S',desc:`TAXA DE BOMBA | TX BOMBA REM ${nums} (DIA ${d} - ${fmt0(m3)} m3 - ${(p.bomba.tipo||'BOMBA').toUpperCase()})`,un:'tx',qtd:1,preco:p.bomba.valor,tot:p.bomba.valor})}
     if(p.itensFat===f.num)(p.itens||[]).forEach(i=>{const s=S.tab.find(x=>x.id===i.s);out.push({tipo:'S',desc:`${(s?.nome||'SERVIÇO').toUpperCase()} REM ${nums}`,un:s?.un||'un',qtd:i.qtd,preco:i.preco,tot:r2(i.qtd*i.preco)})})});

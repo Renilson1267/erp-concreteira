@@ -81,3 +81,6 @@ XA.acRem=()=>{const ids=selRows();if(!ids.length){toast('Selecione os abatimento
 XA.fcPrint=async()=>{if(!window.__FC)return;let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
   pa.innerHTML=`<style>${FCCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${fcHTML(window.__FC)}`;
   try{if(DESK?.window?.print)await DESK.window.print();else window.print()}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}};
+
+/* volume a faturar diferente do que saiu (ex.: cliente pediu 8,5 e saiu 9) */
+XA.remVolFat=(b,id)=>{const r=remList().find(x=>x.id===id);if(!r||r.c.fat)return;form(`Volume a faturar · ${r.id}`,[{k:'vf',l:`Volume a faturar (m³) · saiu ${fmt0(r.c.vol,2)} m³ · pedido ${fmt0(r.p.vol,2)} m³`,t:'number',v:vFat(r.c),req:1}],d=>{const v=+String(d.vf).replace(',','.');if(!(v>0)){toast('Informe o volume.');return false}r.c.volFat=Math.abs(v-(+r.c.vol||0))<0.001?null:v;r.c.volFatPor=carimbo()})};
