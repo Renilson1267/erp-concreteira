@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261216185145';</script><script>
+<script>window.__BUILD='20261216195943';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -367,6 +367,8 @@ const CCS=['USINA (PRODUÇÃO)','FROTA BETONEIRAS','BOMBAS','LABORATÓRIO','COME
 const planoTab=()=>PLANO.map(([cod,nome,tp,g])=>({id:'conta-'+cod,lista:'conta',cod,nome:cod+' '+nome,tp,g,sint:!g}));
 /* volume a faturar de uma remessa: o que saiu (vol), salvo quando o financeiro informa outro (volFat) */
 function vFat(c){return c&&c.volFat!=null&&c.volFat!==''?+c.volFat:(+c?.vol||0)}
+/* preço do m³ a faturar de uma remessa: o do pedido, salvo quando o financeiro informa outro na fatura (precoFat) */
+function pFat(p,c){return c&&c.precoFat!=null&&c.precoFat!==''?+c.precoFat:(+p?.preco||0)}
 const KEY='usinaERP.v6';
 const pad=n=>String(n).padStart(2,'0');
 const ymd=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -907,7 +909,7 @@ V.laboratorio=()=>{const r28=S.cps.filter(c=>c.idade===28&&c.res!=null),conf=r28
     cols:[{h:'Documento',f:c=>esc(c.rem||'—'),t:c=>c.rem},{h:'Pedido / carga',f:c=>`<b>${esc(c.ped)}</b> · ${c.c}`,t:c=>c.ped},{h:'Cliente',f:c=>esc(empN(S.ped.find(p=>p.id===c.ped)?.cli)),t:c=>empN(S.ped.find(p=>p.id===c.ped)?.cli)},{h:'Moldagem',f:c=>br(c.mold)},{h:'Idade',f:c=>c.idade+' dias'},{h:'Rompimento',f:c=>br(addD(c.mold,c.idade))},{h:'Fck projeto',n:1,f:c=>fmt(c.fck)},{h:'Fck final',n:1,f:c=>c.res!=null?fmt(c.res):'—'},{h:'Status',f:c=>chip(cpSt(c))},{h:'',f:c=>c.res==null?`<button class="btn" data-act="romper" data-id="${c.id}">Registrar</button>`:''}],
     rows:[...S.cps].sort((a,b)=>addD(b.mold,b.idade).localeCompare(addD(a.mold,a.idade)))});};
 /* ---------- Faturamento ---------- */
-const remList=()=>S.ped.flatMap(p=>[...p.cargas.filter(c=>c.rem).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*p.preco)})),...(p.remCanc||[]).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*p.preco),canc:1}))]);
+const remList=()=>S.ped.flatMap(p=>[...p.cargas.filter(c=>c.rem).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*pFat(p,c))})),...(p.remCanc||[]).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*pFat(p,c)),canc:1}))]);
 const remSt=r=>r.canc?'Cancelada':r.c.fat?'Faturada':r.c.st==='Carregando'?'Carregando':'Cadastrada';
 V.faturamento=()=>{const sg=q('sg','REM');
   if(sg==='FAT'){const fs=q('fs','Faturada'),rows=[...S.fat].reverse().filter(f=>fs==='Todas'||fatSt(f)===fs),stF=f=>{if(f.canc)return 'Inválida';if(f.rasc)return 'Rascunho';const ts=S.rec.filter(t=>f.tit?.includes(t.id));return !ts.length?'Aberto':ts.every(t=>tSt(t)==='Baixada')?'Baixada':ts.some(t=>pago(t)>0)?'Parcial':'Aberto'};
@@ -1462,7 +1464,7 @@ function remVals(){const k=S.ped.length+'|'+S.fat.length+'|'+Math.floor(Date.now
   const m=new Map();S.fat.forEach(f=>{const rs=(f.rems||[]).map(r=>rems.get(r)).filter(Boolean);const tv=rs.reduce((x,y)=>x+vFat(y.c),0);rs.forEach(({c})=>m.set(c,(m.get(c)||0)+(tv?(+f.valor||0)*vFat(c)/tv:(+f.valor||0)/rs.length)))});
   S.ped.forEach(p=>(p.cargas||[]).forEach(c=>{if(m.has(c))return;const f=c.fat&&byNum.get(c.fat);if(f&&!(f.rems||[]).length){const irm=(p.cargas||[]).filter(x=>x.fat===c.fat),tv=irm.reduce((x,y)=>x+(+y.vol||0),0);m.set(c,tv?(+f.valor||0)*(+c.vol||0)/tv:0)}}));
   RVM={k,m};return m}
-const remValor=(p,c)=>{const m=remVals();if(m.has(c))return m.get(c);const v=vFat(c);return v*(+p.preco||0)+((+p.bomba?.valor||0)*(p.vol?v/p.vol:0))};
+const remValor=(p,c)=>{const m=remVals();if(m.has(c))return m.get(c);const v=vFat(c);return v*pFat(p,c)+((+p.bomba?.valor||0)*(p.vol?v/p.vol:0))};
 const pedValor=p=>{const cs=(p.cargas||[]).filter(c=>c.st!=='cancelada'&&c.st!=='Cancelada');if(!cs.length)return pedTot(p);const m=remVals();const vf=cs.filter(c=>m.has(c));const volF=vf.reduce((x,c)=>x+(+c.vol||0),0);return vf.reduce((x,c)=>x+m.get(c),0)+Math.max(0,(+p.vol||0)-volF)*(+p.preco||0)+(vf.length?0:(+p.bomba?.valor||0))+(vf.length?0:itTot(p)+concTot(p))};
 const relAtraso=t=>Math.max(0,Math.round((new Date(today())-new Date(t.venc))/864e5));
 const relFaixa=t=>{const d=relAtraso(t);return d<=30?'1 a 30 dias':d<=60?'31 a 60 dias':d<=90?'61 a 90 dias':'Mais de 90 dias'};
@@ -1709,9 +1711,9 @@ XA.umidSalvar=()=>{const a=dlg.querySelector('[name=umA]'),r=dlg.querySelector('
 /* Fatura detalhada (como a tela de fatura do SIGA) e cancelamento */
 const fatSt=f=>f.canc?'Inválida':'Faturada';
 function fatItens(f){const by={},out=[];
-  f.rems.forEach(id=>{const r=remList().find(x=>x.id===id)||S.ped.flatMap(p=>p.cargas.filter(c=>c.rem===id).map(c=>({id,p,c})))[0];if(!r)return;const k=r.p.id;(by[k]=by[k]||{p:r.p,rs:[]}).rs.push(r)});
-  Object.values(by).forEach(({p,rs})=>{const t=trc(p.tr),nums=rs.map(r=>r.id.replace(/\D/g,'').replace(/^0+/,'')).join('-'),m3=r2(rs.reduce((s,r)=>s+vFat(r.c),0)),obra=obraN(p.obraId)||p.obra||'';
-    out.push({tipo:'P',desc:`${t?.cod||'CONCRETO'} | ${t?.ref||t?.id||''} REM ${nums}${obra?' - '+obra:''}`,un:'m3',qtd:m3,preco:p.preco,tot:r2(m3*p.preco)});
+  f.rems.forEach(id=>{const r=remList().find(x=>x.id===id)||S.ped.flatMap(p=>p.cargas.filter(c=>c.rem===id).map(c=>({id,p,c})))[0];if(!r)return;const pr=pFat(r.p,r.c),k=r.p.id+'|'+pr;(by[k]=by[k]||{p:r.p,pr,rs:[]}).rs.push(r)});
+  Object.values(by).forEach(({p,pr,rs})=>{const t=trc(p.tr),nums=rs.map(r=>r.id.replace(/\D/g,'').replace(/^0+/,'')).join('-'),m3=r2(rs.reduce((s,r)=>s+vFat(r.c),0)),obra=obraN(p.obraId)||p.obra||'';
+    out.push({tipo:'P',desc:`${t?.cod||'CONCRETO'} | ${t?.ref||t?.id||''} REM ${nums}${obra?' - '+obra:''}`,un:'m3',qtd:m3,preco:pr,tot:r2(m3*pr)});
     if(p.bomba?.valor&&p.bombaFat===f.num){const d=rs[0]?.c?.sai?brs(ymd(new Date(rs[0].c.sai))):'';out.push({tipo:'S',desc:`TAXA DE BOMBA | TX BOMBA REM ${nums} (DIA ${d} - ${fmt0(m3)} m3 - ${(p.bomba.tipo||'BOMBA').toUpperCase()})`,un:'tx',qtd:1,preco:p.bomba.valor,tot:p.bomba.valor})}
     if(p.itensFat===f.num)(p.itens||[]).forEach(i=>{const s=S.tab.find(x=>x.id===i.s);out.push({tipo:'S',desc:`${(s?.nome||'SERVIÇO').toUpperCase()} REM ${nums}`,un:s?.un||'un',qtd:i.qtd,preco:i.preco,tot:r2(i.qtd*i.preco)})})});
   return out}
@@ -1743,13 +1745,13 @@ function fatDoc(f){const e=emp(f.cli),E=dadosEmpresa(),it=fatItens(f),ts=f.rasc?
 /* parcelas previstas de uma fatura em rascunho (ainda sem títulos) */
 function fatPrev(f){return parcelas(r2((+f.valor||0)-(+f.ret||0)),condDias(f.cond),f.emi||today(),{tp:'R',num:f.num.replace(/^FAT /,'')})}
 function fatRems(f){return (f.rems||[]).map(id=>remList().find(x=>x.id===id)).filter(Boolean)}
-function fatRecalc(f){const rs=fatRems(f);f.m3=r2(rs.reduce((s,r)=>s+vFat(r.c),0));f.valor=r2(rs.reduce((s,r)=>s+r2(vFat(r.c)*(+r.p.preco||0)),0)+(+f.extra||0)-(+f.desc||0));f.ret=r2(f.valor*(+f.retPct||0)/100)}
+function fatRecalc(f){const rs=fatRems(f);f.m3=r2(rs.reduce((s,r)=>s+vFat(r.c),0));f.valor=r2(rs.reduce((s,r)=>s+r2(vFat(r.c)*pFat(r.p,r.c)),0)+(+f.extra||0)-(+f.desc||0));f.ret=r2(f.valor*(+f.retPct||0)/100)}
 XA.fatEd=(b,id)=>{const f=S.fat.find(x=>x.id===id);if(!f||!f.rasc||f.canc){toast('Esta fatura já foi para o contas a receber e não pode mais ser editada.');return}const rs=fatRems(f);
   form(`Editar ${f.num} (rascunho)`,[{k:'emi',l:'Emissão',t:'date',v:f.emi,req:1},{k:'cond',l:'Condição de pagamento',opts:tabL('cond').map(x=>[x.id,x.nome]),v:f.cond,blank:false},{k:'forma',l:'Forma de pagamento',opts:tabL('forma').map(x=>[x.nome,x.nome]),v:f.forma||''},
-    ...rs.map((r,i)=>({k:'vf'+i,l:`${r.id} · volume a faturar (m³) · saiu ${fmt0(r.c.vol,2)} · R$ ${fmt(r.p.preco)}/m³`,t:'number',v:vFat(r.c),req:1})),
+    ...rs.flatMap((r,i)=>[{k:'vf'+i,l:`${r.id} · volume a faturar (m³) · saiu ${fmt0(r.c.vol,2)}`,t:'number',v:vFat(r.c),req:1},{k:'pf'+i,l:`${r.id} · preço do concreto (R$/m³) · pedido ${fmt(r.p.preco)}`,t:'number',v:pFat(r.p,r.c),req:1}]),
     {k:'extra',l:'Bomba / serviços (R$)',t:'number',v:f.extra||0},{k:'desc',l:'Desconto (R$)',t:'number',v:f.desc||0},{k:'obs',l:'Observação (sai na impressão)',t:'area',w:1,v:f.obs||''}],d=>{
-    const N=x=>+String(x??'').replace(',','.')||0;for(let i=0;i<rs.length;i++){if(!(N(d['vf'+i])>0)){toast('Informe o volume de todas as remessas.');return false}}
-    rs.forEach((r,i)=>{const v=N(d['vf'+i]);r.c.volFat=Math.abs(v-(+r.c.vol||0))<0.001?null:v});
+    const N=x=>+String(x??'').replace(',','.')||0;for(let i=0;i<rs.length;i++){if(!(N(d['vf'+i])>0)){toast('Informe o volume de todas as remessas.');return false}if(!(N(d['pf'+i])>0)){toast('Informe o preço do concreto de todas as remessas.');return false}}
+    rs.forEach((r,i)=>{const v=N(d['vf'+i]);r.c.volFat=Math.abs(v-(+r.c.vol||0))<0.001?null:v;const pr=N(d['pf'+i]);r.c.precoFat=Math.abs(pr-(+r.p.preco||0))<0.005?null:pr});
     Object.assign(f,{emi:d.emi||f.emi,cond:d.cond||f.cond,forma:d.forma||'',extra:N(d.extra),desc:N(d.desc),obs:d.obs||'',edit:carimbo()});fatRecalc(f);toast(`${f.num} atualizada: ${brl(f.valor)}.`)})};
 XA.fatEnviar=(b,id)=>{const f=S.fat.find(x=>x.id===id);if(!f||!f.rasc||f.canc)return;fatRecalc(f);const pv=fatPrev(f);
   if(!confirm(`Enviar ${f.num} para o contas a receber?\n${brl(f.valor)} em ${pv.length} parcela(s).\nDepois de enviada a fatura não pode mais ser editada.`))return;

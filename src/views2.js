@@ -34,7 +34,7 @@ V.laboratorio=()=>{const r28=S.cps.filter(c=>c.idade===28&&c.res!=null),conf=r28
     cols:[{h:'Documento',f:c=>esc(c.rem||'—'),t:c=>c.rem},{h:'Pedido / carga',f:c=>`<b>${esc(c.ped)}</b> · ${c.c}`,t:c=>c.ped},{h:'Cliente',f:c=>esc(empN(S.ped.find(p=>p.id===c.ped)?.cli)),t:c=>empN(S.ped.find(p=>p.id===c.ped)?.cli)},{h:'Moldagem',f:c=>br(c.mold)},{h:'Idade',f:c=>c.idade+' dias'},{h:'Rompimento',f:c=>br(addD(c.mold,c.idade))},{h:'Fck projeto',n:1,f:c=>fmt(c.fck)},{h:'Fck final',n:1,f:c=>c.res!=null?fmt(c.res):'—'},{h:'Status',f:c=>chip(cpSt(c))},{h:'',f:c=>c.res==null?`<button class="btn" data-act="romper" data-id="${c.id}">Registrar</button>`:''}],
     rows:[...S.cps].sort((a,b)=>addD(b.mold,b.idade).localeCompare(addD(a.mold,a.idade)))});};
 /* ---------- Faturamento ---------- */
-const remList=()=>S.ped.flatMap(p=>[...p.cargas.filter(c=>c.rem).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*p.preco)})),...(p.remCanc||[]).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*p.preco),canc:1}))]);
+const remList=()=>S.ped.flatMap(p=>[...p.cargas.filter(c=>c.rem).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*pFat(p,c))})),...(p.remCanc||[]).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*pFat(p,c)),canc:1}))]);
 const remSt=r=>r.canc?'Cancelada':r.c.fat?'Faturada':r.c.st==='Carregando'?'Carregando':'Cadastrada';
 V.faturamento=()=>{const sg=q('sg','REM');
   if(sg==='FAT'){const fs=q('fs','Faturada'),rows=[...S.fat].reverse().filter(f=>fs==='Todas'||fatSt(f)===fs),stF=f=>{if(f.canc)return 'Inválida';if(f.rasc)return 'Rascunho';const ts=S.rec.filter(t=>f.tit?.includes(t.id));return !ts.length?'Aberto':ts.every(t=>tSt(t)==='Baixada')?'Baixada':ts.some(t=>pago(t)>0)?'Parcial':'Aberto'};

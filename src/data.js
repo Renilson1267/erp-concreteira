@@ -1,5 +1,7 @@
 /* volume a faturar de uma remessa: o que saiu (vol), salvo quando o financeiro informa outro (volFat) */
 function vFat(c){return c&&c.volFat!=null&&c.volFat!==''?+c.volFat:(+c?.vol||0)}
+/* preço do m³ a faturar de uma remessa: o do pedido, salvo quando o financeiro informa outro na fatura (precoFat) */
+function pFat(p,c){return c&&c.precoFat!=null&&c.precoFat!==''?+c.precoFat:(+p?.preco||0)}
 const KEY='usinaERP.v6';
 const pad=n=>String(n).padStart(2,'0');
 const ymd=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;

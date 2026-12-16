@@ -97,7 +97,7 @@ function remVals(){const k=S.ped.length+'|'+S.fat.length+'|'+Math.floor(Date.now
   const m=new Map();S.fat.forEach(f=>{const rs=(f.rems||[]).map(r=>rems.get(r)).filter(Boolean);const tv=rs.reduce((x,y)=>x+vFat(y.c),0);rs.forEach(({c})=>m.set(c,(m.get(c)||0)+(tv?(+f.valor||0)*vFat(c)/tv:(+f.valor||0)/rs.length)))});
   S.ped.forEach(p=>(p.cargas||[]).forEach(c=>{if(m.has(c))return;const f=c.fat&&byNum.get(c.fat);if(f&&!(f.rems||[]).length){const irm=(p.cargas||[]).filter(x=>x.fat===c.fat),tv=irm.reduce((x,y)=>x+(+y.vol||0),0);m.set(c,tv?(+f.valor||0)*(+c.vol||0)/tv:0)}}));
   RVM={k,m};return m}
-const remValor=(p,c)=>{const m=remVals();if(m.has(c))return m.get(c);const v=vFat(c);return v*(+p.preco||0)+((+p.bomba?.valor||0)*(p.vol?v/p.vol:0))};
+const remValor=(p,c)=>{const m=remVals();if(m.has(c))return m.get(c);const v=vFat(c);return v*pFat(p,c)+((+p.bomba?.valor||0)*(p.vol?v/p.vol:0))};
 const pedValor=p=>{const cs=(p.cargas||[]).filter(c=>c.st!=='cancelada'&&c.st!=='Cancelada');if(!cs.length)return pedTot(p);const m=remVals();const vf=cs.filter(c=>m.has(c));const volF=vf.reduce((x,c)=>x+(+c.vol||0),0);return vf.reduce((x,c)=>x+m.get(c),0)+Math.max(0,(+p.vol||0)-volF)*(+p.preco||0)+(vf.length?0:(+p.bomba?.valor||0))+(vf.length?0:itTot(p)+concTot(p))};
 const relAtraso=t=>Math.max(0,Math.round((new Date(today())-new Date(t.venc))/864e5));
 const relFaixa=t=>{const d=relAtraso(t);return d<=30?'1 a 30 dias':d<=60?'31 a 60 dias':d<=90?'61 a 90 dias':'Mais de 90 dias'};
