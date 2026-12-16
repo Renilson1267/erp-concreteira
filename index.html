@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261216131941';</script><script>
+<script>window.__BUILD='20261216134229';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -588,7 +588,7 @@ const FIN=[['formas','Formas de pagamento'],['condicoes','Condições'],['bancos
 const MODS=[
  ['inicio','Início',[['inicio','Início']]],
  ['empresas','Cadastros',[['empresas','Empresas'],['vendedores','Vendedores'],['motoristas','Funcionários'],...FIN,['importar','Importar']]],
- ['comercial','Comercial',[['comercial','Pedidos'],['aprovacao','Aprovação'],['precos','Tabela de preços']]],
+ ['comercial','Comercial',[['comercial','Pedidos'],['orcamentos','Orçamentos'],['aprovacao','Aprovação'],['precos','Tabela de preços']]],
  ['compras','Compras',[['compras','Compras']]],
  ['producao','Produção',[['producao','Itens a entregar'],['despacho','Acompanhamento'],['calendario','Calendário'],['motorista','App do motorista']]],
  ['laboratorio','Laboratório',[['laboratorio','Corpos de prova']]],
@@ -794,11 +794,12 @@ const trOpts=sel=>S.tr.filter(x=>(x.st||'Ativo')==='Ativo'||x.id===sel).sort((a,
 const FCK_RAP=[10,15,20,25,30];
 const cargasDe=vol=>{const out=[];let r=vol,n=1;while(r>0.01){const v=Math.min(CAP,r);out.push({n:n++,vol:r2(v),st:'Programada'});r-=v}return out};
 const pedEnt=p=>p.cargas.filter(c=>c.rem).reduce((s,c)=>s+c.vol,0);
+V.orcamentos=()=>V.comercial();
 V.comercial=()=>{
   if(REC)return pedRec();
-  const sg=q('sg','PED'),ab=q('ab','Aberto'),rows=S.ped.filter(p=>p.stage===sg&&(ab==='Todos'||p.st===ab)).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
+  const sg=cur==='orcamentos'?'ORC':'PED',ab=q('ab','Aberto'),rows=S.ped.filter(p=>p.stage===sg&&(ab==='Todos'||p.st===ab)).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
   return list({acts:`<button class="btn p" data-act="pedNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="pedCanc">${I('M18 6L6 18M6 6l12 12')}Cancelar</button><button class="btn" data-act="imprimir">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir</button>`,
-    filters:seg('sg',[['ORC','Orçamento'],['PED','Pedido']],sg)+seg('ab',[['Aberto','Aberto'],['Fechado','Fechado'],['Cancelado','Cancelado'],['Todos','Todos']],ab),
+    filters:seg('ab',[['Aberto','Aberto'],['Fechado','Fechado'],['Cancelado','Cancelado'],['Todos','Todos']],ab),
     cols:[{h:'Número',f:p=>`<b>${p.id}</b>`,t:p=>p.id},{h:'Cliente',f:p=>esc(empN(p.cli)),t:p=>empN(p.cli)},{h:'Obra / referência',f:p=>esc(p.obra),t:p=>p.obra},{h:'Total',n:1,f:p=>fmt(pedTot(p))},{h:'Origem',f:p=>p.origem?`PED ${esc(p.origem)}`:'',t:p=>p.origem},{h:'Criado em',f:p=>p.em?fmtEm(p.em):br(p.criado)},{h:'Entrega',f:p=>`${brs(p.data)} ${p.hora}`},{h:'Entregue',n:1,f:p=>p.stage==='PED'?`${fmt0(pedEnt(p))} / ${fmt0(p.vol)} m³`:`${fmt0(p.vol)} m³`},{h:'Vendedor',f:p=>esc(vendN(p.vend)),t:p=>vendN(p.vend)},{h:'Tipo faturamento',f:p=>esc(p.fat)},{h:'Obra',f:p=>esc(obraN(p.obraId)),t:p=>obraN(p.obraId)},{h:'Status',f:p=>chip(p.st==='Aberto'?aprSt(p):p.st)}],
     rows,open:'pedAbrir',per:p=>p.data});
 };
@@ -865,7 +866,7 @@ function pedSalvar(f){
   if(!REC.id){p.id=nextPed();Object.assign(p,carimbo());if(p.stage==='PED')p.aprov={st:'Pendente'};S.ped.push(p);REC={v:'ped',id:p.id};delete REC.novo}
   save();const ce=emp(p.cli),fal=ce?[!ce.cidade&&'cidade',!dig(ce.doc||'')&&'CNPJ/CPF',!(ce.fone||ce.fone2)&&'telefone'].filter(Boolean):[];toast(`${p.id} salvo · ${p.cargas.length} cargas · ${brl(pedTot(p))}.${p.aprov?.st==='Pendente'?' Aguardando aprovação do gerente.':''}${fal.length?` Atenção: cadastro de ${ce.nome} sem ${fal.join(', ')}, necessário para a nota fiscal.`:''}`);render();
 }
-function pedNovo(stage){const c=S.cli.find(x=>x.tipo==='Cliente');go('comercial',{v:'ped',id:'',novo:{id:'',stage,st:'Aberto',cli:'',obra:'',end:'',cidade:'',uf:'PB',tr:S.tr[0]?.id||'',vol:8,data:today(),hora:toHM(Math.min(1020,Math.ceil((nowMin()+60)/15)*15)),int:30,ida:30,reg:S.reg[0]?.id||'',preco:0,vend:'',cond:'',forma:'Boleto',fat:'Nota Fiscal',conta:(S.tab.find(x=>x.id==='conta-1.1.01')||tabL('conta').find(x=>x.tp==='R'&&!x.sint))?.id||'',cc:'USINA (PRODUÇÃO)',obs:'',bomba:null,frete:'Entrega (CIF)',itens:[],cargas:[],criado:today()}})}
+function pedNovo(stage){const c=S.cli.find(x=>x.tipo==='Cliente');go(stage==='ORC'?'orcamentos':'comercial',{v:'ped',id:'',novo:{id:'',stage,st:'Aberto',cli:'',obra:'',end:'',cidade:'',uf:'PB',tr:S.tr[0]?.id||'',vol:8,data:today(),hora:toHM(Math.min(1020,Math.ceil((nowMin()+60)/15)*15)),int:30,ida:30,reg:S.reg[0]?.id||'',preco:0,vend:'',cond:'',forma:'Boleto',fat:'Nota Fiscal',conta:(S.tab.find(x=>x.id==='conta-1.1.01')||tabL('conta').find(x=>x.tp==='R'&&!x.sint))?.id||'',cc:'USINA (PRODUÇÃO)',obs:'',bomba:null,frete:'Entrega (CIF)',itens:[],cargas:[],criado:today()}})}
 V.precos=()=>`<div class="grid2"><div class="card"><h3>Adicional por região de entrega <button class="btn" data-act="regNova">Adicionar</button></h3><table><thead><tr><th>Região</th><th class="n">Adicional/m³</th></tr></thead><tbody>${S.reg.map(r=>`<tr class="rw" data-act="regEd" data-id="${r.id}"><td>${esc(r.nome)}</td><td class="n">${brl(r.adic)}</td></tr>`).join('')||'<tr><td class="empty" colspan="2">Nenhuma região.</td></tr>'}</tbody></table><div class="cb small mute">Um traço só, com adicional por distância e desconto por cliente (no cadastro da empresa). Não precisa cadastrar o mesmo traço várias vezes para mudar o preço.</div></div>
   <div class="card"><h3>Preço final por traço e região</h3><div class="scroll"><table><thead><tr><th>Traço</th>${S.reg.map(r=>`<th class="n">${esc(r.nome)}</th>`).join('')}</tr></thead><tbody>${S.tr.map(t=>`<tr><td>${esc(t.cod)}</td>${S.reg.map(r=>`<td class="n">${fmt(t.preco+r.adic)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></div>`;
 /* ---------- Compras ---------- */
@@ -1511,7 +1512,7 @@ const RELDH={conferencia:['Etapa','Documento','Data','Cliente'],comercial:['Pedi
 const RELMOD={comercial:['comercial','comissoes','orcamentos','conferencia'],producao:['producao','remessas'],faturamento:['conferencia','remessas','faturamento'],receber:['cobranca','receber','recebimentos','conferencia'],pagar:['pagar','pagamentos'],compras:['compras'],frota:['frota'],laboratorio:['laboratorio']};
 /* relatórios financeiros cruzados: quem vê os dois módulos acha pagar e receber na mesma aba */
 const RELCRUZ={};/* cada módulo mostra só os próprios relatórios */
-Object.entries(RELMOD).forEach(([m,rs0])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m)){const i=M[2].findIndex(t=>t[0]===m);M[2].splice(i>=0?i+1:1,0,['rel-'+m,'Relatórios'])}
+Object.entries(RELMOD).forEach(([m,rs0])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m)){let i=M[2].findIndex(t=>t[0]===m);if(i>=0&&M[2][i+1]?.[0]==='orcamentos')i++;M[2].splice(i>=0?i+1:1,0,['rel-'+m,'Relatórios'])}
   V['rel-'+m]=()=>{
     const rs=[...rs0,...(RELCRUZ[m]||[]).filter(([mm])=>pode(mm,'v')).flatMap(([,l])=>l)],k0=q('r',rs[0]),k=rs.includes(k0)?k0:rs[0],R0=REL[k],da=addD(today(),-30),db=addD(today(),k==='receber'||k==='pagar'?60:0),[a,b,pk]=perFaixa('data',da,db),gs=Object.keys(R0.g),gk=q('g',gs[0]),fs=norm(q('fs',''));let rows=R0.src(a,b).filter(r=>!R0.so?.[gk]||R0.so[gk](r));if(fs){const fx=Object.values(R0.g);rows=rows.filter(r=>fx.some(f=>{try{return norm(String(f(r)??'')).includes(fs)}catch(e){return false}}))}
     const [dg,dkey]=q('dk','').split('\u0001'),drill=gk!=='Detalhado'&&dg===gk&&dkey!=null?dkey:null;if(drill!=null)rows=rows.filter(r=>String(R0.g[gk](r)??'—')===drill);const det=gk==='Detalhado'||drill!=null;
@@ -2251,7 +2252,7 @@ document.addEventListener('click',e=>{
     plus:()=>{menu.innerHTML='<div>Novo</div>'+[['empNova','Cliente / empresa'],['obraNova','Obra'],['pedNovoM','Pedido'],['orcNovoM','Orçamento'],['titNovoR','Conta a receber'],['titNovoP','Conta a pagar'],['ocNova','Ordem de compra']].filter(([x])=>{const r=GATE[x];if(!r)return true;const m=typeof r[0]==='function'?r[0]():r[0];return pode(m,r[1])}).map(([x,l])=>`<a href="#" data-act="${x}">${l}</a>`).join('');menu.classList.toggle('on')},
     bell:()=>{const al=alerts();menu.innerHTML='<div>Alertas</div>'+(al.map(([c,m,l])=>`<a href="#${l}" data-act="goto" data-id="${l}"><span style="color:${c}">●</span> ${esc(m)}</a>`).join('')||'<a>Nada pendente.</a>');menu.classList.toggle('on')},
     goto:()=>{menu.classList.remove('on');go(id)},
-    pedNovoM:()=>{menu.classList.remove('on');pedNovo('PED')},orcNovoM:()=>{menu.classList.remove('on');pedNovo('ORC')},
+    pedNovoM:()=>{menu.classList.remove('on');close();pedNovo('PED')},orcNovoM:()=>{menu.classList.remove('on');close();pedNovo('ORC')},
     titNovoR:()=>{menu.classList.remove('on');titNovo('R')},titNovoP:()=>{menu.classList.remove('on');titNovo('P')},
     seg:()=>{Q[cur+'.'+b.dataset.k]=id;Q[cur+'.lim']=50;SEL.clear();render()},
     mais:()=>{Q[cur+'.lim']=q('lim',50)+100;render()},
@@ -2273,8 +2274,8 @@ document.addEventListener('click',e=>{
       confirmar(`Remover ${ids.length-uso.length} empresa(s)?${uso.length?` ${uso.length} com pedidos ou títulos serão marcadas como inativas.`:''}`,()=>{ids.forEach(x=>{if(uso.includes(x)){emp(x).st='Inativo'}else del('cli',x)});SEL.clear()})},
     vendNovo:()=>form('Novo vendedor',[{k:'nome',l:'Nome',req:1},{k:'com',l:'Comissão (%)',t:'number',v:2},{k:'faixas',l:'Faixas progressivas por mês (opcional) — valor inicial:% separados por ;  ex.: 0:2,5; 100000:2; 200000:1,5; 300000:1',w:1,v:''}],d=>{S.vend.push({id:'V-'+docId(norm(d.nome)),nome:d.nome,com:num(d.com),faixas:faixasParse(d.faixas)})}),
     vendEd:()=>{const v=S.vend.find(x=>x.id===id);form('Vendedor',[{k:'nome',l:'Nome',v:v.nome,req:1},{k:'com',l:'Comissão (%)',t:'number',v:v.com},{k:'faixas',l:'Faixas progressivas por mês (opcional) — valor inicial:% separados por ;  ex.: 0:2,5; 100000:2; 200000:1,5; 300000:1',w:1,v:faixasTxt(v)}],d=>{v.nome=d.nome;v.com=num(d.com);v.faixas=faixasParse(d.faixas)})},
-    pedNovo:()=>pedNovo(q('sg','PED')),
-    pedAbrir:()=>{if(ov.classList.contains('on'))close();go('comercial',{v:'ped',id})},
+    pedNovo:()=>{dlg.dataset.conf='1';dlg.innerHTML=`<h3>Adicionar</h3><div class="cb">O que você quer criar?</div><div class="acts"><button type="button" class="btn" data-act="close">Voltar</button><button type="button" class="btn" data-act="orcNovoM">Orçamento</button><button type="button" class="btn p" data-act="pedNovoM">Pedido</button></div>`;onSave=null;ov.classList.add('on')},
+    pedAbrir:()=>{if(ov.classList.contains('on'))close();go(S.ped.find(x=>x.id===id)?.stage==='ORC'?'orcamentos':'comercial',{v:'ped',id})},
     pedCanc:()=>{const ids=selRows().filter(x=>{const p=S.ped.find(y=>y.id===x);return p&&p.st==='Aberto'&&!p.cargas.some(c=>c.rem)});if(!ids.length)return toast('Selecione pedidos abertos sem remessa.');confirmar(`Cancelar ${ids.length} pedido(s)/orçamento(s)?`,()=>{ids.forEach(x=>S.ped.find(y=>y.id===x).st='Cancelado');SEL.clear()},'Cancelar pedidos')},
     pedCanc1:()=>{const p=S.ped.find(x=>x.id===REC.id);confirmar(`Cancelar ${p.id}?`,()=>{p.st='Cancelado'},'Cancelar pedido')},
     orcPed:()=>{const p=S.ped.find(x=>x.id===REC.id);p.stage='PED';p.aprov={st:'Pendente'};p.data=p.data<today()?today():p.data;

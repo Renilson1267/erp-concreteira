@@ -149,7 +149,7 @@ const RELDH={conferencia:['Etapa','Documento','Data','Cliente'],comercial:['Pedi
 const RELMOD={comercial:['comercial','comissoes','orcamentos','conferencia'],producao:['producao','remessas'],faturamento:['conferencia','remessas','faturamento'],receber:['cobranca','receber','recebimentos','conferencia'],pagar:['pagar','pagamentos'],compras:['compras'],frota:['frota'],laboratorio:['laboratorio']};
 /* relatórios financeiros cruzados: quem vê os dois módulos acha pagar e receber na mesma aba */
 const RELCRUZ={};/* cada módulo mostra só os próprios relatórios */
-Object.entries(RELMOD).forEach(([m,rs0])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m)){const i=M[2].findIndex(t=>t[0]===m);M[2].splice(i>=0?i+1:1,0,['rel-'+m,'Relatórios'])}
+Object.entries(RELMOD).forEach(([m,rs0])=>{const M=MODS.find(x=>x[0]===m);if(M&&!M[2].some(t=>t[0]==='rel-'+m)){let i=M[2].findIndex(t=>t[0]===m);if(i>=0&&M[2][i+1]?.[0]==='orcamentos')i++;M[2].splice(i>=0?i+1:1,0,['rel-'+m,'Relatórios'])}
   V['rel-'+m]=()=>{
     const rs=[...rs0,...(RELCRUZ[m]||[]).filter(([mm])=>pode(mm,'v')).flatMap(([,l])=>l)],k0=q('r',rs[0]),k=rs.includes(k0)?k0:rs[0],R0=REL[k],da=addD(today(),-30),db=addD(today(),k==='receber'||k==='pagar'?60:0),[a,b,pk]=perFaixa('data',da,db),gs=Object.keys(R0.g),gk=q('g',gs[0]),fs=norm(q('fs',''));let rows=R0.src(a,b).filter(r=>!R0.so?.[gk]||R0.so[gk](r));if(fs){const fx=Object.values(R0.g);rows=rows.filter(r=>fx.some(f=>{try{return norm(String(f(r)??'')).includes(fs)}catch(e){return false}}))}
     const [dg,dkey]=q('dk','').split('\u0001'),drill=gk!=='Detalhado'&&dg===gk&&dkey!=null?dkey:null;if(drill!=null)rows=rows.filter(r=>String(R0.g[gk](r)??'—')===drill);const det=gk==='Detalhado'||drill!=null;

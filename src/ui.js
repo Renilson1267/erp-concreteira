@@ -7,7 +7,7 @@ const FIN=[['formas','Formas de pagamento'],['condicoes','Condições'],['bancos
 const MODS=[
  ['inicio','Início',[['inicio','Início']]],
  ['empresas','Cadastros',[['empresas','Empresas'],['vendedores','Vendedores'],['motoristas','Funcionários'],...FIN,['importar','Importar']]],
- ['comercial','Comercial',[['comercial','Pedidos'],['aprovacao','Aprovação'],['precos','Tabela de preços']]],
+ ['comercial','Comercial',[['comercial','Pedidos'],['orcamentos','Orçamentos'],['aprovacao','Aprovação'],['precos','Tabela de preços']]],
  ['compras','Compras',[['compras','Compras']]],
  ['producao','Produção',[['producao','Itens a entregar'],['despacho','Acompanhamento'],['calendario','Calendário'],['motorista','App do motorista']]],
  ['laboratorio','Laboratório',[['laboratorio','Corpos de prova']]],
