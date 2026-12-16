@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precificação GC MIX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeeae4);--mut:light-dark(#6b655e,#a39c93);--line:light-dark(#d6d1ca,#3a3531);--acc:#c8371e;--ok:light-dark(#1d6b3a,#5fc185);--warn:light-dark(#9a5b00,#f0b04a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em;font-weight:800}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:24px}h3{font-size:17px;font-weight:700}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;width:100%;min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
+button.sec{background:transparent;color:var(--ink)}button.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.5;cursor:wait}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.grid{display:grid;gap:14px}
+.mut{color:var(--mut)}.small{font-size:13px}.up{color:var(--ok)}.down{color:var(--acc)}
+.alert{border-left:4px solid var(--warn);background:light-dark(#fff6e5,#2c2317);padding:10px 12px;border-radius:4px;margin:6px 0;font-size:14px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg)}
+header .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-height:64px}
+header b{font-size:20px;font-weight:800;letter-spacing:-.01em}header b i{font-style:normal;color:var(--acc)}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+nav a{color:inherit;text-decoration:none;padding:10px 12px;border-radius:6px;white-space:nowrap;opacity:.75;flex:none}
+nav a.on{opacity:1;background:color-mix(in srgb,var(--bg) 14%,transparent)}
+#sair{background:transparent;border-color:color-mix(in srgb,var(--bg) 40%,transparent);color:var(--bg)}
+</style>
+<header><div class="wrap"><b>GC MIX <i>Preço</i></b>
+<nav id="nav" class="hidden"><a href="#orcar">Orçar</a><a href="#tabela">Tabela</a><a href="#orcamentos">Orçamentos</a><a href="#insumos">Insumos</a><a href="#tracos">Traços</a><a href="#mercado">Mercado</a><a href="#parametros">Parâmetros</a></nav>
+<button id="sair" class="hidden">Sair</button></div></header>
+
+<main class="wrap" style="padding-block:24px 60px">
+
+<section id="v-login" class="hidden" style="max-width:420px;margin:8vh auto">
+<h1>Formação de preço do concreto</h1>
+<p class="mut">Entre com a mesma conta do ERP GC MIX.</p>
+<form id="flogin" class="grid panel">
+<div><label for="lemail">E-mail</label><input id="lemail" type="email" autocomplete="username" required></div>
+<div><label for="lsenha">Senha</label><input id="lsenha" type="password" autocomplete="current-password" required></div>
+<button class="acc">Entrar</button><p id="lmsg" class="small down"></p>
+</form></section>
+
+<style>
+.orc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+@media(max-width:860px){.orc{grid-template-columns:minmax(0,1fr)}}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.big{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.bar span:nth-child(2){height:14px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.bar span:nth-child(2) i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar.lucro span:nth-child(2) i{background:var(--acc)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px}.chk input{width:22px;min-height:22px}
+</style>
+<section id="v-orcar" class="hidden">
+<h1>Novo orçamento</h1>
+<div class="orc">
+<form id="forc" class="panel grid">
+<div><label for="o_cliente">Cliente</label><input id="o_cliente" required></div>
+<div class="f2"><div><label for="o_obra">Obra</label><input id="o_obra"></div><div><label for="o_cidade">Cidade</label><input id="o_cidade"></div></div>
+<div><label for="o_traco">Traço</label><select id="o_traco"></select></div>
+<div class="f2"><div><label for="o_vol">Volume (m³)</label><input id="o_vol" type="number" step="0.5" min="0.5" value="8" inputmode="decimal"></div>
+<div><label for="o_km">Distância (km)</label><input id="o_km" type="number" step="1" min="0" value="0" inputmode="decimal"></div></div>
+<div class="f2"><div><label for="o_prazo">Prazo de pagamento (dias)</label><input id="o_prazo" type="number" step="1" min="0" value="0" inputmode="numeric"></div>
+<div><label for="o_margem">Margem (%)</label><input id="o_margem" type="number" step="0.5" inputmode="decimal" placeholder="padrão"></div></div>
+<label class="chk"><input id="o_bomba" type="checkbox"> Com bomba</label>
+<div><label for="o_obs">Observações</label><textarea id="o_obs" rows="2"></textarea></div>
+<button class="acc" id="o_salvar">Salvar orçamento</button>
+<p id="o_msg" class="small"></p>
+</form>
+<div class="panel" id="o_res"><p class="mut">Escolha um traço para calcular.</p></div>
+</div>
+</section>
+
+<section id="v-tabela" class="hidden">
+<h1>Tabela de preços na usina</h1>
+<p class="mut">8 m³, sem frete, à vista. O preço mínimo é o que empata: zero de lucro, já com imposto.</p>
+<div class="scroll"><table class="stack" id="t_tab"></table></div>
+</section>
+
+<section id="v-orcamentos" class="hidden">
+<h1>Orçamentos</h1>
+<div class="scroll"><table class="stack" id="t_orc"></table></div>
+<div id="orc_det" class="panel hidden" style="margin-top:16px"></div>
+</section>
+
+<section id="v-insumos" class="hidden">
+<h1>Insumos</h1>
+<p class="mut">Mudou o preço, todo traço e a tabela recalculam. Cada mudança fica no histórico.</p>
+<div class="scroll"><table class="stack" id="t_ins"></table></div>
+<h2 style="margin-top:28px">Histórico de preços</h2>
+<div class="scroll"><table class="stack" id="t_hist"></table></div>
+</section>
+
+<section id="v-tracos" class="hidden">
+<h1>Traços</h1>
+<p class="mut">Quantidades por m³, importadas do ERP. O rendimento mostra quantos litros o traço realmente faz.</p>
+<div id="tr_list" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+</section>
+
+<section id="v-mercado" class="hidden">
+<h1>Preços de mercado</h1>
+<p class="mut">Coloque aqui o que os concorrentes da sua região cobram. Os valores iniciais são genéricos.</p>
+<div class="scroll"><table class="stack" id="t_merc"></table></div>
+</section>
+
+<section id="v-parametros" class="hidden">
+<h1>Parâmetros de custo</h1>
+<form id="fpar" class="panel grid" style="max-width:760px"></form>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const SB = supabase.createClient('https://saovgdnepweivuzzsvqr.supabase.co','sb_publishable_b_dxqNV57_HSSHetl4R4yw_IGs_F1p7');
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl = v => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num = (v,d=2) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('pt-BR',{maximumFractionDigits:d});
+const pct = v => v == null ? '—' : (v>0?'+':'') + num(v,1) + '%';
+const views = ['orcar','tabela','orcamentos','insumos','tracos','mercado','parametros'];
+let tracos = [], cfg = null;
+
+async function q(p){ const {data,error} = await p; if(error){ alert2(error.message); throw error } return data }
+function alert2(m){ const el = $('o_msg'); if(el) { el.textContent = m; el.className = 'small down' } console.warn(m) }
+
+// ---------- auth & rotas
+async function boot(){
+  const {data:{session}} = await SB.auth.getSession();
+  if(!session) return show('login');
+  const {data, error} = await SB.from('prec_config').select('*').maybeSingle();
+  if(error || !data){ await SB.auth.signOut(); $('lmsg').textContent = 'Sua conta não está ativa como membro do ERP.'; return show('login') }
+  cfg = data; $('nav').classList.remove('hidden'); $('sair').classList.remove('hidden');
+  tracos = await q(SB.from('prec_tracos').select('id,codigo,fck,slump,margem_pct,ativo').order('fck'));
+  $('o_traco').innerHTML = tracos.filter(t=>t.ativo).map(t=>`<option value="${esc(t.id)}">C${esc(t.fck)} · ${esc(t.codigo)}</option>`).join('');
+  $('o_margem').placeholder = 'padrão ' + num(cfg.margem_padrao_pct,1) + '%';
+  route();
+}
+function show(v){ for(const x of ['login',...views]) $('v-'+x).classList.toggle('hidden', x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on', a.hash==='#'+v)) }
+function route(){ if(!cfg) return; const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'orcar'; show(v); ({orcar:calc,tabela:loadTabela,orcamentos:loadOrc,insumos:loadIns,tracos:loadTracos,mercado:loadMerc,parametros:loadPar})[v]() }
+addEventListener('hashchange', route);
+$('flogin').addEventListener('submit', async e => { e.preventDefault(); $('lmsg').textContent = '';
+  const {error} = await SB.auth.signInWithPassword({email:$('lemail').value.trim(), password:$('lsenha').value});
+  if(error) $('lmsg').textContent = 'Não foi possível entrar: ' + error.message; else { $('lsenha').value=''; boot() } });
+$('sair').addEventListener('click', async () => { await SB.auth.signOut(); location.hash=''; location.reload() });
+
+// ---------- orçar
+let tmr, ultimo = null;
+function params(){ const m = $('o_margem').value; return { p_traco:$('o_traco').value, p_volume:+$('o_vol').value||0, p_distancia:+$('o_km').value||0,
+  p_bomba:$('o_bomba').checked, p_prazo:parseInt($('o_prazo').value)||0, p_margem: m===''?null:+m } }
+async function calc(){
+  const p = params(); if(!p.p_traco || p.p_volume<=0) return;
+  const {data, error} = await SB.rpc('prec_calcular', p);
+  if(error){ $('o_res').innerHTML = `<p class="down">${esc(error.message)}</p>`; return }
+  ultimo = data; renderCalc(data, $('o_res'));
+}
+function renderCalc(r, el){
+  const m = r.por_m3, pc = r.percentuais;
+  const partes = [['Insumos',m.insumos],['Custo fixo',m.custo_fixo],['Frete',m.frete],['Bomba',m.bomba],['Carga incompleta',m.carga_incompleta],['Imposto',m.imposto],['Financeiro',m.financeiro],['Lucro',m.lucro]].filter(x=>x[1]>0 || x[0]==='Lucro');
+  const mk = r.mercado;
+  el.innerHTML = `
+  <p class="mut small">C${esc(r.traco.fck)} · ${esc(r.traco.codigo)} · ${num(r.entrada.volume_m3,1)} m³</p>
+  <div class="big">${brl(m.preco)}<span class="mut" style="font-size:20px;font-weight:500"> /m³</span></div>
+  <p style="font-size:20px;margin:.3em 0 1em">Total <b>${brl(r.total)}</b> · mínimo sem lucro ${brl(m.preco_minimo)}/m³</p>
+  ${(r.alertas||[]).map(a=>`<div class="alert">${esc(a)}</div>`).join('')}
+  <h3 style="margin-top:16px">De onde vem cada real</h3>
+  ${partes.map(([n,v])=>`<div class="bar${n==='Lucro'?' lucro':''}"><span>${esc(n)}</span><span><i style="width:${Math.max(0,v/m.preco*100).toFixed(1)}%"></i></span><span>${brl(v)}</span></div>`).join('')}
+  <p class="small mut">Margem ${num(pc.margem,1)}% · imposto ${num(pc.imposto,1)}% · juros do prazo ${num(pc.juros,2)}% · perda ${num(pc.perda,1)}% · custo total ${brl(m.custo_total)}/m³</p>
+  ${mk ? `<h3 style="margin-top:16px">Mercado C${esc(r.traco.fck)}</h3><p>Mínimo ${brl(mk.min)} · médio ${brl(mk.medio)} · máximo ${brl(mk.max)} — você está <b class="${mk.dif_pct>0?'up':'down'}">${pct(mk.dif_pct)}</b> da média.<br><span class="small mut">${esc(mk.regiao)}</span></p>`:''}
+  <details style="margin-top:12px"><summary>Insumos do traço</summary><div class="scroll"><table class="stack"><thead><tr><th>Insumo</th><th class="n">Qtd/m³</th><th class="n">Preço</th><th class="n">Subtotal</th></tr></thead><tbody>
+  ${r.itens.map(i=>`<tr><td>${esc(i.nome)}</td><td class="n">${num(i.quantidade,1)} ${esc(i.unidade)}</td><td class="n">${brl(i.preco)}</td><td class="n">${brl(i.subtotal)}</td></tr>`).join('')}
+  </tbody></table></div><p class="small mut">Rendimento: ${num(r.rendimento_l,0)} L por m³${r.fator_rendimento!=1?` · correção ×${num(r.fator_rendimento,3)}`:''}</p></details>`;
+}
+for(const id of ['o_traco','o_vol','o_km','o_prazo','o_margem','o_bomba']) $(id).addEventListener('input', ()=>{ clearTimeout(tmr); tmr = setTimeout(calc, 250) });
+$('forc').addEventListener('submit', async e => { e.preventDefault(); const b = $('o_salvar'); b.disabled = true;
+  const p = params(); const {data, error} = await SB.rpc('prec_criar_orcamento', {...p, p_cliente:$('o_cliente').value, p_obra:$('o_obra').value||null, p_cidade:$('o_cidade').value||null, p_obs:$('o_obs').value||null});
+  b.disabled = false;
+  if(error){ $('o_msg').textContent = error.message; $('o_msg').className='small down'; return }
+  $('o_msg').textContent = `Orçamento nº ${data.numero} salvo: ${brl(data.preco_m3)}/m³, total ${brl(data.total)}.`; $('o_msg').className='small up';
+  for(const id of ['o_cliente','o_obra','o_cidade','o_obs']) $(id).value='';
+});
+
+// ---------- tabela
+async function loadTabela(){
+  const d = await q(SB.from('prec_tabela').select('*').order('fck'));
+  $('t_tab').innerHTML = `<thead><tr><th>Classe</th><th>Traço</th><th class="n">Custo/m³</th><th class="n">Margem</th><th class="n">Preço/m³</th><th class="n">Mínimo</th><th class="n">Mercado</th><th class="n">Dif.</th></tr></thead><tbody>${
+  d.map(r=>`<tr><td><b>C${esc(r.fck)}</b></td><td>${esc(r.codigo)}${(r.alertas||[]).map(a=>`<div class="small mut">${esc(a)}</div>`).join('')}</td><td class="n">${brl(r.custo_m3)}</td>
+  <td class="n"><input type="number" step="0.5" value="${esc(r.margem_pct)}" data-tr="${esc(r.id)}" aria-label="Margem C${esc(r.fck)}" style="width:5.5em;text-align:right"></td>
+  <td class="n"><b>${brl(r.preco_m3)}</b></td><td class="n">${brl(r.preco_minimo_m3)}</td><td class="n">${brl(r.mercado_medio)}</td><td class="n ${r.dif_mercado_pct>0?'up':'down'}">${pct(r.dif_mercado_pct)}</td></tr>`).join('')}</tbody>`;
+  $('t_tab').querySelectorAll('input[data-tr]').forEach(i=>i.addEventListener('change', async ()=>{ await q(SB.from('prec_tracos').update({margem_pct: i.value===''?null:+i.value}).eq('id', i.dataset.tr)); loadTabela() }));
+}
+
+// ---------- orçamentos
+async function loadOrc(){
+  const d = await q(SB.from('prec_orcamentos').select('id,numero,cliente,obra,cidade,volume_m3,preco_m3,total,status,criado_em,calculo').order('numero',{ascending:false}).limit(200));
+  $('t_orc').innerHTML = `<thead><tr><th>Nº</th><th>Cliente</th><th>Classe</th><th class="n">m³</th><th class="n">R$/m³</th><th class="n">Total</th><th>Status</th><th>Data</th></tr></thead><tbody>${
+  d.length ? d.map(o=>`<tr><td><a href="javascript:void 0" data-det="${esc(o.id)}">${esc(o.numero)}</a></td><td>${esc(o.cliente)}<div class="small mut">${esc([o.obra,o.cidade].filter(Boolean).join(' · '))}</div></td><td>C${esc(o.calculo?.traco?.fck)}</td>
+  <td class="n">${num(o.volume_m3,1)}</td><td class="n">${brl(o.preco_m3)}</td><td class="n">${brl(o.total)}</td>
+  <td><select data-st="${esc(o.id)}" aria-label="Status">${['aberto','aprovado','perdido','cancelado'].map(s=>`<option${s===o.status?' selected':''}>${s}</option>`).join('')}</select></td>
+  <td>${new Date(o.criado_em).toLocaleDateString('pt-BR')}</td></tr>`).join('') : '<tr><td colspan="8" class="mut">Nenhum orçamento ainda.</td></tr>'}</tbody>`;
+  $('t_orc').querySelectorAll('select[data-st]').forEach(s=>s.addEventListener('change', ()=>q(SB.from('prec_orcamentos').update({status:s.value}).eq('id',s.dataset.st))));
+  $('t_orc').querySelectorAll('a[data-det]').forEach(a=>a.addEventListener('click', ()=>{ const o = d.find(x=>x.id===a.dataset.det); const el = $('orc_det'); el.classList.remove('hidden');
+    renderCalc(o.calculo, el); const txt = `Orçamento nº ${o.numero} – ${o.cliente}\nConcreto C${o.calculo.traco.fck} (${o.calculo.traco.codigo})\n${num(o.volume_m3,1)} m³ × ${brl(o.preco_m3)} = ${brl(o.total)}${o.calculo.entrada.bomba?'\nCom bomba':''}${o.calculo.entrada.prazo_dias?`\nPrazo: ${o.calculo.entrada.prazo_dias} dias`:''}`;
+    el.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>Orçamento nº ${esc(o.numero)} · ${esc(o.cliente)}</h2><button class="sec" id="cp">Copiar para WhatsApp</button></div><p class="small mut">Valores congelados na data em que foi salvo.</p>`);
+    $('cp').addEventListener('click', async ()=>{ try{ await navigator.clipboard.writeText(txt); $('cp').textContent='Copiado' }catch{ $('cp').textContent='Não foi possível copiar' } });
+    el.scrollIntoView({behavior:'smooth'}) }));
+}
+
+// ---------- insumos
+async function loadIns(){
+  const d = await q(SB.from('prec_insumos').select('*').order('categoria'));
+  $('t_ins').innerHTML = `<thead><tr><th>Código</th><th>Insumo</th><th>Un.</th><th class="n">Preço</th><th class="n">Massa esp. (kg/L)</th><th>Fornecedor</th><th>Atualizado</th></tr></thead><tbody>${
+  d.map(i=>`<tr><td>${esc(i.codigo)}</td><td>${esc(i.nome)}</td><td>${esc(i.unidade)}</td>
+  <td class="n"><input type="number" step="0.0001" min="0" value="${esc(i.preco)}" data-c="${esc(i.codigo)}" data-f="preco" aria-label="Preço ${esc(i.nome)}" style="width:7em;text-align:right"></td>
+  <td class="n"><input type="number" step="0.01" min="0.5" value="${esc(i.massa_especifica)}" data-c="${esc(i.codigo)}" data-f="massa_especifica" aria-label="Massa específica ${esc(i.nome)}" style="width:6em;text-align:right"></td>
+  <td><input value="${esc(i.fornecedor)}" data-c="${esc(i.codigo)}" data-f="fornecedor" aria-label="Fornecedor ${esc(i.nome)}"></td><td class="small mut">${new Date(i.atualizado_em).toLocaleDateString('pt-BR')}</td></tr>`).join('')}</tbody>`;
+  $('t_ins').querySelectorAll('input[data-c]').forEach(inp=>inp.addEventListener('change', async ()=>{ const f = inp.dataset.f; const v = f==='fornecedor' ? inp.value : +inp.value;
+    await q(SB.from('prec_insumos').update({[f]:v}).eq('codigo', inp.dataset.c)); loadIns() }));
+  const h = await q(SB.from('prec_insumos_hist').select('*').order('alterado_em',{ascending:false}).limit(50));
+  $('t_hist').innerHTML = `<thead><tr><th>Data</th><th>Insumo</th><th class="n">De</th><th class="n">Para</th><th class="n">Variação</th></tr></thead><tbody>${
+  h.length ? h.map(x=>`<tr><td>${new Date(x.alterado_em).toLocaleString('pt-BR')}</td><td>${esc(x.codigo)}</td><td class="n">${brl(x.preco_anterior)}</td><td class="n">${brl(x.preco_novo)}</td><td class="n">${x.preco_anterior?pct((x.preco_novo/x.preco_anterior-1)*100):'—'}</td></tr>`).join('') : '<tr><td colspan="5" class="mut">Sem alterações ainda.</td></tr>'}</tbody>`;
+}
+
+// ---------- traços
+async function loadTracos(){
+  const [its, ins, tab] = await Promise.all([q(SB.from('prec_traco_itens').select('*')), q(SB.from('prec_insumos').select('codigo,nome,unidade').order('categoria')), q(SB.from('prec_tabela').select('id,custo_m3,preco_m3,alertas'))]);
+  $('tr_list').innerHTML = tracos.map(t=>{ const tb = tab.find(x=>x.id===t.id) || {};
+    return `<div class="panel"><h3>C${esc(t.fck)} · slump ${esc(t.slump)}</h3><p class="small mut">${esc(t.codigo)}</p>
+    ${ins.map(i=>{ const it = its.find(x=>x.traco_id===t.id && x.insumo===i.codigo); return `<div class="bar" style="grid-template-columns:minmax(0,1fr) 6em 2.5em"><span>${esc(i.nome)}</span>
+    <input type="number" step="0.1" min="0" value="${esc(it?.quantidade ?? 0)}" data-t="${esc(t.id)}" data-i="${esc(i.codigo)}" aria-label="${esc(i.nome)} C${esc(t.fck)}" style="text-align:right;min-height:36px;padding:4px 6px"><span class="small mut">${esc(i.unidade)}</span></div>` }).join('')}
+    <p style="margin:.6em 0 0">Custo ${brl(tb.custo_m3)} · preço <b>${brl(tb.preco_m3)}</b>/m³</p>${(tb.alertas||[]).map(a=>`<div class="small mut">${esc(a)}</div>`).join('')}
+    <label class="chk small"><input type="checkbox" data-at="${esc(t.id)}"${t.ativo?' checked':''}> Ativo</label></div>` }).join('');
+  $('tr_list').querySelectorAll('input[data-i]').forEach(inp=>inp.addEventListener('change', async ()=>{ const v = +inp.value;
+    if(v>0) await q(SB.from('prec_traco_itens').upsert({traco_id:inp.dataset.t, insumo:inp.dataset.i, quantidade:v}));
+    else await q(SB.from('prec_traco_itens').delete().eq('traco_id',inp.dataset.t).eq('insumo',inp.dataset.i));
+    loadTracos() }));
+  $('tr_list').querySelectorAll('input[data-at]').forEach(c=>c.addEventListener('change', async ()=>{ await q(SB.from('prec_tracos').update({ativo:c.checked}).eq('id',c.dataset.at)); tracos.find(t=>t.id===c.dataset.at).ativo = c.checked }));
+}
+
+// ---------- mercado
+async function loadMerc(){
+  const d = await q(SB.from('prec_mercado').select('*').order('fck'));
+  $('t_merc').innerHTML = `<thead><tr><th>Classe</th><th class="n">Mínimo</th><th class="n">Médio</th><th class="n">Máximo</th><th>Região / fonte</th><th>Atualizado</th></tr></thead><tbody>${
+  d.map(m=>`<tr><td><b>C${esc(m.fck)}</b></td>${['preco_min','preco_medio','preco_max'].map(f=>`<td class="n"><input type="number" step="5" value="${esc(m[f])}" data-k="${esc(m.fck)}" data-f="${f}" aria-label="${f} C${esc(m.fck)}" style="width:6.5em;text-align:right"></td>`).join('')}
+  <td><input value="${esc(m.regiao)}" data-k="${esc(m.fck)}" data-f="regiao" aria-label="Região C${esc(m.fck)}"></td><td class="small mut">${new Date(m.atualizado_em).toLocaleDateString('pt-BR')}</td></tr>`).join('')}</tbody>`;
+  $('t_merc').querySelectorAll('input[data-k]').forEach(i=>i.addEventListener('change', async ()=>{ const f=i.dataset.f;
+    await q(SB.from('prec_mercado').update({[f]: f==='regiao'?i.value:+i.value, atualizado_em:new Date().toISOString()}).eq('fck', +i.dataset.k)) }));
+}
+
+// ---------- parâmetros
+const PAR = [
+  ['aliquota_imposto_pct','Imposto sobre a venda (%)','Alíquota efetiva do Simples Nacional. Confirme com o contador.'],
+  ['margem_padrao_pct','Margem de lucro padrão (%)','Lucro sobre o preço de venda, depois do imposto.'],
+  ['custo_fixo_mensal','Custo fixo mensal (R$)','Folha, energia, manutenção, administrativo, depreciação.'],
+  ['volume_mensal_m3','Volume vendido por mês (m³)','Divide o custo fixo: custo fixo ÷ volume = custo fixo por m³.'],
+  ['perda_pct','Perda de material (%)','Sobra no caminhão, balança, limpeza.'],
+  ['frete_m3_km','Frete (R$ por m³ por km)',''],['frete_minimo_m3','Frete mínimo (R$/m³)',''],
+  ['carga_minima_m3','Carga mínima (m³)',''],['taxa_carga_incompleta','Taxa de carga incompleta (R$ por viagem)','Cobrada quando o volume fica abaixo da carga mínima.'],
+  ['bomba_m3','Bomba (R$/m³)',''],['bomba_minima','Bomba: valor mínimo (R$)',''],
+  ['juros_mensal_pct','Custo do prazo (% ao mês)','Quanto custa esperar o pagamento: entra no preço de quem compra a prazo.'],
+  ['ar_incorporado_pct','Ar incorporado (%)','Para o cálculo de rendimento.']];
+async function loadPar(){
+  cfg = await q(SB.from('prec_config').select('*').single());
+  $('fpar').innerHTML = `<div class="f2">${PAR.map(([k,l,h])=>`<div><label for="p_${k}">${esc(l)}</label><input id="p_${k}" type="number" step="any" value="${esc(cfg[k])}">${h?`<p class="small mut" style="margin:.3em 0 0">${esc(h)}</p>`:''}</div>`).join('')}</div>
+  <label class="chk"><input id="p_corrigir_rendimento" type="checkbox"${cfg.corrigir_rendimento?' checked':''}> Corrigir o custo pelo rendimento do traço (quando o traço não fecha 1.000 L)</label>
+  <p class="mut">Custo fixo por m³ hoje: <b>${brl(cfg.custo_fixo_mensal/cfg.volume_mensal_m3)}</b></p>
+  <div><button class="acc">Salvar parâmetros</button> <span id="p_msg" class="small"></span></div>`;
+}
+$('fpar').addEventListener('submit', async e => { e.preventDefault(); const u = {atualizado_em:new Date().toISOString(), corrigir_rendimento:$('p_corrigir_rendimento').checked};
+  for(const [k] of PAR) u[k] = +$('p_'+k).value || 0;
+  const {error} = await SB.from('prec_config').update(u).eq('id',1);
+  if(error){ $('p_msg').textContent = error.message; $('p_msg').className='small down' } else { loadPar().then(()=>{ $('p_msg').textContent='Salvo. Tabela e traços já usam os novos valores.'; $('p_msg').className='small up' }) } });
+
+boot();
+}
+</script>
+</body>
+</html>
