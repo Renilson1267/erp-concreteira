@@ -37,7 +37,7 @@ V.laboratorio=()=>{const r28=S.cps.filter(c=>c.idade===28&&c.res!=null),conf=r28
 const remList=()=>S.ped.flatMap(p=>[...p.cargas.filter(c=>c.rem).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*p.preco)})),...(p.remCanc||[]).map(c=>({id:c.rem,p,c,valor:r2(vFat(c)*p.preco),canc:1}))]);
 const remSt=r=>r.canc?'Cancelada':r.c.fat?'Faturada':r.c.st==='Carregando'?'Carregando':'Cadastrada';
 V.faturamento=()=>{const sg=q('sg','REM');
-  if(sg==='FAT'){const fs=q('fs','Faturada'),rows=[...S.fat].reverse().filter(f=>fs==='Todas'||fatSt(f)===fs),stF=f=>{if(f.canc)return 'Inválida';const ts=S.rec.filter(t=>f.tit?.includes(t.id));return !ts.length?'Aberto':ts.every(t=>tSt(t)==='Baixada')?'Baixada':ts.some(t=>pago(t)>0)?'Parcial':'Aberto'};
+  if(sg==='FAT'){const fs=q('fs','Faturada'),rows=[...S.fat].reverse().filter(f=>fs==='Todas'||fatSt(f)===fs),stF=f=>{if(f.canc)return 'Inválida';if(f.rasc)return 'Rascunho';const ts=S.rec.filter(t=>f.tit?.includes(t.id));return !ts.length?'Aberto':ts.every(t=>tSt(t)==='Baixada')?'Baixada':ts.some(t=>pago(t)>0)?'Parcial':'Aberto'};
     return list({filters:seg('sg',[['REM','Ordens de serviço'],['FAT','Faturas']],sg)+seg('fs',[['Faturada','Faturadas'],['Inválida','Inválidas'],['Todas','Todas']],fs),sel:false,open:'fatAbrir',
       cols:[{h:'Número',f:f=>`<b>${f.num}</b>`,t:f=>f.num},{h:'Cliente',f:f=>esc(empN(f.cli)),t:f=>empN(f.cli)},{h:'Emissão',f:f=>br(f.emi)},{h:'Pedidos',f:f=>`<span class="small">${esc(f.ped)}</span>`},{h:'OS',f:f=>`<span class="small">${f.rems.length} · ${fmt0(f.m3,2)} m³</span>`},{h:'Total nota R$',n:1,f:f=>fmt(f.valor)},{h:'Parcelas',f:f=>esc(tabN(f.cond))},{h:'Status',f:f=>chip(stF(f))}],rows,per:f=>f.emi,foot:f=>{const ok=f.filter(x=>!x.canc);return `<span>Faturas: <b>${ok.length}</b> · <b>${fmt0(ok.reduce((s,x)=>s+(+x.m3||0),0),2)} m³</b> · Total faturado: <b>${brl(ok.reduce((s,x)=>s+x.valor,0))}</b></span>`}})}
   const st=q('st','Cadastrada'),cf=q('cf',''),todas=remList().filter(r=>st==='Todas'||remSt(r)===st||(st==='Cadastrada'&&remSt(r)==='Carregando')),rows=todas.filter(r=>!cf||r.p.cli===cf).sort((a,b)=>b.id.localeCompare(a.id));
@@ -56,11 +56,11 @@ function faturar(ids){
     let extra=0;const det=[];peds.forEach(p=>{if(p.bomba?.valor&&!p.bombaFat){extra+=p.bomba.valor;det.push('bomba '+p.id)}if(!p.itensFat&&itTot(p)){extra+=itTot(p);det.push('serviços '+p.id)}});
     const valor=r2(g.reduce((s,r)=>s+r.valor,0)+extra),se=SERIE(),numF=nextNum(S.fat.filter(f=>se?String(f.num).startsWith('FAT '+se):/^FAT \d+$/.test(f.num)),'num','FAT '+se,se?5:6),cond=e?.cond||p0.cond;
     const retPct=+e?.ret||0,ret=r2(valor*retPct/100);
-    const ts=parcelas(r2(valor-ret),condDias(cond),today(),{...carimbo(),tp:'R',num:numF.replace(/^FAT /,''),emp:cli,doc:p0.fat,emi:today(),forma:p0.forma,banco:'',conta:p0.conta,cc:p0.cc,veic:'',vend:p0.vend,obs:`OS ${g.map(r=>r.id.replace('REC ','')).join(', ')} · pedidos ${peds.map(p=>p.id).join(', ')}`,origem:peds.map(p=>p.id).join(', ')});
-    S.rec.push(...ts);const antU=compAntec(cli,ts,numF);S.fat.push({id:docId(numF),num:numF,cli,antUsado:antU,ret,retPct,ped:peds.map(p=>p.id).join(', '),rems:g.map(r=>r.id),m3:g.reduce((s,r)=>s+vFat(r.c),0),valor,extra,...carimbo(),emi:today(),cond,tit:ts.map(t=>t.id)});
+    /* a fatura nasce em rascunho: pode ser editada e impressa; só vai para o contas a receber em "Enviar para contas a receber" */
+    S.fat.push({id:docId(numF),num:numF,cli,antUsado:0,ret,retPct,ped:peds.map(p=>p.id).join(', '),rems:g.map(r=>r.id),m3:g.reduce((s,r)=>s+vFat(r.c),0),valor,extra,desc:0,obs:'',forma:p0.forma||'',...carimbo(),emi:today(),cond,tit:[],rasc:true});
     g.forEach(r=>r.c.fat=numF);peds.forEach(p=>{if(p.bomba?.valor)p.bombaFat=p.bombaFat||numF;if(itTot(p))p.itensFat=p.itensFat||numF;if(p.cargas.every(c=>c.fat))p.st='Fechado'});
-    feitas.push(`${numF} ${empN(cli)} ${brl(valor)}${ret?` (retido ${brl(ret)})`:''} (${ts.length}x)${antU?` · ${brl(antU)} compensado da antecipação`:''}`)});
-  SEL.clear();Q['faturamento.cf']='';save();toast(`Faturado e lançado no contas a receber: ${feitas.join(' · ')}.`);render();
+    feitas.push(`${numF} ${empN(cli)} ${brl(valor)}`)});
+  SEL.clear();Q['faturamento.cf']='';save();toast(`Fatura em rascunho: ${feitas.join(' · ')}. Confira, edite e imprima; depois use "Enviar para contas a receber".`);render();
 }
 /* ---------- Contas a pagar / receber ---------- */
 function titList(tp){
