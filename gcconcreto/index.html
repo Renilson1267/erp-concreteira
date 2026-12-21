@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261221164141';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
+<script>window.__BUILD='20261221172201';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
 /* Adaptador Supabase: oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST do Supabase (PostgREST, Auth e Storage). Usado pelos ERPs de outras empresas (ex.: G. C. Concreto). */
 (()=>{
 const CFG=window.__SB||{};const SB=CFG.url,KEYA=CFG.anon,T=CFG.tabela||'gcc_docs',TM=CFG.membros||'gcc_membros',BK=CFG.bucket||'gcc-arquivos',NS=CFG.ns||'gcc';
@@ -1232,9 +1232,10 @@ const FECH_ITENS=['ADITIVO','ALUGUÉIS','AREIA','BRITAS','CIMENTO','COMBUSTÍVEL
 const fechKey=s=>{const n=norm(s).replace(/[^a-z0-9]/g,'');if(/^pecas/.test(n))return 'pecasbetoneira';if(/^servico/.test(n))return 'servicobtmecanicaeletrica';if(/^usina$/.test(n))return 'usina';return n};
 function fechDados(a,b){
   const meses=Math.max(1,(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7))+1);
-  const fatur=(S.rec||[]).filter(t=>!t.antec&&t.emi>=a&&t.emi<=b).reduce((s,t)=>s+(+t.valor||0),0);/* faturamento = títulos do contas a receber emitidos no período (igual ao relatório Contas a receber por emissão), sem antecipações */
+  const isMon=x=>/MONTEIRO/i.test(x?.cc||'');const fatBy={P:0,M:0},m3By={P:0,M:0};
+  const fatur=(S.rec||[]).filter(t=>!t.antec&&t.emi>=a&&t.emi<=b).reduce((s,t)=>{fatBy[isMon(t)?'M':'P']+=+t.valor||0;return s+(+t.valor||0)},0);/* faturamento = títulos do contas a receber emitidos no período (igual ao relatório Contas a receber por emissão), sem antecipações */
   const cons={CPII:0,A01:0,B0:0,B1:0,AD1:0};let m3=0;
-  S.ped.forEach(p=>{const t=trc(p.tr);(p.cargas||[]).forEach(c=>{if(!c.sai||!c.rem)return;const d=ymd(new Date(c.sai));if(d<a||d>b)return;m3+=+c.vol||0;if(t)Object.keys(cons).forEach(k=>cons[k]+=(+t[k]||0)*(+c.vol||0))})});
+  S.ped.forEach(p=>{const t=trc(p.tr);(p.cargas||[]).forEach(c=>{if(!c.sai||!c.rem)return;const d=ymd(new Date(c.sai));if(d<a||d>b)return;m3+=+c.vol||0;m3By[isMon(p)?'M':'P']+=+c.vol||0;if(t)Object.keys(cons).forEach(k=>cons[k]+=(+t[k]||0)*(+c.vol||0))})});
   m3+=(S.hist||[]).filter(h=>h.d>=a&&h.d<=b).reduce((s,h)=>s+(+h.m3||0),0);
   const dens=id=>+(insN(id)?.dens)||({A01:1500,B0:1380,B1:1440}[id]||1000);
   const it={};FECH_ITENS.forEach(n=>it[fechKey(n)]={nome:n,v:0,r:0});const outros={};
@@ -1252,7 +1253,7 @@ function fechDados(a,b){
   const abP=(S.ab||[]).filter(x=>x.d>=a&&x.d<=b),litD=abP.filter(abDiesel).reduce((s,x)=>s+abL(x),0),litG=abP.filter(x=>!abDiesel(x)).reduce((s,x)=>s+abL(x),0);
   if(litD)consumo.combustiveloperacional=fmt(litD,1)+' l';if(litG)consumo.combustiveladm=fmt(litG,1)+' l';
   const tv=linhas.reduce((s,x)=>s+x.v,0),tr=linhas.reduce((s,x)=>s+x.r,0),inv=g('investimento');
-  return {a,b,meses,fatur,m3,cons,consumo,litD,litG,linhas,tv,tr,inv,comb:g('combustiveladm').v+g('combustiveloperacional').v,agreg:g('cimento').v+g('britas').v+g('areia').v};
+  return {a,b,meses,fatur,fatBy,m3By,m3,cons,consumo,litD,litG,linhas,tv,tr,inv,comb:g('combustiveladm').v+g('combustiveloperacional').v,agreg:g('cimento').v+g('britas').v+g('areia').v};
 }
 function fechHTML(D){const {fatur,m3}=D;const pc=v=>fatur?fmt(v/fatur*100,2)+'%':'—';const R=v=>'R$ '+fmt(v);const vm=m3?fatur/m3:0;
   const mesN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];const per=D.a.slice(0,7)===D.b.slice(0,7)?`${mesN[+D.a.slice(5,7)-1]}-${D.a.slice(0,4)}`:`${mesN[+D.a.slice(5,7)-1]}${D.a.slice(0,4)!==D.b.slice(0,4)?'-'+D.a.slice(0,4):''} A ${mesN[+D.b.slice(5,7)-1]}-${D.b.slice(0,4)}`;
@@ -1265,7 +1266,7 @@ function fechHTML(D){const {fatur,m3}=D;const pc=v=>fatur?fmt(v/fatur*100,2)+'%'
   return `<div class="fech"><table class="ft">
 <tr><th colspan="5" class="blue">RELATÓRIO ${esc(un)} - ${per}</th></tr>
 <tr class="hd"><td colspan="1">FATURAMENTO</td><td colspan="2">PRODUÇÃO M³</td><td colspan="2">VALOR MÉDIO M³</td></tr>
-<tr class="big"><td>${R(fatur)}</td><td colspan="2">${fmt0(m3,1)}</td><td colspan="2">${fmt(vm)}</td></tr>
+${D.fatBy&&(D.fatBy.M||D.m3By?.M)?[['PRODUÇÃO','P'],['PRODUÇÃO MONTEIRO','M']].map(([l,k])=>`<tr><td>${R(D.fatBy[k])} <span style="font-size:9px">${l}</span></td><td colspan="2">${fmt0(D.m3By[k],1)}</td><td colspan="2">${D.m3By[k]?fmt(D.fatBy[k]/D.m3By[k]):'—'}</td></tr>`).join(''):''}<tr class="big"${D.fatBy&&(D.fatBy.M||D.m3By?.M)?' style="background:#e00;color:#fff"':''}><td>${R(fatur)}</td><td colspan="2">${fmt0(m3,1)}</td><td colspan="2">${fmt(vm)}</td></tr>
 <tr><th colspan="5" class="blue">DESPESAS</th></tr>
 <tr class="hd"><td>ITENS</td><td>VALORES</td><td>DESPESA REAL</td><td>CONSUMO NO PERÍODO</td><td>%</td></tr>
 ${rows}
@@ -1343,7 +1344,7 @@ function fechMatGrupo(D,O,CA){if(!O)return D;const K=['aditivo','areia','britas'
   const S2=f=>CA?(CA.sje[f]||0)+(CA.mon[f]||0):0;if(CA){cs.cimento=fmt(S2('cimT'),1)+' t';cs.britas=fmt(S2('britaM3'),1)+' m³';cs.areia=fmt(S2('areiaM3'),1)+' m³';cs.aditivo=fmt(S2('aditL'),2)+' l'}
   const g=k=>linhas.find(x=>fechKey(x.nome)===k)||{v:0,r:0};const m3=D.m3+(O.m3||0);
   const box=CA?{cim:S2('cimKg'),brita:S2('britaKg'),areia:S2('areiaKg'),adit:S2('aditL')}:null;
-  return {...D,un:'GC MIX MONTEIRO / SJ DO EGITO',fatur:D.fatur+(O.fatur||0),m3,linhas,consumo:cs,litD,litG,tv:linhas.reduce((s,x)=>s+x.v,0),tr:linhas.reduce((s,x)=>s+x.r,0),inv:{v:g('investimento').v,r:g('investimento').r},
+  return {...D,un:'GC MIX MONTEIRO / SJ DO EGITO',fatur:D.fatur+(O.fatur||0),fatBy:{P:(D.fatBy?.P||0),M:(D.fatBy?.M||0)+(O.fatur||0)},m3By:{P:(D.m3By?.P||0),M:(D.m3By?.M||0)+(O.m3||0)},m3,linhas,consumo:cs,litD,litG,tv:linhas.reduce((s,x)=>s+x.v,0),tr:linhas.reduce((s,x)=>s+x.r,0),inv:{v:g('investimento').v,r:g('investimento').r},
     comb:g('combustiveladm').v+g('combustiveloperacional').v,agreg:CA?K.reduce((s,k)=>s+g(k).r,0):g('cimento').v+g('britas').v+g('areia').v,box,matGrp:CA?2:1,consM3:CA?S2('m3'):0}}
 V.fechamento=()=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fp=q('fp','atual');
   const semA=m<=6?`${y}-01-01`:`${y}-07-01`,semB=m<=6?`${y}-06-30`:`${y}-12-31`,semAntA=m<=6?`${y-1}-07-01`:`${y}-01-01`,semAntB=m<=6?`${y-1}-12-31`:`${y}-06-30`;
