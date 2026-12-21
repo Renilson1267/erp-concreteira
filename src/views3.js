@@ -99,9 +99,9 @@ function advance(pid,n){
       toast(`${c.rem} emitida: carga ${c.n} em ${v.id}. Insumos baixados com umidade da areia ${fmt0(c.umA)}%.`);setTimeout(()=>osAbrir(p.id,c.n),350)},'Gerar recibo',
       `${empList('dl_bomb','Bombista')}<datalist id="dl_mot">${tabL('mot').filter(m=>m.st!=='Inativo'&&(!m.func||m.func==='MOTORISTA')).map(m=>`<option value="${esc(m.nome)}">`).join('')}</datalist><div class="acts" style="justify-content:flex-start;padding-top:0"><button type="button" class="btn" data-act="cartaPrev" data-id="${esc(p.id)}" data-n="${c.n}">Carta traço</button><button type="button" class="btn" data-act="umidSalvar">Salvar umidades</button></div><div id="cartaBox"></div>`)}
   if(ST[i+1]==='Na obra')return form(`Chegada na obra · ${c.rem}`,[{k:'h',l:'Hora de chegada',t:'time',v:hm()},{k:'s',l:`Slump medido (cm) · traço ${trc(p.tr)?.slump||''}`,t:'number'},{k:'a',l:'Água adicionada na obra (L)',t:'number',v:0},{k:'r',l:'Quem recebeu na obra'}],d=>{
-      Object.assign(c,{hChe:d.h,slumpM:d.s===''?null:num(d.s),agua:num(d.a),receb:d.r,st:'Na obra'});if(c.agua>0)toast(`Água adicionada registrada na remessa (${fmt0(c.agua)} L).`)},'Registrar chegada');
+      Object.assign(c,{hChe:d.h,slumpM:d.s===''?null:num(d.s),agua:num(d.a),receb:d.r,st:'Na obra'});if(typeof gpsMarcaObra==='function')gpsMarcaObra(p);if(c.agua>0)toast(`Água adicionada registrada na remessa (${fmt0(c.agua)} L).`)},'Registrar chegada');
   c.st=ST[i+1];if(c.st==='Retornando')c.hDesc=hm();
-  if(c.st==='Concluída'){c.hRet=hm();const f=S.fro.find(v=>v.id===c.cam);if(f){f.st='Disponível';f.km+=Math.round(p.ida*0.7*2)}
+  if(c.st==='Concluída'){c.hRet=hm();const f=S.fro.find(v=>v.id===c.cam);if(f){f.st='Disponível';f.km+=c.km>0?Math.round(c.km):Math.round(p.ida*0.7*2)}
     if(p.cargas.every(x=>x.st==='Concluída')){if(p.bomba?.veic){const b=S.fro.find(v=>v.id===p.bomba.veic);if(b)b.st='Disponível'}toast(`${p.id}: todas as cargas concluídas. Fature as remessas em Faturamento.`)}}
   save();render();
 }
@@ -176,7 +176,7 @@ V.motorista=()=>{meuCamPadrao();
      ${p.contato||ce?.fone?`<div><div class="small mute">CONTATO</div>${esc(p.contato||ce?.contato||'')} ${ce?.fone?`· <a href="tel:${esc(dig(ce.fone))}">${esc(ce.fone)}</a>`:''}</div>`:''}
      <a class="btn" style="justify-content:center" href="https://www.google.com/maps/search/?api=1&query=${dest}" target="_blank" rel="noopener">Abrir rota no mapa ↗</a>
      ${nxt?`<button class="btn p" style="min-height:64px;font-size:18px;justify-content:center" data-act="adv" data-id="${esc(p.id)}" data-n="${c.n}">${nxt}</button>`:''}
-     <div class="small mute">Saída ${esc(c.hs)}${c.hChe?' · chegada '+esc(c.hChe):''}${c.hDesc?' · descarga '+esc(c.hDesc):''}</div></div></div>`}
+     <div class="small mute">Saída ${esc(c.hs)}${c.hChe?' · chegada '+esc(c.hChe):''}${c.hDesc?' · descarga '+esc(c.hDesc):''}${c.km?' · '+fmt0(c.km,1)+' km':''}</div></div></div>`}
   else corpo=`<div class="card"><div class="empty" style="font-size:16px">${f?.st==='Manutenção'?'Betoneira em manutenção.':'Nenhuma carga em andamento.<br>Aguardando carregamento na usina.'}</div></div>`;
   return `<div class="card"><div class="cb">${sel}</div></div>${corpo}
    <div class="card"><h3>Hoje · ${feitas.length} viagem(ns) · ${fmt0(feitas.reduce((s,x)=>s+x.c.vol,0))} m³</h3><table><tbody>${feitas.map(({p,c})=>`<tr><td>${esc(c.rem)}<div class="small mute">${esc(empN(p.cli))}</div></td><td class="n">${fmt0(c.vol)} m³<div class="small mute">${esc(c.hs)}–${esc(c.hRet||'')}</div></td></tr>`).join('')||'<tr><td class="empty">Nenhuma viagem concluída hoje.</td></tr>'}</tbody></table></div>`;

@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261216195943';</script><script>
+<script>window.__BUILD='20261221135428';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -892,7 +892,7 @@ V.despacho=()=>{
   const p=tp.find(x=>x.id===sp);let det='<div class="empty">Nenhum pedido hoje.</div>';
   if(p){const tc=trc(p.tr);det=`<div class="ch"><span>${p.id} · ${esc(empN(p.cli))}</span>${pode('comercial','c')?`<button class="btn" data-act="pedAbrir" data-id="${p.id}">Abrir pedido</button>`:(pode('producao','c')&&(!p.cargas.length||p.cargas.some(c=>!c.fat))?`<button class="btn p" data-act="remNova" data-id="${p.id}">${I('M12 5v14M5 12h14')}Nova remessa / complemento</button>`:'')}</div><div class="cb small">${esc(p.obra)} · ${esc(p.end)} · ${esc(tc?.cod)} · início ${p.hora} · intervalo ${p.int} min · ida ${p.ida} min${p.bomba?' · bomba '+esc(p.bomba.veic||''):''}</div>
    ${p.cargas.map(c=>{const e=elapsed(c),act=['Carregando','Em trânsito','Na obra'].includes(c.st),late=act&&e>=AVISO,i=ST.indexOf(c.st);
-    return `<div class="load${late?' late':''}"><div class="num">${c.n}</div><div><b>${fmt0(c.vol)} m³</b> ${chip(c.st)} ${c.cam?`<span class="small">${c.cam} · ${esc(c.mot)}</span>`:''}<div class="small mute">${c.sai?`${c.rem} · saída ${c.hs}${c.hChe?` · chegada ${c.hChe}`:''}${c.hDesc?` · fim descarga ${c.hDesc}`:''}${c.slumpM!=null?` · slump ${fmt0(c.slumpM)} cm`:''}${c.agua?` · <b style="color:var(--warn)">+${fmt0(c.agua)} L água</b>`:''}${act?` · <b style="color:${late?'var(--bad)':'inherit'}">${e} min</b> desde a mistura`:''}`:`Previsto ${toHM(plan(p,c))}`}</div></div><div class="bar1" style="grid-column:2">${c.rem?`<button class="btn" data-act="os" data-id="${esc(p.id)}" data-n="${c.n}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}OS 2 vias</button><button class="btn" data-act="rem" data-id="${p.id}" data-n="${c.n}">Remessa</button>`:''}${i<ST.length-1?`<button class="btn ${i===0?'p':'w'}" data-act="adv" data-id="${p.id}" data-n="${c.n}">${i===0?'Carregar':'→ '+ST[i+1]}</button>`:''}</div></div>`}).join('')}${pode('comercial','c')&&(!p.cargas.length||p.cargas.some(c=>!c.fat))&&pode('producao','c')?`<div class="cb"><button class="btn p" data-act="remNova" data-id="${p.id}">${I('M12 5v14M5 12h14')}Nova remessa / complemento</button> <span class="small mute">Para complemento ou carga extra da mesma obra, enquanto o pedido não for faturado.</span></div>`:''}`}
+    return `<div class="load${late?' late':''}"><div class="num">${c.n}</div><div><b>${fmt0(c.vol)} m³</b> ${chip(c.st)} ${c.cam?`<span class="small">${c.cam} · ${esc(c.mot)}</span>`:''}<div class="small mute">${c.sai?`${c.rem} · saída ${c.hs}${c.hChe?` · chegada ${c.hChe}`:''}${c.hDesc?` · fim descarga ${c.hDesc}`:''}${c.hSaiO?` · saiu da obra ${c.hSaiO}`:''}${c.hRet?` · voltou ${c.hRet}`:''}${c.km?` · ${fmt0(c.km,1)} km (GPS)`:''}${c.slumpM!=null?` · slump ${fmt0(c.slumpM)} cm`:''}${c.agua?` · <b style="color:var(--warn)">+${fmt0(c.agua)} L água</b>`:''}${act?` · <b style="color:${late?'var(--bad)':'inherit'}">${e} min</b> desde a mistura`:''}`:`Previsto ${toHM(plan(p,c))}`}</div></div><div class="bar1" style="grid-column:2">${c.rem?`<button class="btn" data-act="os" data-id="${esc(p.id)}" data-n="${c.n}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}OS 2 vias</button><button class="btn" data-act="rem" data-id="${p.id}" data-n="${c.n}">Remessa</button>`:''}${i<ST.length-1?`<button class="btn ${i===0?'p':'w'}" data-act="adv" data-id="${p.id}" data-n="${c.n}">${i===0?'Carregar':'→ '+ST[i+1]}</button>`:''}</div></div>`}).join('')}${pode('comercial','c')&&(!p.cargas.length||p.cargas.some(c=>!c.fat))&&pode('producao','c')?`<div class="cb"><button class="btn p" data-act="remNova" data-id="${p.id}">${I('M12 5v14M5 12h14')}Nova remessa / complemento</button> <span class="small mute">Para complemento ou carga extra da mesma obra, enquanto o pedido não for faturado.</span></div>`:''}`}
   return `<div class="card"><h3>Acompanhamento de hoje <span class="small mute">Concreto tem ${LIMITE} min da mistura ao lançamento; alerta aos ${AVISO}.${pend?` · <a href="#aprovacao">${pend} pedido(s) aguardando aprovação</a>`:''}</span></h3><div class="cb">${gantt(tp)}</div></div>
   <div class="grid2"><div class="card">${det}</div><div class="card"><h3>Frota agora</h3><table class="stack"><thead><tr><th>Veículo</th><th>Motorista</th><th>Status</th></tr></thead><tbody>${froVis().map(f=>`<tr><td><b>${esc(f.id)}</b> <span class="small mute">${esc(f.placa)}</span></td><td>${esc(f.mot)}</td><td>${chip(f.st)}</td></tr>`).join('')}</tbody></table></div></div>`;
 };
@@ -1114,9 +1114,9 @@ function advance(pid,n){
       toast(`${c.rem} emitida: carga ${c.n} em ${v.id}. Insumos baixados com umidade da areia ${fmt0(c.umA)}%.`);setTimeout(()=>osAbrir(p.id,c.n),350)},'Gerar recibo',
       `${empList('dl_bomb','Bombista')}<datalist id="dl_mot">${tabL('mot').filter(m=>m.st!=='Inativo'&&(!m.func||m.func==='MOTORISTA')).map(m=>`<option value="${esc(m.nome)}">`).join('')}</datalist><div class="acts" style="justify-content:flex-start;padding-top:0"><button type="button" class="btn" data-act="cartaPrev" data-id="${esc(p.id)}" data-n="${c.n}">Carta traço</button><button type="button" class="btn" data-act="umidSalvar">Salvar umidades</button></div><div id="cartaBox"></div>`)}
   if(ST[i+1]==='Na obra')return form(`Chegada na obra · ${c.rem}`,[{k:'h',l:'Hora de chegada',t:'time',v:hm()},{k:'s',l:`Slump medido (cm) · traço ${trc(p.tr)?.slump||''}`,t:'number'},{k:'a',l:'Água adicionada na obra (L)',t:'number',v:0},{k:'r',l:'Quem recebeu na obra'}],d=>{
-      Object.assign(c,{hChe:d.h,slumpM:d.s===''?null:num(d.s),agua:num(d.a),receb:d.r,st:'Na obra'});if(c.agua>0)toast(`Água adicionada registrada na remessa (${fmt0(c.agua)} L).`)},'Registrar chegada');
+      Object.assign(c,{hChe:d.h,slumpM:d.s===''?null:num(d.s),agua:num(d.a),receb:d.r,st:'Na obra'});if(typeof gpsMarcaObra==='function')gpsMarcaObra(p);if(c.agua>0)toast(`Água adicionada registrada na remessa (${fmt0(c.agua)} L).`)},'Registrar chegada');
   c.st=ST[i+1];if(c.st==='Retornando')c.hDesc=hm();
-  if(c.st==='Concluída'){c.hRet=hm();const f=S.fro.find(v=>v.id===c.cam);if(f){f.st='Disponível';f.km+=Math.round(p.ida*0.7*2)}
+  if(c.st==='Concluída'){c.hRet=hm();const f=S.fro.find(v=>v.id===c.cam);if(f){f.st='Disponível';f.km+=c.km>0?Math.round(c.km):Math.round(p.ida*0.7*2)}
     if(p.cargas.every(x=>x.st==='Concluída')){if(p.bomba?.veic){const b=S.fro.find(v=>v.id===p.bomba.veic);if(b)b.st='Disponível'}toast(`${p.id}: todas as cargas concluídas. Fature as remessas em Faturamento.`)}}
   save();render();
 }
@@ -1191,7 +1191,7 @@ V.motorista=()=>{meuCamPadrao();
      ${p.contato||ce?.fone?`<div><div class="small mute">CONTATO</div>${esc(p.contato||ce?.contato||'')} ${ce?.fone?`· <a href="tel:${esc(dig(ce.fone))}">${esc(ce.fone)}</a>`:''}</div>`:''}
      <a class="btn" style="justify-content:center" href="https://www.google.com/maps/search/?api=1&query=${dest}" target="_blank" rel="noopener">Abrir rota no mapa ↗</a>
      ${nxt?`<button class="btn p" style="min-height:64px;font-size:18px;justify-content:center" data-act="adv" data-id="${esc(p.id)}" data-n="${c.n}">${nxt}</button>`:''}
-     <div class="small mute">Saída ${esc(c.hs)}${c.hChe?' · chegada '+esc(c.hChe):''}${c.hDesc?' · descarga '+esc(c.hDesc):''}</div></div></div>`}
+     <div class="small mute">Saída ${esc(c.hs)}${c.hChe?' · chegada '+esc(c.hChe):''}${c.hDesc?' · descarga '+esc(c.hDesc):''}${c.km?' · '+fmt0(c.km,1)+' km':''}</div></div></div>`}
   else corpo=`<div class="card"><div class="empty" style="font-size:16px">${f?.st==='Manutenção'?'Betoneira em manutenção.':'Nenhuma carga em andamento.<br>Aguardando carregamento na usina.'}</div></div>`;
   return `<div class="card"><div class="cb">${sel}</div></div>${corpo}
    <div class="card"><h3>Hoje · ${feitas.length} viagem(ns) · ${fmt0(feitas.reduce((s,x)=>s+x.c.vol,0))} m³</h3><table><tbody>${feitas.map(({p,c})=>`<tr><td>${esc(c.rem)}<div class="small mute">${esc(empN(p.cli))}</div></td><td class="n">${fmt0(c.vol)} m³<div class="small mute">${esc(c.hs)}–${esc(c.hRet||'')}</div></td></tr>`).join('')||'<tr><td class="empty">Nenhuma viagem concluída hoje.</td></tr>'}</tbody></table></div>`;
@@ -2209,6 +2209,78 @@ XA.ocExcluir=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;if(compPago
   const ts=compTits(c);confirmar(`Excluir a compra ${c.id}${ts.length?` e as ${ts.length} parcela(s) dela no contas a pagar`:''}?${insN(c.ins)&&c.st==='Recebido'?' A entrada no estoque é desfeita.':''} Não dá para desfazer.`,()=>{compEstorno(c);ts.forEach(t=>del('pag',t.id));del('comp',c.id);SEL.delete(c.id)},'Excluir')};
 XA.ocCancelar1=(b,id)=>{const c=S.comp.find(x=>x.id===id);if(!c)return;if(c.st==='Cancelado')return toast('Compra já cancelada.');if(compPago(c))return toast('Esta compra já tem pagamento. Estorne o pagamento no contas a pagar antes de cancelar.');
   const ts=compTits(c);form(`Cancelar compra ${c.id}`,[{k:'just',l:'Motivo do cancelamento',req:1,w:1}],d=>{compEstorno(c);ts.forEach(t=>del('pag',t.id));c.st='Cancelado';c.canc={just:d.just,...carimbo()};toast(`Compra ${c.id} cancelada${ts.length?`; ${ts.length} parcela(s) retirada(s) do contas a pagar`:''}.`)},'Cancelar compra')};
+/* ---------- GPS do celular do motorista: posição, status automático, horários reais e km ---------- */
+/* Funciona com o App do motorista aberto no celular. A posição da usina fica em Config (cfg-geral: usLat, usLng, gpsRaio);
+   a posição de cada obra é aprendida na 1ª chegada registrada pelo botão "Cheguei na obra" e depois o status muda sozinho. */
+const GPS={w:null,fix:null,ult:0,wl:null,err:'',on:false};
+const gRad=x=>x*Math.PI/180;
+function gDist(a,b){if(!a||!b||a.lat==null||b.lat==null)return Infinity;const R=6371000,dLa=gRad(b.lat-a.lat),dLo=gRad(b.lng-a.lng),s=Math.sin(dLa/2)**2+Math.cos(gRad(a.lat))*Math.cos(gRad(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(s))}
+const gUsina=()=>{const a=num(cfgGet('usLat')),b=num(cfgGet('usLng'));return a&&b?{lat:a,lng:b}:null};
+const gRaio=()=>num(cfgGet('gpsRaio'))||300;
+const gObra=p=>{const o=S.obras.find(x=>x.id===p.obraId);return o&&o.lat?{lat:+o.lat,lng:+o.lng,o}:null};
+function gCargaAtual(){if(!MEUCAM)return null;const m=S.ped.filter(aprovado).flatMap(p=>p.cargas.filter(c=>c.cam===MEUCAM&&c.sai&&ymd(new Date(c.sai))===today()).map(c=>({p,c})));return m.find(x=>x.c.st!=='Concluída')||null}
+function gCfgSet(o){let c=S.tab.find(x=>x.id==='cfg-geral');if(!c){c={id:'cfg-geral',lista:'cfg',nome:'Configurações gerais'};S.tab.push(c)}Object.assign(c,o);save()}
+/* liga o GPS só quando há carga em andamento na betoneira escolhida */
+function gpsTick(){const at=gCargaAtual();if(at&&!GPS.on)gpsLiga();else if(!at&&GPS.on)gpsDesliga();gpsMostra()}
+function gpsLiga(){if(!navigator.geolocation){GPS.err='Este aparelho não tem GPS disponível no navegador.';return}
+  GPS.on=true;GPS.err='';GPS.w=navigator.geolocation.watchPosition(gpsFix,e=>{GPS.err=e.code===1?'Permissão de localização negada. Libere a localização para este site nas configurações do celular.':'Sem sinal de GPS no momento.';gpsMostra()},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+  try{navigator.wakeLock?.request('screen').then(l=>GPS.wl=l).catch(()=>{})}catch(e){}}
+function gpsDesliga(){GPS.on=false;if(GPS.w!=null)navigator.geolocation.clearWatch(GPS.w);GPS.w=null;try{GPS.wl?.release()}catch(e){}GPS.wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GPS.on&&!GPS.wl)try{navigator.wakeLock?.request('screen').then(l=>GPS.wl=l).catch(()=>{})}catch(e){}});
+function gpsMostra(){const el=document.getElementById('gpsst');if(!el)return;const at=gCargaAtual(),f=GPS.fix;
+  el.innerHTML=!at?'GPS desligado: nenhuma carga em andamento.':GPS.err?`<b style="color:var(--bad)">${esc(GPS.err)}</b>`:!f?'Procurando sinal de GPS…':`<b style="color:var(--ok,#2e7d32)">GPS ativo</b> · precisão ${fmt0(f.acc,0)} m · ${fmt0(at.c.km||0,1)} km nesta viagem${gUsina()?'':' · <b style="color:var(--warn)">posição da usina não configurada</b>'}${gObra(at.p)?'':' · obra ainda sem localização (registre a chegada pelo botão)'}<br><span class="small">Mantenha esta tela aberta durante a viagem.</span>`}
+function gpsFix(pos){const k=pos.coords,f={lat:k.latitude,lng:k.longitude,acc:k.accuracy||999,v:k.speed,t:Date.now()};GPS.fix=f;GPS.err='';
+  const at=gCargaAtual();if(!at){gpsMostra();return}if(f.acc>150){gpsMostra();return}
+  const {p,c}=at,fr=S.fro.find(x=>x.id===MEUCAM);let tela=false;
+  /* km da viagem: soma os trechos a cada 40 m andados (guarda só o último ponto, para o pedido não crescer) */
+  const ul=c.gl?{lat:c.gl[0],lng:c.gl[1]}:null,d=gDist(ul,f);
+  if(!ul||d>=40){if(ul&&d<5000)c.km=r2((c.km||0)+d/1000);c.gl=[+f.lat.toFixed(5),+f.lng.toFixed(5)]}
+  /* status automático pelas cercas */
+  const us=gUsina(),ob=gObra(p),R=gRaio(),dU=gDist(us,f),dO=ob?gDist(ob,f):Infinity;let fim=false;
+  if(c.st==='Carregando'&&us&&dU>R+100){c.st='Em trânsito';c.hSaiU=hm();c.autoT=1;tela=true;toast('Saída da usina registrada pelo GPS.')}
+  else if(c.st==='Em trânsito'&&ob&&dO<=R){c.st='Na obra';c.hChe=hm();c.autoC=1;tela=true;toast('Chegada na obra registrada pelo GPS. Informe o slump e a água, se houver.')}
+  else if(c.st==='Na obra'&&ob&&dO>R+150){c.st='Retornando';c.hDesc=c.hDesc||hm();c.hSaiO=hm();c.autoR=1;tela=true;toast('Saída da obra registrada pelo GPS.')}
+  else if(c.st==='Retornando'&&us&&dU<=R){c.autoU=1;fim=true}
+  /* posição atual da betoneira para o mapa do Acompanhamento */
+  if(fr)fr.gps={lat:+f.lat.toFixed(5),lng:+f.lng.toFixed(5),t:f.t,acc:Math.round(f.acc),v:f.v!=null?Math.round(f.v*3.6):null,rem:c.rem||'',st:fim?'Concluída':c.st};
+  if(fim){GPS.ult=f.t;advance(p.id,c.n);toast('Retorno à usina registrado pelo GPS. Viagem concluída.');return}
+  /* grava no banco no máximo a cada 30 s, ou na hora quando o status muda */
+  if(tela||f.t-GPS.ult>=30000){GPS.ult=f.t;save()}
+  if(tela)render();else gpsMostra()}
+/* aprende a localização da obra quando o motorista registra a chegada pelo botão */
+function gpsMarcaObra(p){const f=GPS.fix;if(!f||Date.now()-f.t>180000||f.acc>120)return;const o=S.obras.find(x=>x.id===p.obraId);if(!o||o.lat)return;o.lat=+f.lat.toFixed(5);o.lng=+f.lng.toFixed(5);o.gpsEm=new Date().toISOString();toast('Localização da obra gravada: nas próximas viagens a chegada e a saída serão automáticas.')}
+
+/* App do motorista: acrescenta a faixa de GPS e o botão de slump/água após chegada automática */
+{const _vm=V.motorista;V.motorista=()=>{const h=_vm();setTimeout(gpsTick,0);const at=gCargaAtual();
+  const inf=at&&at.c.st==='Na obra'&&at.c.autoC&&at.c.slumpM==null?`<button class="btn" style="min-height:52px;justify-content:center;width:100%" data-act="gpsCheg" data-id="${esc(at.p.id)}" data-n="${at.c.n}">Informar slump, água e quem recebeu</button>`:'';
+  const g=at?`<div class="card"><div class="cb" style="display:grid;gap:8px"><div id="gpsst" class="small"></div>${inf}</div></div>`:'',k=h.lastIndexOf('<div class="card"><h3>Hoje');return k>=0?h.slice(0,k)+g+h.slice(k):h+g}}
+XA.gpsCheg=(b,id)=>{const p=S.ped.find(x=>x.id===id),c=p?.cargas.find(x=>x.n==b.dataset.n);if(!c)return;
+  form(`Chegada na obra · ${c.rem}`,[{k:'s',l:`Slump medido (cm) · traço ${trc(p.tr)?.slump||''}`,t:'number'},{k:'a',l:'Água adicionada na obra (L)',t:'number',v:0},{k:'r',l:'Quem recebeu na obra'}],d=>{Object.assign(c,{slumpM:d.s===''?null:num(d.s),agua:num(d.a),receb:d.r});save();render()},'Salvar')};
+
+/* Acompanhamento: mapa com a última posição de cada betoneira */
+let GMAP=null,GMV=null;
+function loadLeaflet(){if(window.L)return Promise.resolve();return new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const gIdade=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`há ${m} min`:`há ${Math.floor(m/60)} h ${m%60} min`};
+function gpsMapa(){const el=document.getElementById('gpsmap');if(!el)return;loadLeaflet().then(()=>{if(!document.body.contains(el))return;
+  if(GMAP){try{GMV={c:GMAP.getCenter(),z:GMAP.getZoom()};GMAP.remove()}catch(e){}}
+  const us=gUsina(),pts=S.fro.filter(f=>f.gps&&Date.now()-f.gps.t<12*3600000);
+  GMAP=L.map(el,{scrollWheelZoom:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(GMAP);
+  const b=[];if(us){L.circle([us.lat,us.lng],{radius:gRaio(),color:'#f26b1d',weight:1,fillOpacity:.08}).addTo(GMAP).bindTooltip('Usina');b.push([us.lat,us.lng])}
+  pts.forEach(f=>{const g=f.gps,st=g.st&&Date.now()-g.t<20*60000?g.st:'Sem atualização',cor=SC[st]||'#8a9197';
+    L.circleMarker([g.lat,g.lng],{radius:9,color:'#fff',weight:2,fillColor:cor,fillOpacity:1}).addTo(GMAP).bindTooltip(`<b>${esc(f.id)}</b> ${esc(f.placa||'')}<br>${esc(f.mot||'')}<br>${esc(st)}${g.rem?' · '+esc(g.rem):''}<br>${g.v!=null?g.v+' km/h · ':''}${gIdade(g.t)}`,{permanent:false});b.push([g.lat,g.lng])});
+  if(GMV)GMAP.setView(GMV.c,GMV.z);else if(b.length>1)GMAP.fitBounds(b,{padding:[30,30],maxZoom:15});else if(b.length)GMAP.setView(b[0],14);else GMAP.setView([-7.12,-34.86],10);
+}).catch(()=>{el.innerHTML='<div class="empty">Não foi possível carregar o mapa.</div>'})}
+{const _vd=V.despacho;V.despacho=()=>{const h=_vd();setTimeout(gpsMapa,0);const pts=S.fro.filter(f=>f.gps&&Date.now()-f.gps.t<12*3600000);
+  const lista=pts.map(f=>`<tr><td><b>${esc(f.id)}</b> <span class="small mute">${esc(f.placa||'')}</span></td><td>${chip(f.gps.st&&Date.now()-f.gps.t<20*60000?f.gps.st:'Sem atualização')}</td><td class="small">${gIdade(f.gps.t)}${f.gps.v!=null?' · '+f.gps.v+' km/h':''}</td><td><a class="small" href="https://www.google.com/maps/search/?api=1&query=${f.gps.lat},${f.gps.lng}" target="_blank" rel="noopener">mapa ↗</a></td></tr>`).join('');
+  return h+`<div class="card"><h3>Betoneiras no mapa <span class="small mute">posição enviada pelo App do motorista${gUsina()?'':' · configure a posição da usina em Config'}</span></h3><div id="gpsmap" style="height:380px;border-radius:8px;overflow:hidden"></div>${lista?`<table class="stack" style="margin-top:8px"><tbody>${lista}</tbody></table>`:'<div class="empty small">Nenhuma betoneira enviou posição nas últimas 12 horas.</div>'}</div>`}}
+
+/* Config: posição da usina e raio das cercas */
+{const _vc=V.config;V.config=()=>{const us=gUsina();return _vc()+`<div class="card" style="margin-top:12px"><h3>GPS do App do motorista</h3><div class="cb">
+  <p class="small">Posição da usina: ${us?`<b>${fmt0(us.lat,5)}, ${fmt0(us.lng,5)}</b> · <a href="https://www.google.com/maps/search/?api=1&query=${us.lat},${us.lng}" target="_blank" rel="noopener">ver no mapa ↗</a>`:'<b style="color:var(--warn)">não configurada</b>'} · raio das cercas ${fmt0(gRaio(),0)} m</p>
+  <p class="small mute">Com a usina configurada, o app do motorista muda o status sozinho: em trânsito ao sair da usina, na obra ao chegar, retornando ao sair da obra e concluída ao voltar. A localização de cada obra é gravada na primeira chegada registrada pelo botão "Cheguei na obra".</p>
+  <div class="bar1"><button class="btn p" data-act="gpsUsAqui">Usar a posição deste aparelho (estando na usina)</button><button class="btn" data-act="gpsUsEd">Digitar coordenadas / raio</button></div></div></div>`}}
+XA.gpsUsAqui=()=>{if(!navigator.geolocation){toast('Este aparelho não tem GPS disponível.');return}toast('Lendo a posição…');navigator.geolocation.getCurrentPosition(p=>{if(p.coords.accuracy>200){toast(`Precisão baixa (${Math.round(p.coords.accuracy)} m). Tente de novo ao ar livre ou pelo celular.`);return}gCfgSet({usLat:+p.coords.latitude.toFixed(6),usLng:+p.coords.longitude.toFixed(6)});toast('Posição da usina gravada.');render()},()=>toast('Não foi possível ler a posição. Verifique a permissão de localização.'),{enableHighAccuracy:true,timeout:20000})};
+XA.gpsUsEd=()=>form('Posição da usina',[{k:'lat',l:'Latitude (ex.: -7,12345)',v:cfgGet('usLat')||''},{k:'lng',l:'Longitude (ex.: -34,86543)',v:cfgGet('usLng')||''},{k:'r',l:'Raio das cercas (m)',t:'number',v:gRaio()}],d=>{const a=num(d.lat),b=num(d.lng);if(d.lat&&(!a||Math.abs(a)>90||!b||Math.abs(b)>180)){toast('Coordenadas inválidas.');return}gCfgSet({usLat:a||'',usLng:b||'',gpsRaio:Math.max(100,num(d.r)||300)});render()},'Salvar');
 /* ---------- render e navegação ---------- */
 let keepRec=false;
 const modOf=v=>{const m=MODS.find(([k,,tb])=>k===mod&&tb.some(t=>t[0]===v))||MODS.find(([,,tb])=>tb.some(t=>t[0]===v));return m?m[0]:mod};
