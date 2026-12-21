@@ -60,7 +60,7 @@ setInterval(async()=>{if(servindo||!(await servidorPronto()))return;const pend=(
 async function cepBusca(p){
   const el=document.getElementById('f_'+p+'cep'),d=dig(el.value);if(d.length!==8){toast('Digite um CEP com 8 números.');return}el.value=fmtCep(d);
   let j;try{j=await getJSON('https://brasilapi.com.br/api/cep/v1/'+d)}catch(e){if(e.message==='sem_rede'){if(MCP){try{j=(await supaSQL('erp.consulta_cep',d)).dados}catch(x){toast('CEP não encontrado.');return}}else{toast('A busca de CEP funciona no app instalado no computador ou com o Supabase conectado. Use a lupa da cidade.');return}}else try{const v=await getJSON('https://viacep.com.br/ws/'+d+'/json/');if(v.erro)throw 0;j={street:v.logradouro,neighborhood:v.bairro,city:v.localidade,state:v.uf}}catch(e2){toast('CEP não encontrado.');return}}
-  const s=(k,v)=>{const i=document.getElementById('f_'+p+k);if(i&&v)i.value=v};s('rua',j.street);s('bairro',j.neighborhood);s('cidade',j.city);s('uf',j.state);el.closest('form').dataset.dirty='1';toast('Endereço preenchido pelo CEP.')}
+  const s=(k,v)=>{const i=document.getElementById('f_'+p+k);if(i&&v)i.value=v};if(!document.getElementById('f_'+p+'rua')&&document.getElementById('f_'+p+'end')){const en=document.getElementById('f_'+p+'end');const t=[j.street,j.neighborhood].filter(Boolean).join(' - ');if(t&&!en.value.trim())en.value=t}s('rua',j.street);s('bairro',j.neighborhood);s('cidade',j.city);s('uf',j.state);{const fm=el.closest('form');if(fm)fm.dataset.dirty='1'}toast('Endereço preenchido pelo CEP.')}
 /* nomes de usuários */
 const quem=id=>id?`<span data-uid="${esc(id)}">…</span>`:'';
 async function nomes(){if(!USR)return;const els=[...document.querySelectorAll('[data-uid]')];if(!els.length)return;const ids=[...new Set(els.map(e=>e.dataset.uid))];

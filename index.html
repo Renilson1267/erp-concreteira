@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261221140840';</script><script>
+<script>window.__BUILD='20261221143118';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -820,7 +820,7 @@ function pedRec(){
   ${fld('Tipo faturamento','fat',p.fat,{opts:[['Nota Fiscal','Nota Fiscal'],['Recibo','Recibo']],blank:false})}${fld('Vendedor','vend',p.vend,{opts:S.vend.map(v=>[v.id,v.nome])})}
   ${fld('Pagamento do frete','frete',p.frete||'Entrega (CIF)',{opts:[['Entrega (CIF)','Entrega (CIF)'],['Retira (FOB)','Retira (FOB)']],blank:false})}${fld('Origem','',p.origem?'PED '+p.origem:'—',{ro:1})}${fld('Conta','conta',p.conta,{opts:contasOpt('R')})}${fld('Centro de custo','cc',p.cc,{opts:tabL('cc').map(x=>[x.nome,x.nome])})}
   ${fld('Insumos no orçamento e na OS','insumos',p.insumos||'',{opts:[['','Não incluir'],['qtd','Sim – quantidades'],['val','Sim – quantidades e valores']],blank:false})}${fld('Observações','obs',p.obs,{t:'area',w:1})}${p.stage==='ORC'?fld('Observações da proposta (saem no orçamento impresso — pode digitar ou corrigir)','obsOrc',p.obsOrc??(orcCfg().obs??ORC_OBS),{t:'area',w:1}):''}</div>
-  <div class="sec"><div class="ch">Entrega</div><div class="ff">${fld('Endereço','end',p.end,{w:1})}${fld('Cidade','cidade',p.cidade,{btn:'cidade',data:'data-p=""'})}${fld('UF','uf',p.uf,{opts:UFS.map(u=>[u,u])})}${fld('Região de preço','reg',p.reg,{opts:S.reg.map(r=>[r.id,`${r.nome} (+${brl(r.adic)}/m³)`]),blank:false})}${fld('Tempo até a obra (min)','ida',p.ida,{t:'number'})}</div></div>
+  <div class="sec"><div class="ch">Entrega</div><div class="ff">${fld('CEP','cep',p.cep,{ph:'00000-000',btn:'cep',btnl:'Buscar CEP',data:'data-p="" inputmode="numeric"'})}${fld('Cidade','cidade',p.cidade,{btn:'cidade',data:'data-p=""'})}${fld('UF','uf',p.uf,{opts:UFS.map(u=>[u,u])})}${fld('Endereço','end',p.end,{w:1})}${fld('Tempo até a obra (min)','ida',p.ida,{t:'number'})}</div></div>
   <div class="sec"><div class="ch">Itens (${1+(p.conc||[]).length+(p.itens||[]).length}) ${locked?'<span class="small">bloqueado após a 1ª remessa</span>':''}</div><div class="ff">
    ${p.stage==='ORC'&&!locked?fld('Intervalo entre cargas (min)','int',p.int,{t:'number'}):locked?fld('Produto','',t?.cod,{ro:1,w:1})+fld('Quantidade','',fmt0(p.vol)+' m³',{ro:1})+fld('R$ unitário','',fmt(p.preco),{ro:1})+fld('Intervalo entre cargas','',p.int+' min',{ro:1}):
    `${fld('Produto (traço)','tr',p.tr,{opts:S.tr.filter(x=>(x.st||'Ativo')==='Ativo'||x.id===p.tr).sort((a,b)=>String(a.ref||'~'+a.cod).localeCompare(String(b.ref||'~'+b.cod),'pt-BR',{numeric:true})).map(x=>[x.id,x.cod+(x.ref?' | '+x.ref:'')]),req:1,w:1})}${fld('Quantidade (m³)','vol',p.vol,{t:'number',req:1})}${fld('R$ unitário (vazio = tabela)','preco',REC.id?p.preco:'',{t:'number',ph:t?fmt(precoTab(p.tr,p.reg,p.cli)):''})}${fld('Intervalo entre cargas (min)','int',p.int,{t:'number'})}`}
@@ -846,7 +846,7 @@ function pedCapture(f){
   if(cli!==p.cli&&d.obraNome===undefined)d.obraNome='';
   const on=String(d.obraNome??(obraN(p.obraId)||p.obraNome||'')).trim(),ob=on?obrasDo(cli).find(o=>norm(o.nome)===norm(on)):null,trocou=(ob?.id||'')!==(p.obraId||'');p.obraId=ob?.id||'';p.obraNome=on;
   if(ob&&trocou){d.end=[[ob.rua,ob.num].filter(Boolean).join(', '),ob.bairro].filter(Boolean).join(' - ');d.cidade=ob.cidade;d.uf=ob.uf;d.reg=ob.reg||d.reg;d.ida=ob.ida||d.ida;d.contato=d.contato||ob.contato}
-  Object.assign(p,{cli,obra:d.obra??p.obra,contato:d.contato,data:d.data,hora:d.hora,cond:d.cond||ce?.cond||'',forma:d.forma,fat:d.fat,frete:d.frete,vend:d.vend||ce?.vend||'',conta:d.conta,cc:d.cc,obs:d.obs,insumos:d.insumos||'',end:d.end||[ce?.ent_rua||ce?.rua,ce?.ent_num||ce?.num].filter(Boolean).join(', '),cidade:d.cidade||ce?.ent_cidade||ce?.cidade||'',uf:d.cidade?d.uf:(ce?.ent_uf||ce?.uf||d.uf),reg:d.reg,ida:num(d.ida)||30});
+  Object.assign(p,{cli,obra:d.obra??p.obra,contato:d.contato,data:d.data,hora:d.hora,cond:d.cond||ce?.cond||'',forma:d.forma,fat:d.fat,frete:d.frete,vend:d.vend||ce?.vend||'',conta:d.conta,cc:d.cc,obs:d.obs,insumos:d.insumos||'',end:d.end||[ce?.ent_rua||ce?.rua,ce?.ent_num||ce?.num].filter(Boolean).join(', '),cidade:d.cidade||ce?.ent_cidade||ce?.cidade||'',uf:d.cidade?d.uf:(ce?.ent_uf||ce?.uf||d.uf),reg:d.reg??p.reg,cep:d.cep??p.cep,ida:num(d.ida)||30});
   if(!started&&p.st==='Aberto'&&d.tr!==undefined){p.tr=d.tr;p.int=num(d.int);p.precoDig=d.preco;const vol=num(d.vol);
     if(vol>0&&(vol!==p.vol||!p.cargas.length)){p.vol=vol;p.cargas=[];let r=vol,n=1;while(r>0.01){const v=Math.min(CAP,r);p.cargas.push({n:n++,vol:r2(v),st:'Programada'});r-=v}}
     p.preco=num(d.preco)||(cli?precoTab(d.tr,d.reg,cli):0)}
@@ -1427,7 +1427,7 @@ setInterval(async()=>{if(servindo||!(await servidorPronto()))return;const pend=(
 async function cepBusca(p){
   const el=document.getElementById('f_'+p+'cep'),d=dig(el.value);if(d.length!==8){toast('Digite um CEP com 8 números.');return}el.value=fmtCep(d);
   let j;try{j=await getJSON('https://brasilapi.com.br/api/cep/v1/'+d)}catch(e){if(e.message==='sem_rede'){if(MCP){try{j=(await supaSQL('erp.consulta_cep',d)).dados}catch(x){toast('CEP não encontrado.');return}}else{toast('A busca de CEP funciona no app instalado no computador ou com o Supabase conectado. Use a lupa da cidade.');return}}else try{const v=await getJSON('https://viacep.com.br/ws/'+d+'/json/');if(v.erro)throw 0;j={street:v.logradouro,neighborhood:v.bairro,city:v.localidade,state:v.uf}}catch(e2){toast('CEP não encontrado.');return}}
-  const s=(k,v)=>{const i=document.getElementById('f_'+p+k);if(i&&v)i.value=v};s('rua',j.street);s('bairro',j.neighborhood);s('cidade',j.city);s('uf',j.state);el.closest('form').dataset.dirty='1';toast('Endereço preenchido pelo CEP.')}
+  const s=(k,v)=>{const i=document.getElementById('f_'+p+k);if(i&&v)i.value=v};if(!document.getElementById('f_'+p+'rua')&&document.getElementById('f_'+p+'end')){const en=document.getElementById('f_'+p+'end');const t=[j.street,j.neighborhood].filter(Boolean).join(' - ');if(t&&!en.value.trim())en.value=t}s('rua',j.street);s('bairro',j.neighborhood);s('cidade',j.city);s('uf',j.state);{const fm=el.closest('form');if(fm)fm.dataset.dirty='1'}toast('Endereço preenchido pelo CEP.')}
 /* nomes de usuários */
 const quem=id=>id?`<span data-uid="${esc(id)}">…</span>`:'';
 async function nomes(){if(!USR)return;const els=[...document.querySelectorAll('[data-uid]')];if(!els.length)return;const ids=[...new Set(els.map(e=>e.dataset.uid))];
