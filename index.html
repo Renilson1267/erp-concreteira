@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261221135428';</script><script>
+<script>window.__BUILD='20261221140840';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1085,8 +1085,8 @@ V.produtos=()=>{const sg=q('sg','VENDA');
     cols:[{h:'Descrição',f:x=>`<b>${esc(x.cod)}</b>`,t:x=>x.cod},{h:'Referência',f:x=>esc(x.ref||''),t:x=>x.ref},{h:'Fck',n:1,f:x=>x.fck},{h:'Slump',f:x=>esc(x.slump)},...S.ins.map(i=>({h:esc(i.id),n:1,f:x=>fmt0(x[i.id]||0)})),{h:'Custo/m³',n:1,f:x=>fmt(custo(x))},{h:'Preço/m³',n:1,f:x=>fmt(x.preco)},{h:'Margem',n:1,f:x=>{const m=x.preco?(x.preco-custo(x))/x.preco*100:0;return `<span style="color:${m<25?'var(--bad)':'var(--ok)'}">${fmt0(m,0)}%</span>`}},{h:'Status',f:x=>chip(x.st||'Ativo')}],rows:S.tr.filter(x=>q('sa','Ativo')==='Todos'||(x.st||'Ativo')===q('sa','Ativo')).sort((a,b)=>String(a.ref||'~'+a.cod).localeCompare(String(b.ref||'~'+b.cod),'pt-BR',{numeric:true})),open:'trEd'})};
 /* ---------- Frota ---------- */
 V.frota=()=>{const cst=id=>S.pag.filter(p=>p.veic===id).reduce((s,p)=>s+p.valor,0);
-  return list({acts:`${soBet()?'':`<button class="btn p" data-act="veNovo">${I('M12 5v14M5 12h14')}Adicionar</button>`}<span class="small mute">Custo por m³ vem das contas a pagar lançadas no veículo.</span>`,sel:false,
-    cols:[{h:'Descrição',f:f=>`<b>${esc(f.id)}</b>`,t:f=>f.id},{h:'Tipo',f:f=>esc(f.tipo)},{h:'Placa',f:f=>esc(f.placa),t:f=>f.placa},{h:'Marca / modelo',f:f=>esc(f.obs)},{h:'Motorista',f:f=>esc(f.mot),t:f=>f.mot},{h:'Km',n:1,f:f=>`${fmt0(f.km,0)}<div class="small mute">revisão ${fmt0(f.rev,0)}</div>`},{h:'m³ mês',n:1,f:f=>fmt0(f.m3||0,0)},{h:'Custos',n:1,f:f=>fmt(cst(f.id))},{h:'R$/m³',n:1,f:f=>f.m3?fmt(cst(f.id)/f.m3):'—'},{h:'Status',f:f=>chip(f.st)}],rows:froVis(),open:soBet()?'':'veEd'})};
+  return list({acts:`${soBet()?'':`<button class="btn p" data-act="veNovo">${I('M12 5v14M5 12h14')}Adicionar</button>`}${soBet()||typeof kmGpsMes!=='function'?'':'<button class="btn" data-act="kmImp">Importar km do rastreador</button>'}<span class="small mute">Custo por m³ vem das contas a pagar lançadas no veículo.</span>`,sel:false,
+    cols:[{h:'Descrição',f:f=>`<b>${esc(f.id)}</b>`,t:f=>f.id},{h:'Tipo',f:f=>esc(f.tipo)},{h:'Placa',f:f=>esc(f.placa),t:f=>f.placa},{h:'Marca / modelo',f:f=>esc(f.obs)},{h:'Motorista',f:f=>esc(f.mot),t:f=>f.mot},{h:'Km',n:1,f:f=>`${fmt0(f.km,0)}<div class="small mute">revisão ${fmt0(f.rev,0)}</div>`},{h:'Km rastreador',n:1,f:f=>{const u=(f.kmGps||[]).slice(-1)[0];if(!u||typeof kmGpsMes!=='function')return '<span class="small mute">—</span>';const m=kmGpsMes(f,today().slice(0,7));return `${fmt0(m,0)} <span class="small mute">no mês</span><div class="small mute">últ. ${br(u.de)}${u.ate!==u.de?' a '+br(u.ate):''}: ${fmt0(u.km,0)} km</div>`}},{h:'m³ mês',n:1,f:f=>fmt0(f.m3||0,0)},{h:'Custos',n:1,f:f=>fmt(cst(f.id))},{h:'R$/m³',n:1,f:f=>f.m3?fmt(cst(f.id)/f.m3):'—'},{h:'Status',f:f=>chip(f.st)}],rows:froVis(),open:soBet()?'':'veEd'})};
 /* ---------- Abastecimentos (vindos do GH; o valor pago continua no contas a pagar) ---------- */
 const abL=x=>+x.l||0,abDiesel=x=>/diesel|s10|s500|arla/i.test(x.comb||'');
 V.abastecimentos=()=>{const rows=(S.ab||[]).slice().sort((a,b)=>(b.d+(b.hora||'')).localeCompare(a.d+(a.hora||'')));const [pa,pb]=perFaixa('');const f=pa?rows.filter(r=>r.d>=pa&&r.d<=pb):rows;
@@ -1155,7 +1155,7 @@ V.importar=()=>{const def=IMPT[IMP.tipo];let prev='';
   if(IMP.rows&&IMP.rows.length>1){const {out,idx}=parseRows(IMP.rows),cols=Object.keys(idx);
     prev=`<div class="card"><h3>${out.length} registros prontos <span class="small mute">${esc(IMP.nome)}</span></h3><div class="cb small mute">Colunas reconhecidas: ${cols.join(', ')||'nenhuma'}</div><div class="scroll"><table><thead><tr>${Object.keys(out[0]||{}).filter(k=>k!=='id').map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${out.slice(0,8).map(o=>`<tr>${Object.entries(o).filter(([k])=>k!=='id').map(([,v])=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="acts"><button class="btn" data-act="impLimpar">Trocar arquivo</button>${out.length?`<button class="btn p" data-act="impOk">Importar ${out.length}</button>`:''}</div></div>`}
   return `<div class="card"><h3>Importar cadastros do sistema atual</h3><div class="cb"><div class="bar1">${Object.entries(IMPT).map(([k,v])=>`<button class="btn ${IMP.tipo===k?'p':''}" data-act="impTipo" data-id="${k}">${v.l}</button>`).join('')}</div>
-  <p class="small mute">No sistema atual, abra Relatórios da lista e exporte em Excel ou CSV. Colunas aceitas: ${Object.values(def.f).map(a=>esc(a[0])).join(', ')}. Registros com o mesmo CNPJ, placa ou código são atualizados, não duplicados.${IMP.tipo==='ins'?' Saldos negativos entram como zero.':''}</p>
+  ${IMP.tipo==='kmgps'?`<p class="small mute">No site do rastreador (SSX), gere o relatório de distância percorrida / km rodado por veículo do período e exporte em Excel ou CSV. O arquivo precisa ter a placa (ou o nome do veículo) e o km rodado, ou o hodômetro inicial e final; pode ser um total por veículo ou uma linha por dia. Importar o mesmo período de novo substitui, não soma duas vezes.</p>`:''}<p class="small mute" ${IMP.tipo==='kmgps'?'hidden':''}>No sistema atual, abra Relatórios da lista e exporte em Excel ou CSV. Colunas aceitas: ${Object.values(def.f).map(a=>esc(a[0])).join(', ')}. Registros com o mesmo CNPJ, placa ou código são atualizados, não duplicados.${IMP.tipo==='ins'?' Saldos negativos entram como zero.':''}</p>
   <label class="drop"><input type="file" id="impFile" accept=".csv,.xlsx,.xls,.txt"><b>Escolher arquivo</b><span class="small mute">ou arraste para cá</span></label></div></div>${prev}`};
 function importar(){const {out}=parseRows(IMP.rows),k=IMP.tipo;
   if(k==='cli'){[...new Set(out.map(o=>o.vendNome).filter(Boolean))].forEach(n=>{if(!S.vend.find(v=>norm(v.nome)===norm(n)))S.vend.push({id:'V-'+docId(norm(n)),nome:n,com:0})});out.forEach(o=>{o.vend=S.vend.find(v=>norm(v.nome)===norm(o.vendNome))?.id||'';delete o.vendNome})}
@@ -2281,6 +2281,46 @@ function gpsMapa(){const el=document.getElementById('gpsmap');if(!el)return;load
   <div class="bar1"><button class="btn p" data-act="gpsUsAqui">Usar a posição deste aparelho (estando na usina)</button><button class="btn" data-act="gpsUsEd">Digitar coordenadas / raio</button></div></div></div>`}}
 XA.gpsUsAqui=()=>{if(!navigator.geolocation){toast('Este aparelho não tem GPS disponível.');return}toast('Lendo a posição…');navigator.geolocation.getCurrentPosition(p=>{if(p.coords.accuracy>200){toast(`Precisão baixa (${Math.round(p.coords.accuracy)} m). Tente de novo ao ar livre ou pelo celular.`);return}gCfgSet({usLat:+p.coords.latitude.toFixed(6),usLng:+p.coords.longitude.toFixed(6)});toast('Posição da usina gravada.');render()},()=>toast('Não foi possível ler a posição. Verifique a permissão de localização.'),{enableHighAccuracy:true,timeout:20000})};
 XA.gpsUsEd=()=>form('Posição da usina',[{k:'lat',l:'Latitude (ex.: -7,12345)',v:cfgGet('usLat')||''},{k:'lng',l:'Longitude (ex.: -34,86543)',v:cfgGet('usLng')||''},{k:'r',l:'Raio das cercas (m)',t:'number',v:gRaio()}],d=>{const a=num(d.lat),b=num(d.lng);if(d.lat&&(!a||Math.abs(a)>90||!b||Math.abs(b)>180)){toast('Coordenadas inválidas.');return}gCfgSet({usLat:a||'',usLng:b||'',gpsRaio:Math.max(100,num(d.r)||300)});render()},'Salvar');
+/* ---------- Importar km do rastreador (relatório exportado do SSX / Systemsat ou outro GPS) ---------- */
+/* Lê Excel/CSV com placa (ou nome do veículo) e km rodado (ou hodômetro inicial e final), soma por betoneira e guarda o
+   período em f.kmGps. O km do veículo (f.km) passa a ser o hodômetro final do relatório, quando ele vier e for maior. */
+const KMA={placa:['placa','veiculo','unidade rastreada','unidade','identificacao','descricao','frota','prefixo'],
+  km:['distancia percorrida','km rodado','km rodados','km percorrido','km percorridos','distancia','percorrido','quilometragem','km total','total km','km'],
+  odoI:['hodometro inicial','odometro inicial','km inicial','hodometro inicio','odometro inicio'],
+  odoF:['hodometro final','odometro final','km final','hodometro fim','odometro fim','hodometro','odometro'],
+  d1:['data inicial','inicio','data inicio','data','dia','periodo','data/hora'],d2:['data final','fim','data fim']};
+const kmCab=h=>{const H=h.map(x=>norm(x).replace(/\(.*?\)/g,'').replace(/[^a-z0-9/ ]/g,' ').replace(/\s+/g,' ').trim()),idx={},usado=new Set();
+  /* primeiro nomes exatos, depois "contém"; cada coluna serve a um campo só */
+  for(const modo of [0,1])for(const [k,al] of Object.entries(KMA)){if(idx[k]!=null)continue;for(const a of al){const i=H.findIndex((x,j)=>!usado.has(j)&&x&&(modo?x.includes(a):x===a));if(i>=0){idx[k]=i;usado.add(i);break}}}
+  return idx};
+const kmData=v=>{if(v==null||v==='')return '';if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+  const s=String(v).trim(),m=s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
+  const i=s.match(/(\d{4})-(\d{2})-(\d{2})/);return i?i[0]:''};
+const kmNum=v=>typeof v==='number'?v:num(String(v||'').replace(/km/i,''));
+const alnum=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function kmVeic(txt){const t=alnum(txt);if(!t)return null;return S.fro.find(f=>f.placa&&alnum(f.placa)===t)||S.fro.find(f=>alnum(f.id)===t)||S.fro.find(f=>f.placa&&t.includes(alnum(f.placa)))||S.fro.find(f=>alnum(f.id).length>=4&&t.includes(alnum(f.id)))||null}
+function kmLer(rows){let hi=0,best=-1,idx={};rows.slice(0,20).forEach((r,i)=>{const x=kmCab(r),n=(x.placa!=null?2:0)+(x.km!=null||x.odoF!=null?2:0)+Object.keys(x).length;if(n>best&&x.placa!=null&&(x.km!=null||x.odoF!=null)){best=n;hi=i;idx=x}});
+  if(best<0)return {lin:[],idx:{},faltam:true};
+  const lin=[];rows.slice(hi+1).forEach(r=>{if(!r.some(v=>String(v??'').trim()))return;const pl=String(r[idx.placa]??'').trim();if(!pl||/^total/i.test(norm(pl)))return;
+    const oi=idx.odoI!=null?kmNum(r[idx.odoI]):0,of=idx.odoF!=null?kmNum(r[idx.odoF]):0;let km=idx.km!=null?kmNum(r[idx.km]):0;if(!km&&oi&&of>oi)km=of-oi;
+    if(km<0||km>5000)km=0;const d1=idx.d1!=null?kmData(r[idx.d1]):'',d2=idx.d2!=null?kmData(r[idx.d2]):'';lin.push({pl,km,of,d1,d2:d2||d1})});
+  return {lin,idx}}
+function kmAgrupa(lin){const g={};lin.forEach(l=>{const f=kmVeic(l.pl),k=f?f.id:'?'+l.pl;const o=g[k]||(g[k]={f,pl:l.pl,km:0,of:0,de:'',ate:'',n:0});o.km+=l.km;o.n++;if(l.of>o.of)o.of=l.of;if(l.d1&&(!o.de||l.d1<o.de))o.de=l.d1;if(l.d2&&(!o.ate||l.d2>o.ate))o.ate=l.d2});return Object.values(g).map(o=>({...o,km:r2(o.km)}))}
+
+IMPT.kmgps={l:'Km do rastreador',f:{placa:['placa'],km:['km rodado'],odoI:['hodometro inicial'],odoF:['hodometro final'],d1:['data inicial'],d2:['data final']},map:o=>o};
+{const _pr=parseRows;parseRows=function(rows){if(IMP.tipo!=='kmgps')return _pr(rows);const {lin,idx}=kmLer(rows);
+  const kmAgrupaCache=kmAgrupa(lin),out=kmAgrupaCache.map(o=>({id:o.f?o.f.id:'',veiculo:o.f?o.f.id:'NÃO ENCONTRADO: '+o.pl,placa:o.f?.placa||o.pl,km:fmt0(o.km,1),periodo:o.de?(o.de===o.ate?br(o.de):br(o.de)+' a '+br(o.ate)):'sem data',hodometro:o.of?fmt0(o.of,0):''})).map((x,i)=>Object.defineProperty(x,'_o',{value:kmAgrupaCache[i],enumerable:false}));
+  const nomes={placa:'placa/veículo',km:'km rodado',odoI:'hodômetro inicial',odoF:'hodômetro final',d1:'data',d2:'data final'};
+  return {out,idx:Object.fromEntries(Object.keys(idx).map(k=>[nomes[k]||k,idx[k]]))}}}
+{const _im=importar;importar=function(){if(IMP.tipo!=='kmgps')return _im();const {out}=parseRows(IMP.rows),ok=out.filter(x=>x._o.f&&x._o.km>0),fora=out.filter(x=>!x._o.f);
+  if(!ok.length){toast(fora.length?`Nenhuma placa do arquivo corresponde à Frota (${fora.length} não encontrada(s)).`:'Nenhum km encontrado no arquivo.');return}
+  const hoje=today();ok.forEach(({_o:o})=>{const f=o.f,de=o.de||hoje,ate=o.ate||hoje,lg=(f.kmGps||[]).filter(x=>!(x.de===de&&x.ate===ate));
+    lg.push({de,ate,km:o.km,odo:o.of||0,arq:IMP.nome,em:new Date().toISOString()});lg.sort((a,b)=>a.ate.localeCompare(b.ate));f.kmGps=lg.slice(-60);
+    if(o.of&&o.of>(+f.km||0))f.km=Math.round(o.of)});
+  save();IMP.rows=null;toast(`Km importado para ${ok.length} veículo(s)${fora.length?` · ${fora.length} placa(s) não encontrada(s) na Frota`:''}.`);render()}}
+/* km do rastreador no mês (soma dos períodos que terminam no mês) */
+const kmGpsMes=(f,ym)=>(f.kmGps||[]).filter(x=>x.ate.slice(0,7)===ym).reduce((s,x)=>s+(+x.km||0),0);
+XA.kmImp=()=>{IMP.tipo='kmgps';IMP.rows=null;location.hash='importar'};
 /* ---------- render e navegação ---------- */
 let keepRec=false;
 const modOf=v=>{const m=MODS.find(([k,,tb])=>k===mod&&tb.some(t=>t[0]===v))||MODS.find(([,,tb])=>tb.some(t=>t[0]===v));return m?m[0]:mod};
