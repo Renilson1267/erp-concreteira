@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261221160508';</script><script>
+<script>window.__BUILD='20261221162323';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1290,11 +1290,11 @@ ${rows}
 <tr><td>SALDO APÓS INVESTIMENTO</td><td class="n bluec">${R(apV)}</td><td class="n bluec">${R(apR)}</td><td></td><td></td></tr>
 </table>
 <div class="fb"><table class="ft sm"><tr><th colspan="2" class="blue"><i>Média de agregados utilizados por m³</i></th></tr>
-<tr><td>Cimento</td><td class="b">${kg(D.cons.CPII)} kg</td></tr><tr><td>Brita</td><td class="b">${kg(D.cons.B0+D.cons.B1)} kg</td></tr><tr><td>Areia</td><td class="b">${kg(D.cons.A01)} kg</td></tr><tr><td>Aditivo</td><td class="b">${kg(D.cons.AD1)} l</td></tr>
+<tr><td>Cimento</td><td class="b">${kg(D.box?D.box.cim:D.cons.CPII)} kg</td></tr><tr><td>Brita</td><td class="b">${kg(D.box?D.box.brita:D.cons.B0+D.cons.B1)} kg</td></tr><tr><td>Areia</td><td class="b">${kg(D.box?D.box.areia:D.cons.A01)} kg</td></tr><tr><td>Aditivo</td><td class="b">${kg(D.box?D.box.adit:D.cons.AD1)} l</td></tr>
 ${D.litD?`<tr><td>Diesel por m³</td><td class="b">${kg(D.litD)} l</td></tr>`:''}<tr><td>Custo do agregado</td><td class="b">R$ ${m3?fmt(D.agreg/m3):'0,00'}</td></tr><tr><td>Custo combustível</td><td class="b">R$ ${m3?fmt(D.comb/m3):'0,00'}</td></tr>
 <tr><td>MÉDIA DE CONCRETO POR MÊS</td><td class="b">${fmt(m3/D.meses,2)} m³</td></tr></table>
 <table class="ft sm2"><tr><th class="lblue">MÉDIA MENSAL DO SALDO</th></tr><tr><td class="b">R$ ${fmt(apV/D.meses)}</td></tr></table></div>
-<div class="nota">${D.matGrp===2?`Cimento, aditivo, britas e areia (SJE + Monteiro): VALORES = pagamentos feitos no período nos dois ERPs; DESPESA REAL e CONSUMO = consumo real do app de consumo de agregados (${fmt0(D.consM3,1)} m³ nas duas usinas) × preço de compra cadastrado no app. Os totais de despesas incluem essa soma. `:D.matGrp?'Cimento, aditivo, britas e areia: somam SJE + Monteiro. ':''}Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Valores: títulos a pagar com vencimento no período, por centro de custo. Despesa real: pagamentos (baixas) feitos no período. Consumo: produção × composição do traço de cada pedido; combustível em litros vem dos abastecimentos (diesel no operacional, gasolina no ADM); nos meses sem título de combustível no contas a pagar, o valor também vem dos abastecimentos. %: valores ÷ faturamento; no total, saldo ÷ faturamento. Emitido em ${br(today())}.</div></div>`}
+<div class="nota">${D.matGrp?`Consolidado SJE + Monteiro: todas as linhas somam os dois ERPs. ${D.matGrp===2?`Cimento, aditivo, britas e areia: VALORES = pagamentos feitos no período; DESPESA REAL e CONSUMO = consumo real do app de consumo de agregados (${fmt0(D.consM3,1)} m³ nas duas usinas) × preço de compra cadastrado no app; médias por m³ e custo do agregado também vêm do app. `:''}`:''}Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Valores: títulos a pagar com vencimento no período, por centro de custo. Despesa real: pagamentos (baixas) feitos no período. Consumo: produção × composição do traço de cada pedido; combustível em litros vem dos abastecimentos (diesel no operacional, gasolina no ADM); nos meses sem título de combustível no contas a pagar, o valor também vem dos abastecimentos. %: valores ÷ faturamento; no total, saldo ÷ faturamento. Emitido em ${br(today())}.</div></div>`}
 const FECHCSS=`.fech{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;max-width:760px;margin:0 auto;font-size:11px}
 .fech .ft{width:100%;border-collapse:collapse}.fech .ft td,.fech .ft th{border:1px solid #000;padding:1px 4px;text-align:center;line-height:1.25}
 .fech .n{text-align:center;white-space:nowrap}.fech .blue{background:#1a1aff;color:#fff;font-weight:700}.fech .lblue{background:#4a86e8;color:#fff;font-weight:700;font-size:10px}
@@ -1341,13 +1341,20 @@ function consApp(a,b){const k=a+'|'+b,C=window.__CONSR;const x=C[k];if(x&&(x.ok|
     const R={};for(const [u,id] of Object.entries(CONS_EMP)){const M=c=>mats.find(m=>m.empresa_id===id&&m.codigo===c)||{};const pr=c=>+M(c).preco_compra||0,de=c=>+M(c).densidade||1;
       const s={m3:0,cim:0,b12:0,b19:0,are:0,adi:0};cg.filter(c=>c.empresa_id===id&&!c.cancelada).forEach(c=>{s.m3+=+c.volume_m3||0;s.cim+=+c.consumo_cimento||0;s.b12+=+c.consumo_brita12||0;s.b19+=+c.consumo_brita19||0;s.are+=+c.consumo_areia||0;s.adi+=+c.consumo_aditivo||0});
       const b12=s.b12/(de('brita12')*1000),b19=s.b19/(de('brita19')*1000),are=s.are/(de('areia')*1000);
-      R[u]={m3:s.m3,cimT:s.cim/1000,britaM3:b12+b19,areiaM3:are,aditL:s.adi,cimento:s.cim*pr('cimento'),britas:b12*pr('brita12')+b19*pr('brita19'),areia:are*pr('areia'),aditivo:s.adi*pr('aditivo')}}
+      R[u]={m3:s.m3,cimKg:s.cim,britaKg:s.b12+s.b19,areiaKg:s.are,cimT:s.cim/1000,britaM3:b12+b19,areiaM3:are,aditL:s.adi,cimento:s.cim*pr('cimento'),britas:b12*pr('brita12')+b19*pr('brita19'),areia:are*pr('areia'),aditivo:s.adi*pr('aditivo')}}
     Object.assign(o,{ok:1,carregando:0,R})}catch(e){Object.assign(o,{carregando:0,erro:e.message||'falha',t:Date.now()})}finally{setTimeout(()=>{try{render()}catch(e){}},0)}})();return o}
-/* linhas vermelhas do SJE: VALORES = pagamentos do período (SJE + MON); DESPESA REAL e CONSUMO = consumo real do app (SJE + MON) */
-function fechMatGrupo(D,O,CA){if(!O)return D;const K=['aditivo','areia','britas','cimento'];const linhas=D.linhas.map(x=>({...x}));let dv=0,dr=0;const cs={...D.consumo};
-  K.forEach(k=>{const l=linhas.find(x=>fechKey(x.nome)===k),o=O.linhas.find(x=>fechKey(x.nome)===k);if(!l||!o)return;const nv=l.r+o.r,nr=CA?(CA.sje[k]||0)+(CA.mon[k]||0):l.r+o.r;dv+=nv-l.v;dr+=nr-l.r;l.v=nv;l.r=nr;l.grp=1});
-  if(CA){const S2=(f)=>(CA.sje[f]||0)+(CA.mon[f]||0);cs.cimento=fmt(S2('cimT'),1)+' t';cs.britas=fmt(S2('britaM3'),1)+' m³';cs.areia=fmt(S2('areiaM3'),1)+' m³';cs.aditivo=fmt(S2('aditL'),2)+' l'}
-  return {...D,linhas,consumo:cs,tv:D.tv+dv,tr:D.tr+dr,matGrp:CA?2:1,consM3:CA?(CA.sje.m3+CA.mon.m3):0}}
+/* Fechamento do SJE consolidado (SJE + MON), como a planilha Fec. Caixa:
+   todas as linhas somam as duas empresas; nas linhas vermelhas (cimento, aditivo, britas, areia) VALORES = pagamentos do período
+   e DESPESA REAL / CONSUMO = consumo real do app de consumo × preço de compra; o quadro de médias usa o consumo do app. */
+function fechMatGrupo(D,O,CA){if(!O)return D;const K=['aditivo','areia','britas','cimento'];const linhas=D.linhas.map(x=>({...x}));
+  O.linhas.forEach(o=>{const k=fechKey(o.nome);let l=linhas.find(x=>fechKey(x.nome)===k);if(!l){if(!o.v&&!o.r)return;l={...o,v:0,r:0};linhas.push(l)}
+    if(K.includes(k)){const nv=l.r+o.r,nr=CA?(CA.sje[k]||0)+(CA.mon[k]||0):l.r+o.r;l.v=nv;l.r=nr;l.grp=1}else{l.v+=o.v;l.r+=o.r}});
+  const cs={...D.consumo},litD=(D.litD||0)+(O.litD||0),litG=(D.litG||0)+(O.litG||0);if(litD)cs.combustiveloperacional=fmt(litD,1)+' l';if(litG)cs.combustiveladm=fmt(litG,1)+' l';
+  const S2=f=>CA?(CA.sje[f]||0)+(CA.mon[f]||0):0;if(CA){cs.cimento=fmt(S2('cimT'),1)+' t';cs.britas=fmt(S2('britaM3'),1)+' m³';cs.areia=fmt(S2('areiaM3'),1)+' m³';cs.aditivo=fmt(S2('aditL'),2)+' l'}
+  const g=k=>linhas.find(x=>fechKey(x.nome)===k)||{v:0,r:0};const m3=D.m3+(O.m3||0);
+  const box=CA?{cim:S2('cimKg'),brita:S2('britaKg'),areia:S2('areiaKg'),adit:S2('aditL')}:null;
+  return {...D,un:'GC MIX MONTEIRO / SJ DO EGITO',fatur:D.fatur+(O.fatur||0),m3,linhas,consumo:cs,litD,litG,tv:linhas.reduce((s,x)=>s+x.v,0),tr:linhas.reduce((s,x)=>s+x.r,0),inv:{v:g('investimento').v,r:g('investimento').r},
+    comb:g('combustiveladm').v+g('combustiveloperacional').v,agreg:CA?K.reduce((s,k)=>s+g(k).r,0):g('cimento').v+g('britas').v+g('areia').v,box,matGrp:CA?2:1,consM3:CA?S2('m3'):0}}
 V.fechamento=()=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fp=q('fp','atual');
   const semA=m<=6?`${y}-01-01`:`${y}-07-01`,semB=m<=6?`${y}-06-30`:`${y}-12-31`,semAntA=m<=6?`${y-1}-07-01`:`${y}-01-01`,semAntB=m<=6?`${y-1}-12-31`:`${y}-06-30`;
   const P={atual:[mesIni(0),mesFim(0)],ant:[mesIni(-1),mesFim(-1)],tri:[mesIni(-2),mesFim(0)],sem:[semA,semB],semant:[semAntA,semAntB],ano:[y+'-01-01',y+'-12-31']};
