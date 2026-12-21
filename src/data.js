@@ -192,7 +192,7 @@ async function grupoLer(cols){const D={};cols.forEach(([,k])=>D[k]=[]);
 /* dados completos do outro ERP para o fechamento lado a lado (cache de 10 min) */
 window.__GRUPOF=window.__GRUPOF||{raw:null,t:0,erro:''};
 function grupoFull(){const G=window.__GRUPOF;if(G.carregando||(G.t&&Date.now()-G.t<10*60000))return;G.carregando=true;G.t=Date.now();
-  (async()=>{try{G.raw=await grupoLer([['pedidos','ped'],['faturas','fat'],['pagar','pag'],['tracos','tr'],['insumos','ins'],['abastecimentos','ab']]);G.erro=''}catch(e){G.raw=null;G.erro=e.message||'falha';G.t=Date.now()-9*60000/* tenta de novo em 1 min, sem laço */}finally{G.carregando=false;setTimeout(()=>{try{render()}catch(e){}},0)}})()}
+  (async()=>{try{G.raw=await grupoLer([['pedidos','ped'],['faturas','fat'],['pagar','pag'],['receber','rec'],['tracos','tr'],['insumos','ins'],['abastecimentos','ab']]);G.erro=''}catch(e){G.raw=null;G.erro=e.message||'falha';G.t=Date.now()-9*60000/* tenta de novo em 1 min, sem laço */}finally{G.carregando=false;setTimeout(()=>{try{render()}catch(e){}},0)}})()}
 const grupoTot=base=>{const G=window.__GRUPO;if(!G.raw)return {};if(G.base!==base||!G.v){G.v=comTot(comItens(G.raw,base));G.base=base}return G.v};
 /* comissão de um item (fatura ou recebimento) */
 function comItem(x,proprio){const v=S.vend.find(y=>y.id===x.vend);if(!v)return 0;if(!(v.faixas||[]).length)return x.valor*(v.com||0)/100;grupoCarregar();const k=x.vend+'|'+x.mes;const T=(proprio[k]||0)+(grupoTot(comBase())[k]||0);return T?comVal(v,T)*x.valor/T:0}
