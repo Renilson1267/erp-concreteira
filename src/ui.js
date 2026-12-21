@@ -105,3 +105,13 @@ const empFrom=txt=>{const t=String(txt||'').trim();if(!t)return '';const d=t.spl
 /* sugestões de cidade ao digitar: "Cidade - UF"; ao escolher, separa cidade e UF */
 const cidList=()=>`<datalist id="dl_cid">${Object.entries(CIDADES).flatMap(([k,v])=>v.map(c=>`<option value="${esc(c)} - ${k}"></option>`)).join('')}</datalist>`;
 document.addEventListener('change',e=>{const t=e.target;if(t.id!=='f_cidade'||t.getAttribute('list')!=='dl_cid')return;const m=/^(.+?) - ([A-Z]{2})$/.exec(t.value.trim());if(m){t.value=m[1];const u=document.getElementById('f_uf');if(u)u.value=m[2]}else{const n=norm(t.value),hits=Object.entries(CIDADES).flatMap(([k,v])=>v.filter(c=>norm(c)===n).map(c=>[c,k]));if(hits.length===1){t.value=hits[0][0];const u=document.getElementById('f_uf');if(u)u.value=hits[0][1]}}});
+
+/* pesquisa que filtra as opções de um select (ex.: traço do pedido) */
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.filt)return;const sel=document.getElementById(t.dataset.filt);if(!sel)return;const ws=norm(t.value).split(/\s+/).filter(Boolean);let vis=[];
+  [...sel.options].forEach(o=>{const ok=!o.value||ws.every(w=>norm(o.text).replace(/\s+/g,' ').includes(w));o.hidden=!ok;if(ok&&o.value)vis.push(o)});
+  if(vis.length&&!vis.includes(sel.selectedOptions[0])){sel.value=vis[0].value;sel.dispatchEvent(new Event('change',{bubbles:true}))}});
+/* pedido: total do concreto e total concreto + bomba atualizam enquanto digita */
+function pedTotVivo(){const f=document.getElementById('rf');if(!f||f.dataset.kind!=='ped')return;const g=n=>f.querySelector(`[name="${n}"]`),tc=document.getElementById('tot_conc'),tb=document.getElementById('tot_cb');if(!tc&&!tb)return;
+  const pr=g('preco'),vol=num(g('vol')?.value),preco=num(pr?.value)||num(pr?.placeholder),bomba=num(g('b_valor')?.value);let extra=0;f.querySelectorAll('[name^="cc_q_"]').forEach(q=>{const i=q.name.slice(5),pp=g('cc_p_'+i);extra+=num(q.value)*(num(pp?.value)||num(pp?.placeholder))});
+  const c=vol*preco+extra;if(tc)tc.textContent=brl(c);if(tb)tb.textContent=brl(c+bomba)}
+document.addEventListener('input',e=>{if(/^(vol|preco|b_valor|cc_q_\d+|cc_p_\d+)$/.test(e.target.name||''))pedTotVivo()});
