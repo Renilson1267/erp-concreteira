@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261221160333';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
+<script>window.__BUILD='20261221160509';window.__SB={url:'https://saovgdnepweivuzzsvqr.supabase.co',anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',tabela:'gcc_docs',membros:'gcc_membros',bucket:'gcc-arquivos',ns:'gcc',titulo:'G. C. Concreto · ERP'};window.__HEALTH='https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';</script><script>
 /* Adaptador Supabase: oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST do Supabase (PostgREST, Auth e Storage). Usado pelos ERPs de outras empresas (ex.: G. C. Concreto). */
 (()=>{
 const CFG=window.__SB||{};const SB=CFG.url,KEYA=CFG.anon,T=CFG.tabela||'gcc_docs',TM=CFG.membros||'gcc_membros',BK=CFG.bucket||'gcc-arquivos',NS=CFG.ns||'gcc';
@@ -1232,7 +1232,7 @@ const FECH_ITENS=['ADITIVO','ALUGUÉIS','AREIA','BRITAS','CIMENTO','COMBUSTÍVEL
 const fechKey=s=>{const n=norm(s).replace(/[^a-z0-9]/g,'');if(/^pecas/.test(n))return 'pecasbetoneira';if(/^servico/.test(n))return 'servicobtmecanicaeletrica';if(/^usina$/.test(n))return 'usina';return n};
 function fechDados(a,b){
   const meses=Math.max(1,(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7))+1);
-  const fatur=S.fat.filter(f=>f.emi>=a&&f.emi<=b).reduce((s,f)=>s+(+f.valor||0),0);
+  const fatur=S.fat.filter(f=>!f.canc&&f.emi>=a&&f.emi<=b).reduce((s,f)=>s+(+f.valor||0),0);/* faturas emitidas no período, sem as canceladas */
   const cons={CPII:0,A01:0,B0:0,B1:0,AD1:0};let m3=0;
   S.ped.forEach(p=>{const t=trc(p.tr);(p.cargas||[]).forEach(c=>{if(!c.sai||!c.rem)return;const d=ymd(new Date(c.sai));if(d<a||d>b)return;m3+=+c.vol||0;if(t)Object.keys(cons).forEach(k=>cons[k]+=(+t[k]||0)*(+c.vol||0))})});
   m3+=(S.hist||[]).filter(h=>h.d>=a&&h.d<=b).reduce((s,h)=>s+(+h.m3||0),0);
@@ -1336,7 +1336,7 @@ function fechMatGrupo(D,O,CA){if(!O)return D;const K=['aditivo','areia','britas'
   K.forEach(k=>{const l=linhas.find(x=>fechKey(x.nome)===k),o=O.linhas.find(x=>fechKey(x.nome)===k);if(!l||!o)return;const nv=l.r+o.r,nr=CA?(CA.sje[k]||0)+(CA.mon[k]||0):l.r+o.r;dv+=nv-l.v;dr+=nr-l.r;l.v=nv;l.r=nr;l.grp=1});
   if(CA){const S2=(f)=>(CA.sje[f]||0)+(CA.mon[f]||0);cs.cimento=fmt(S2('cimT'),1)+' t';cs.britas=fmt(S2('britaM3'),1)+' m³';cs.areia=fmt(S2('areiaM3'),1)+' m³';cs.aditivo=fmt(S2('aditL'),2)+' l'}
   return {...D,linhas,consumo:cs,tv:D.tv+dv,tr:D.tr+dr,matGrp:CA?2:1,consM3:CA?(CA.sje.m3+CA.mon.m3):0}}
-V.fechamento=()=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fp=q('fp','sem');
+V.fechamento=()=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fp=q('fp','atual');
   const semA=m<=6?`${y}-01-01`:`${y}-07-01`,semB=m<=6?`${y}-06-30`:`${y}-12-31`,semAntA=m<=6?`${y-1}-07-01`:`${y}-01-01`,semAntB=m<=6?`${y-1}-12-31`:`${y}-06-30`;
   const P={atual:[mesIni(0),mesFim(0)],ant:[mesIni(-1),mesFim(-1)],tri:[mesIni(-2),mesFim(0)],sem:[semA,semB],semant:[semAntA,semAntB],ano:[y+'-01-01',y+'-12-31']};
   const a=P[fp]?P[fp][0]:q('fa',mesIni(0)),b=P[fp]?P[fp][1]:q('fb',mesFim(0));
