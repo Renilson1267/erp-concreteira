@@ -174,7 +174,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261221155208';</script><script>
+<script>window.__BUILD='20261221155218';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1270,7 +1270,7 @@ function fechHTML(D){const {fatur,m3}=D;const pc=v=>fatur?fmt(v/fatur*100,2)+'%'
   const saldoV=fatur-D.tv,saldoR=fatur-D.tr,apV=saldoV+D.inv.v,apR=saldoR+D.inv.r;
   let rows='';D.linhas.forEach(x=>{const k=fechKey(x.nome);if(x.outro&&!x.v&&!x.r)return;const mat=['aditivo','areia','britas','cimento'].includes(k);
     const pcCell=k==='combustiveladm'?`<td class="pc" rowspan="2">${pc(D.comb)}</td>`:k==='combustiveloperacional'?'':`<td class="pc">${pc(x.v)}</td>`;
-    rows+=`<tr><td>${esc(x.nome)}${x.grp?' <span style="font-size:9px">(SJE+MON)</span>':''}</td><td class="n">${R(x.v)}</td><td class="n${mat?' red':''}">${R(x.r)}</td><td class="n">${D.consumo[k]||'—'}</td>${pcCell}</tr>`});
+    rows+=`<tr><td>${esc(x.nome)}</td><td class="n">${R(x.v)}</td><td class="n${mat?' red':''}">${R(x.r)}</td><td class="n">${D.consumo[k]||'—'}</td>${pcCell}</tr>`});
   const kg=v=>m3?fmt(v/m3,2):'0';
   return `<div class="fech"><table class="ft">
 <tr><th colspan="5" class="blue">RELATÓRIO ${esc(un)} - ${per}</th></tr>
@@ -1294,7 +1294,7 @@ ${rows}
 ${D.litD?`<tr><td>Diesel por m³</td><td class="b">${kg(D.litD)} l</td></tr>`:''}<tr><td>Custo do agregado</td><td class="b">R$ ${m3?fmt(D.agreg/m3):'0,00'}</td></tr><tr><td>Custo combustível</td><td class="b">R$ ${m3?fmt(D.comb/m3):'0,00'}</td></tr>
 <tr><td>MÉDIA DE CONCRETO POR MÊS</td><td class="b">${fmt(m3/D.meses,2)} m³</td></tr></table>
 <table class="ft sm2"><tr><th class="lblue">MÉDIA MENSAL DO SALDO</th></tr><tr><td class="b">R$ ${fmt(apV/D.meses)}</td></tr></table></div>
-<div class="nota">${D.matGrp?'Cimento, aditivo, britas e areia: valores, despesa real e consumo somam SJE + Monteiro (os totais de despesas incluem essa soma). ':''}Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Valores: títulos a pagar com vencimento no período, por centro de custo. Despesa real: pagamentos (baixas) feitos no período. Consumo: produção × composição do traço de cada pedido; combustível em litros vem dos abastecimentos (diesel no operacional, gasolina no ADM); nos meses sem título de combustível no contas a pagar, o valor também vem dos abastecimentos. %: valores ÷ faturamento; no total, saldo ÷ faturamento. Emitido em ${br(today())}.</div></div>`}
+<div class="nota">Faturamento: faturas emitidas no período. Produção: remessas com saída no período. Valores: títulos a pagar com vencimento no período, por centro de custo. Despesa real: pagamentos (baixas) feitos no período. Consumo: produção × composição do traço de cada pedido; combustível em litros vem dos abastecimentos (diesel no operacional, gasolina no ADM); nos meses sem título de combustível no contas a pagar, o valor também vem dos abastecimentos. %: valores ÷ faturamento; no total, saldo ÷ faturamento. Emitido em ${br(today())}.</div></div>`}
 const FECHCSS=`.fech{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;max-width:760px;margin:0 auto;font-size:11px}
 .fech .ft{width:100%;border-collapse:collapse}.fech .ft td,.fech .ft th{border:1px solid #000;padding:1px 4px;text-align:center;line-height:1.25}
 .fech .n{text-align:center;white-space:nowrap}.fech .blue{background:#1a1aff;color:#fff;font-weight:700}.fech .lblue{background:#4a86e8;color:#fff;font-weight:700;font-size:10px}
@@ -1330,19 +1330,12 @@ function fechOutro(a,b){const R=window.__GRUPOF.raw;if(!R)return null;const bak=
 function fechSoma(A,B){const linhas=[];[...A.linhas,...B.linhas].forEach(x=>{const o=linhas.find(y=>y.nome===x.nome);if(o){o.v+=x.v;o.r+=x.r}else linhas.push({...x})});
   const cons={};Object.keys(A.cons).forEach(k=>cons[k]=(A.cons[k]||0)+(B.cons[k]||0));const f=(x,u,d)=>x?fmt(x/d,1)+u:'';
   return {...A,fatur:A.fatur+B.fatur,m3:A.m3+B.m3,cons,consumo:{aditivo:cons.AD1?fmt(cons.AD1,2)+' l':'',areia:f(cons.A01,' m³',1500),britas:(cons.B0+cons.B1)?fmt(cons.B0/1380+cons.B1/1440,1)+' m³':'',cimento:f(cons.CPII,' t',1000),...((A.litD||B.litD)?{combustiveloperacional:fmt((A.litD||0)+(B.litD||0),1)+' l'}:{}),...((A.litG||B.litG)?{combustiveladm:fmt((A.litG||0)+(B.litG||0),1)+' l'}:{})},litD:(A.litD||0)+(B.litD||0),litG:(A.litG||0)+(B.litG||0),linhas,tv:A.tv+B.tv,tr:A.tr+B.tr,inv:{v:A.inv.v+B.inv.v,r:A.inv.r+B.inv.r},comb:A.comb+B.comb,agreg:A.agreg+B.agreg}}
-function fechMatGrupo(D,O){if(!O)return D;const K=['aditivo','areia','britas','cimento'];const linhas=D.linhas.map(x=>({...x}));let dv=0,dr=0;
-  K.forEach(k=>{const l=linhas.find(x=>fechKey(x.nome)===k),o=O.linhas.find(x=>fechKey(x.nome)===k);if(!l||!o)return;l.v+=o.v;l.r+=o.r;l.grp=1;dv+=o.v;dr+=o.r});
-  const c={};['AD1','A01','B0','B1','CPII'].forEach(k=>c[k]=(D.cons[k]||0)+(O.cons[k]||0));const dens=id=>+(insN(id)?.dens)||({A01:1500,B0:1380,B1:1440}[id]||1000);
-  const consumo={...D.consumo,aditivo:c.AD1?fmt(c.AD1,2)+' l':'',areia:c.A01?fmt(c.A01/dens('A01'),1)+' m³':'',britas:(c.B0+c.B1)?fmt(c.B0/dens('B0')+c.B1/dens('B1'),1)+' m³':'',cimento:c.CPII?fmt(c.CPII/1000,1)+' t':''};
-  return {...D,linhas,consumo,tv:D.tv+dv,tr:D.tr+dr,matGrp:1}}
 V.fechamento=()=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fp=q('fp','sem');
   const semA=m<=6?`${y}-01-01`:`${y}-07-01`,semB=m<=6?`${y}-06-30`:`${y}-12-31`,semAntA=m<=6?`${y-1}-07-01`:`${y}-01-01`,semAntB=m<=6?`${y-1}-12-31`:`${y}-06-30`;
   const P={atual:[mesIni(0),mesFim(0)],ant:[mesIni(-1),mesFim(-1)],tri:[mesIni(-2),mesFim(0)],sem:[semA,semB],semant:[semAntA,semAntB],ano:[y+'-01-01',y+'-12-31']};
   const a=P[fp]?P[fp][0]:q('fa',mesIni(0)),b=P[fp]?P[fp][1]:q('fb',mesFim(0));
   const fgv=q('fg',''),fg=(fgv==='1'||fgv==='2')&&fp!=='anos';let gMsg='';if(fg){grupoFull();const G=window.__GRUPOF;gMsg=G.raw?'':G.erro?'Não deu para ler o outro ERP: '+G.erro+'.':'Carregando os dados do outro ERP…'}
   window.__FECHC=fp==='anos'?String(q('fy',(y-2)+','+(y-1))).split(/[^0-9]+/).filter(x=>x.length===4).slice(0,4).map(x=>fechDados(x+'-01-01',x+'-12-31')):null;window.__FECH=fechDados(a,b);if(fg&&window.__GRUPOF.raw){const eu=window.__FECH,ou=fechOutro(a,b),mon=!!window.__SB;const pr=(D,r)=>({...D,rot:r});const sje=pr(mon?ou:eu,'SJE'),mo=pr(mon?eu:ou,'MON');if(fgv==='2'){window.__FECH={...fechSoma(sje,mo),un:'GRUPO SJE + MON'};window.__FECHC=null;window.__FECHG=null}else{window.__FECHC=[sje,mo,pr(fechSoma(sje,mo),'GRUPO')];window.__FECHG={titulo:`FECHAMENTO SJE × MON · ${br(a)} A ${br(b)}`,semVar:1}}}else window.__FECHG=null;
-  /* SJE: cimento, aditivo, brita e areia (linhas vermelhas) somam SJE + MON em valores, despesa real e consumo */
-  if(!window.__SB&&!fg&&fp!=='anos'){grupoFull();const G=window.__GRUPOF;if(G.raw){window.__FECH=fechMatGrupo(window.__FECH,fechOutro(a,b))}else gMsg=G.erro?'Não deu para ler o ERP Monteiro para somar cimento, aditivo, brita e areia: '+G.erro+'.':'Carregando o ERP Monteiro para somar cimento, aditivo, brita e areia…'}
   return `<div class="card"><div class="lbar"><div class="bar1" style="margin:0">${seg('fp',[['atual','Mês atual'],['ant','Mês anterior'],['tri','Últimos 3 meses'],['sem','Semestre atual'],['semant','Semestre anterior'],['ano','Ano'],['data','Data'],['anos','Comparar anos']],fp)}${fp==='anos'?`<label class="small mute">Anos <input class="btn" style="width:130px" data-q="fy" value="${esc(q('fy',(y-2)+','+(y-1)))}"></label>`:fp==='data'?`<label class="small mute">De <input type="date" class="btn" data-q="fa" value="${a}"></label><label class="small mute">até <input type="date" class="btn" data-q="fb" value="${b}"></label>`:`<span class="small mute">${br(a)} a ${br(b)}</span>`}</div><div class="bar1" style="margin:0">${fp!=='anos'?`<select class="btn" data-q="fg" aria-label="Empresas"><option value="">Só esta empresa</option><option value="1" ${q('fg','')==='1'?'selected':''}>SJE × MON lado a lado</option><option value="2" ${q('fg','')==='2'?'selected':''}>SJE + MON unidos (folha única)</option></select>`:''}<button class="btn p" data-act="fechPrint">Imprimir folha única</button></div></div>
   <div class="cb" style="background:#e9ebec;overflow:auto"><style>${FECHCSS}</style><div style="background:#fff;padding:14px;box-shadow:0 1px 6px rgba(0,0,0,.2);max-width:800px;margin:0 auto">${gMsg?`<div class="cb small mute" style="text-align:center">${esc(gMsg)}</div>`:''}${window.__FECHC?fechCompHTML(window.__FECHC,window.__FECHG||{}):fechHTML(window.__FECH)}</div></div></div>`};
 
