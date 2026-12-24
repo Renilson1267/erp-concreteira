@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b2e31">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ERP GC MIX">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});}</script>
 <title>ERP Concreteira</title>
 <meta name="claude:search" content="Sistema de gestão (ERP) para concreteira no estilo de um ERP de usina: menu lateral escuro com Empresas, Comercial, Compras, Produção, Laboratório, Faturamento, Contas a pagar e a receber, Indicadores, Produtos e Frota; abas no topo, listas com Adicionar, Remover e Baixar, fichas com histórico. Cadastro com validação de CNPJ e busca de cidade, parcelamento e recebimento parcial, despacho de betoneiras e remessas. No celular, o menu vira gaveta, há botão flutuante de novo registro e uma tela do motorista com a carga atual e botões grandes de saída, chegada e descarga.">
 
@@ -174,7 +179,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261222151110';</script><script>
+<script>window.__BUILD='20261224041813';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
