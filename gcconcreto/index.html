@@ -195,7 +195,8 @@ async function renovar(){const s2=lerSes();if(s2?.access_token&&s2.access_token!
   if(!ses?.refresh_token)throw Object.assign(new Error('sem sessão'),{status:401});
   try{const j=await req('/auth/v1/token?grant_type=refresh_token',{method:'POST',anon:1,json:{refresh_token:ses.refresh_token}});salvaSes(j)}
   catch(e){await new Promise(r=>setTimeout(r,800));const s3=lerSes();if(s3?.access_token&&s3.access_token!==ses?.access_token&&s3.exp>Date.now()){ses=s3;return}throw e}}
-setInterval(()=>{if(ses&&ses.exp-Date.now()<10*60000)renovar().catch(()=>{})},60000);
+/* se o login acabou (ex.: "Sair" em outro app da mesma conta), mostra a tela de entrar por cima, sem perder o que está aberto */
+setInterval(()=>{if(ses&&ses.exp-Date.now()<10*60000)renovar().catch(e=>{if((e.status===400||e.status===401)&&!document.getElementById('pblogin')){const em=ses?.email;login().then(()=>{if(em&&ses?.email!==em)location.reload()})}})},60000);
 /* ---------- tela de login ---------- */
 function tela(html,onsub){return new Promise(res=>{let d=document.getElementById('pblogin');if(d)d.remove();d=document.createElement('div');d.id='pblogin';
   d.innerHTML=`<style>#pblogin{position:fixed;inset:0;z-index:9999;background:#2b2e31;display:grid;place-items:center;font-family:Roboto,Arial,sans-serif}#pblogin form{background:#fff;border-radius:8px;padding:28px;width:min(92vw,360px);display:grid;gap:14px}#pblogin h1{margin:0;font-size:20px}#pblogin label{display:grid;gap:4px;font-size:12px;color:#666;text-transform:uppercase}#pblogin input{font:inherit;font-size:15px;padding:10px;border:1px solid #ccc;border-radius:4px}#pblogin button{font:inherit;padding:11px;border:0;border-radius:4px;background:#43a047;color:#fff;font-weight:500;cursor:pointer}#pblogin .m{font-size:13px;color:#c62828;min-height:16px}#pblogin .lk{background:none;color:#1565c0;padding:0;font-weight:400;text-align:left}</style>
