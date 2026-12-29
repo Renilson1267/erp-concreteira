@@ -73,6 +73,18 @@ XA.fechPrint=async()=>{const h=window.__FECHC?fechCompHTML(window.__FECHC,window
   pa.innerHTML=`<style>${FECHCSS}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}}#printarea{display:none}</style>${h}`;
   try{if(DESK?.window?.print)await DESK.window.print();else window.print()}catch(e){}finally{setTimeout(()=>{pa.innerHTML=''},1500)}};
 
+/* botão Ações do Fechamento: ajustar o valor de uma linha no período mostrado, com motivo (fica gravado e marcado na folha) */
+XA.fechAcoes=()=>{const D=window.__FECH;if(!D){toast('Abra o fechamento primeiro.');return}const a=D.a,b=D.b,aj=fechAjustes(a,b);
+  const nomes=[...new Set([...FECH_ITENS,...D.linhas.map(x=>x.nome)])];const cur=n=>D.linhas.find(x=>fechKey(x.nome)===fechKey(n))||{v:0,r:0};
+  const lista=aj.length?`<div class="cb small"><b>Ajustes de ${br(a)} a ${br(b)}</b>${aj.map(j=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px"><span>${esc(j.linha)}: R$ ${fmt(+j.valor||0)}${j.col==='v'?' (só valores)':j.col==='r'?' (só despesa real)':''} · ${esc(j.motivo)} · ${esc(j.por||'')}</span><button type="button" class="btn" data-act="fechAjRem" data-id="${esc(j.id)}">Remover</button></div>`).join('')}</div>`:'';
+  form(`Ações · ajustar valor de uma linha (${br(a)} a ${br(b)})`,[
+    {k:'linha',l:'Linha',opts:nomes.map(n=>{const c=cur(n);return [n,`${n} (hoje: R$ ${fmt(c.v)} / R$ ${fmt(c.r)})`]}),req:1,w:1},
+    {k:'col',l:'Coluna',opts:[['vr','Valores e despesa real'],['v','Só valores'],['r','Só despesa real']],v:'vr',blank:false},
+    {k:'valor',l:'Novo valor (R$)',t:'number',req:1},{k:'motivo',l:'Motivo do ajuste',req:1,w:1}],d=>{
+      const v=num(d.valor);if(isNaN(v)){toast('Digite o novo valor.');return false}if(!String(d.motivo||'').trim()){toast('Escreva o motivo do ajuste.');return false}
+      let o=aj.find(j=>fechKey(j.linha)===fechKey(d.linha)&&j.col===d.col);if(!o){o={id:'fechaj-'+Date.now().toString(36),lista:'fechaj',nome:'Ajuste do fechamento',a,b};S.tab.push(o)}
+      Object.assign(o,{linha:d.linha,col:d.col,valor:r2(v),motivo:String(d.motivo).trim(),...carimbo()});toast('Ajuste salvo. A linha aparece como ajustada na folha.')},'Salvar ajuste',lista)};
+XA.fechAjRem=(b,id)=>{const j=(S.tab||[]).find(x=>x.id===id&&x.lista==='fechaj');if(!j)return;if(!confirm(`Remover o ajuste de ${j.linha} (R$ ${fmt(+j.valor||0)})?`))return;del('tab',id);close();render();toast('Ajuste removido.')};
 XA.comBase=(b,id)=>{if(!['emissao','recebimento'].includes(id))return;let c=S.tab.find(t=>t.id==='cfg-comissao');if(!c){c={id:'cfg-comissao',lista:'cfg',nome:'Comissão'};S.tab.push(c)}c.base=id;Object.assign(c,carimbo());if(window.__GRUPO)window.__GRUPO.v=null;save();render();toast(id==='emissao'?'Comissão pelas faturas emitidas no mês.':'Comissão pelos valores recebidos no mês.')};
 
 XA.acNovo=()=>acForm();
