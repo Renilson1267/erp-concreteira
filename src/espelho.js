@@ -12,8 +12,8 @@ async function envia(itens){if(!itens.length)return true;
   if(NOSB){const a=JSON.parse(localStorage.getItem('erp.auth')||'null');if(!a?.token)return false;
     const r=await fetch(PBU+'/api/batch',{method:'POST',headers:{Authorization:a.token,'Content-Type':'application/json'},body:JSON.stringify({requests:itens.map(x=>({method:'PUT',url:'/api/collections/erp_docs/records',body:{id:rid(x.col+'/'+x.chave),col:x.col,chave:x.chave,data:x.data||{_del:true,em:new Date().toISOString()}}}))})});
     if(r.ok)return true;if(r.status===400){/* exclusão de algo que não existe lá: ignora */return true}return false}
-  const g=JSON.parse(localStorage.getItem('gcc.auth')||'null');if(!g?.access_token||g.exp<Date.now())return false;
-  const r=await fetch(SBU+'/rest/v1/gcc_docs?on_conflict=id',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+g.access_token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(itens.map(x=>({id:rid(x.col+'/'+x.chave),col:x.col,chave:x.chave,data:x.data||null,del:!x.data})))});
+  let tk='';try{tk=window.__monToken?await window.__monToken():''}catch(e){return false}if(!tk)return false;
+  const r=await fetch(SBU+'/rest/v1/gcc_docs?on_conflict=id',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(itens.map(x=>({id:rid(x.col+'/'+x.chave),col:x.col,chave:x.chave,data:x.data||null,del:!x.data})))});
   return r.ok}
 let rodando=false;
 async function drena(){if(rodando)return;rodando=true;try{const f=ler();if(!f.length)return;const ok=await envia(f).catch(()=>false);if(ok)grava(ler().slice(f.length))}finally{rodando=false}}

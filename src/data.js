@@ -175,19 +175,26 @@ function comItens(D,base){COMDESDE=comDesde();const ped={};(D.ped||[]).forEach(p
     else out.push({vend,mes:String(t.emi||'').slice(0,7),d:t.emi,valor:+t.valor||0,doc:t.num,cli:t.emp||f?.cli,ref:t.id})});
   return out}
 const comTot=its=>{const v={};its.forEach(x=>{const k=x.vend+'|'+x.mes;v[k]=(v[k]||0)+x.valor});return v};
+/* login do ERP MON salvo neste navegador (gcc.auth): o acesso dura 1 h; aqui ele é renovado quando vence e, se o login tiver acabado, a mensagem diz o que fazer */
+const MONK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw',MONU='https://saovgdnepweivuzzsvqr.supabase.co',MONLOGIN='o login do ERP MON neste navegador acabou. Abra o ERP MON, entre de novo e volte aqui';
+async function monToken(forca){const ler=()=>{try{return JSON.parse(localStorage.getItem('gcc.auth')||'null')}catch(e){return null}};const g=ler();if(!g?.access_token)throw new Error('entre também no ERP MON neste navegador');
+  if(!forca&&!(g.exp&&g.exp-Date.now()<2*60000))return g.access_token;if(!g.refresh_token)throw new Error(MONLOGIN);
+  const r=await fetch(MONU+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:MONK,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:g.refresh_token})});
+  if(!r.ok){await new Promise(x=>setTimeout(x,800));const g2=ler();if(g2?.access_token&&g2.access_token!==g.access_token&&g2.exp>Date.now()+60000)return g2.access_token;throw new Error(MONLOGIN)}
+  const j=await r.json();const n={...g,access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000};try{localStorage.setItem('gcc.auth',JSON.stringify(n))}catch(e){}return n.access_token}
+window.__monToken=monToken;
+async function monGet(url){const h=t=>({headers:{apikey:MONK,Authorization:'Bearer '+t}});let r=await fetch(url,h(await monToken()));if(r.status===401)r=await fetch(url,h(await monToken(true)));if(r.status===401)throw new Error(MONLOGIN);if(!r.ok)throw new Error('MON '+r.status);return r.json()}
 window.__GRUPO=window.__GRUPO||{raw:null,t:0,ok:false,erro:''};
 function grupoCarregar(){const G=window.__GRUPO;if(G.carregando||(G.t&&Date.now()-G.t<10*60000))return;G.carregando=true;G.t=Date.now();
   (async()=>{try{const D={ped:[],fat:[],rec:[]};
     if(window.__SB){const a=JSON.parse(localStorage.getItem('erp.auth')||'null');if(!a?.token)throw new Error('entre também no ERP SJE neste navegador');
       for(const [col,k] of [['pedidos','ped'],['faturas','fat'],['receber','rec']])for(let pg=1;pg<=20;pg++){const r=await fetch('https://gcmix.pockethost.io/api/collections/erp_docs/records?perPage=500&skipTotal=1&fields=data&page='+pg+'&filter='+encodeURIComponent('col="'+col+'"'),{headers:{Authorization:a.token}});if(!r.ok)throw new Error('SJE '+r.status);const j=await r.json();D[k].push(...j.items.map(x=>x.data).filter(d=>d&&!d._del));if(j.items.length<500)break}}
-    else{const g=JSON.parse(localStorage.getItem('gcc.auth')||'null');if(!g?.access_token)throw new Error('entre também no ERP MON neste navegador');const K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';
-      for(const [col,k] of [['pedidos','ped'],['faturas','fat'],['receber','rec']])for(let i=0;;i+=1000){const r=await fetch('https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/gcc_docs?select=data&col=eq.'+col+'&del=is.false&order=id',{headers:{apikey:K,Authorization:'Bearer '+g.access_token,Range:i+'-'+(i+999)}});if(!r.ok)throw new Error('MON '+r.status);const j=await r.json();D[k].push(...j.map(x=>x.data));if(j.length<1000)break}}
+    else{for(const [col,k] of [['pedidos','ped'],['faturas','fat'],['receber','rec']])for(let i=0;i<60000;i+=1000){const j=await monGet(MONU+'/rest/v1/gcc_docs?select=data&col=eq.'+col+'&del=is.false&order=id&limit=1000&offset='+i);D[k].push(...j.map(x=>x.data));if(j.length<1000)break}}
     G.raw=D;G.ok=true;G.erro=''}catch(e){G.ok=false;G.erro=e.message||'falha'}finally{G.carregando=false;try{render()}catch(e){}}})()}
 async function grupoLer(cols){const D={};cols.forEach(([,k])=>D[k]=[]);
   if(window.__SB){const a=JSON.parse(localStorage.getItem('erp.auth')||'null');if(!a?.token)throw new Error('entre também no ERP SJE neste navegador');
     for(const [col,k] of cols)for(let pg=1;pg<=40;pg++){const r=await fetch('https://gcmix.pockethost.io/api/collections/erp_docs/records?perPage=500&skipTotal=1&fields=data&page='+pg+'&filter='+encodeURIComponent('col="'+col+'"'),{headers:{Authorization:a.token}});if(!r.ok)throw new Error('SJE '+r.status);const j=await r.json();D[k].push(...j.items.map(x=>x.data).filter(d=>d&&!d._del));if(j.items.length<500)break}}
-  else{const g=JSON.parse(localStorage.getItem('gcc.auth')||'null');if(!g?.access_token)throw new Error('entre também no ERP MON neste navegador');const K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhb3ZnZG5lcHdlaXZ1enpzdnFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzODM1NDYsImV4cCI6MjEwNTk1OTU0Nn0.0aguR6_QWjPYN8GW2hBNrdlHwF_Jz4Pgfg_zdwmmGVw';
-    for(const [col,k] of cols)for(let i=0;i<60000;i+=1000){const r=await fetch('https://saovgdnepweivuzzsvqr.supabase.co/rest/v1/gcc_docs?select=data&col=eq.'+col+'&del=is.false&order=id&limit=1000&offset='+i,{headers:{apikey:K,Authorization:'Bearer '+g.access_token}});if(!r.ok)throw new Error('MON '+r.status);const j=await r.json();D[k].push(...j.map(x=>x.data));if(j.length<1000)break}}
+  else{for(const [col,k] of cols)for(let i=0;i<60000;i+=1000){const j=await monGet(MONU+'/rest/v1/gcc_docs?select=data&col=eq.'+col+'&del=is.false&order=id&limit=1000&offset='+i);D[k].push(...j.map(x=>x.data));if(j.length<1000)break}}
   return D}
 /* dados completos do outro ERP para o fechamento lado a lado (cache de 10 min) */
 window.__GRUPOF=window.__GRUPOF||{raw:null,t:0,erro:''};
