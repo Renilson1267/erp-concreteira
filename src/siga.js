@@ -226,3 +226,4 @@ XA.assistEnviar=async()=>{const i=document.getElementById('assistIn'),q=(i?.valu
   catch(e){ASSIST.push({role:'assistant',content:'⚠ Sem conexão com o Path agora.'})}
   draw()};
 setTimeout(assistUI,1500);
+XA.empCnpjLote=empCnpjLote;

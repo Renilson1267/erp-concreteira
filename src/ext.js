@@ -170,3 +170,47 @@ Object.entries(RELMOD).forEach(([m,rs0])=>{const M=MODS.find(x=>x[0]===m);if(M&&
      ${lines.slice(0,500).map(l=>`<tr${!det?` class="rw" style="cursor:pointer" title="Ver a relação por data" data-act="relGrp" data-id="${esc(gk+'\u0001'+l[0])}"`:''}>${l.slice(0,nk).map((v,j)=>`<td>${j===0&&det&&(k==='orcamentos'||k==='comercial')&&S.ped.some(p=>p.id===v)?`${esc(v)} <button type="button" class="btn" data-act="orcDoc" data-id="${esc(v)}" title="Imprimir ${k==='orcamentos'?'orçamento':'proposta'}">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir</button>`:esc(v)}</td>`).join('')}${l.slice(nk).map((v,i)=>`<td class="n">${fv(i,v,l[nk])}</td>`).join('')}${!det?`<td><div class="bar"><i style="width:${Math.abs(l[nk+(R0.v.length>2?2:1)])/mx*100}%"></i></div></td>`:''}</tr>`).join('')||`<tr><td colspan="9" class="empty">Nada no período.</td></tr>`}
      </tbody><tfoot><tr><td colspan="${nk}"><b>Total</b></td>${tot.map((v,i)=>`<td class="n"><b>${isMedia[i]?'':R0.v[i][2](v)}</b></td>`).join('')}${!det?'<td></td>':''}</tr></tfoot></table></div></div>`}});
 let RELCSV='';
+/* Completar cadastros pelo CNPJ (em lote): faz em todos o mesmo que "confirmar o CNPJ" faz na tela da empresa */
+function cnpjLoteMudancas(e,g){
+  const tc=s=>String(s||'').toLowerCase().replace(/(^|\s|-)(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
+  const ch={},vazio=k=>!String(e[k]??'').trim(),set=(k,v,f)=>{if(v&&String(v).trim()&&vazio(k))ch[k]=f?f(v):String(v)};
+  if(g.nome){const n=String(g.nome).toUpperCase().trim();if(!n.includes('*')&&n!==String(e.nome||'').trim())ch.nome=n}
+  set('fant',g.fant);set('cep',g.cep,fmtCep);set('rua',g.rua,tc);set('num',g.num);set('comp',g.comp);set('bairro',g.bairro,tc);set('cidade',g.cidade,tc);set('fone',g.fone);set('email',g.email,x=>String(x).toLowerCase());
+  if(g.uf){const u=String(g.uf).toUpperCase();if(u!==String(e.uf||''))ch.uf=u}
+  if(e.pessoa!=='J')ch.pessoa='J';
+  return ch}
+async function cnpjLoteConsulta(d){
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);const r=await fetch('https://minhareceita.org/'+d,{signal:c.signal});clearTimeout(t);
+    if(r.ok)return normCnpj(await r.json(),'b');if(r.status===404||r.status===400)throw new Error('não encontrado')}
+  catch(e){if(e.message==='não encontrado')throw e}
+  try{return await consultaRede(d)}catch(e){if(e.message!=='sem_rede')throw e}
+  if(MCP)return await consultaSupa(d);
+  throw new Error('sem acesso à consulta')}
+function baixarArquivo(nome,txt){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){baixar(nome,txt)}}
+async function empCnpjLote(){
+  const alvo=S.cli.filter(c=>dig(c.doc).length===14&&cnpjOk(dig(c.doc))&&!(String(c.cidade||'').trim()&&String(c.uf||'').trim()&&String(c.cep||'').trim()));
+  if(!alvo.length)return toast('Todos os cadastros com CNPJ já têm cidade, UF e CEP.');
+  let para=false;dlg.dataset.conf='1';
+  dlg.innerHTML=`<h3>Completar cadastros pelo CNPJ</h3><div class="cb"><p>Consultando na Receita <b>${alvo.length}</b> cadastro(s) com CNPJ sem cidade, UF ou CEP. Nada é gravado nesta etapa.</p><p id="loteProg" class="mute">0 de ${alvo.length}</p></div><div class="acts"><button type="button" class="btn" id="loteParar">Parar</button></div>`;
+  onSave=()=>false;ov.classList.add('on');dlg.querySelector('#loteParar').onclick=()=>{para=true;close()};
+  const res={};let i=0,feitos=0;
+  const work=async()=>{while(!para&&i<alvo.length){const e=alvo[i++];try{res[e.id]={g:await cnpjLoteConsulta(dig(e.doc))}}catch(x){res[e.id]={erro:String(x.message||x)}}feitos++;const p=document.getElementById('loteProg');if(p)p.textContent=`${feitos} de ${alvo.length}`;await new Promise(z=>setTimeout(z,150))}};
+  await Promise.all([work(),work(),work()]);if(para)return toast('Consulta interrompida. Nada foi gravado.');
+  const plano=[],desf=[],falhas=[],cont={endereco:0,fant:0,fone:0,email:0,nome:0},nomes=[],sit={};
+  alvo.forEach(e=>{const r=res[e.id];if(!r?.g){falhas.push(`${esc(e.nome)} (${esc(e.doc)}): ${esc(r?.erro||'sem resposta')}`);return}
+    const ch=cnpjLoteMudancas(e,r.g);if(!Object.keys(ch).length)return;
+    if(['cep','rua','num','comp','bairro','cidade','uf'].some(k=>k in ch))cont.endereco++;['fant','fone','email','nome'].forEach(k=>{if(k in ch)cont[k]++});
+    if(ch.nome)nomes.push(`${esc(e.nome)} → ${esc(ch.nome)}`);if(r.g.sit&&!/ativa/i.test(r.g.sit))sit[r.g.sit]=(sit[r.g.sit]||0)+1;
+    plano.push({e,ch});const u={id:e.id};Object.keys(ch).forEach(k=>u[k]=e[k]??'');desf.push(u)});
+  if(!plano.length){close();return toast(falhas.length?`Nenhuma mudança. ${falhas.length} CNPJ não encontrados.`:'Nenhuma mudança a fazer.')}
+  const li=a=>a.length?`<ul class="small">${a.slice(0,15).map(x=>`<li>${x}</li>`).join('')}${a.length>15?`<li>… e mais ${a.length-15}</li>`:''}</ul>`:'';
+  confirmar(`<p>Gravar os dados da Receita em <b>${plano.length}</b> cadastro(s)? É o mesmo que confirmar o CNPJ na tela de cada empresa.</p>
+    <ul><li>Endereço (CEP, rua, número, complemento, bairro, cidade, UF): <b>${cont.endereco}</b>. Rua, número, complemento e bairro só onde estão vazios.</li>
+    <li>Nome fantasia onde está vazio: <b>${cont.fant}</b></li><li>Telefone onde está vazio: <b>${cont.fone}</b></li><li>E-mail onde está vazio: <b>${cont.email}</b></li>
+    <li>Razão social trocada pela da Receita: <b>${cont.nome}</b></li></ul>${li(nomes)}
+    ${Object.keys(sit).length?`<p class="small">Situação na Receita: ${Object.entries(sit).map(([k,v])=>`${v} ${esc(k)}`).join(', ')}.</p>`:''}
+    ${falhas.length?`<p class="small"><b>${falhas.length}</b> não encontrados (ficam como estão):</p>${li(falhas)}`:''}
+    <p class="small mute">Antes de gravar, o ERP baixa um arquivo com os valores atuais desses campos. Para desfazer, use Config → Restaurar backup com esse arquivo. Nomes da Receita com parte do CPF escondida (***) não são usados.</p>`,
+    ()=>{baixarArquivo(`desfazer-cadastros-cnpj-${today()}.json`,JSON.stringify({app:'erp-concreteira',v:6,em:new Date().toISOString(),cli:desf}));
+      plano.forEach(({e,ch})=>Object.assign(e,ch));toast(`${plano.length} cadastro(s) completados pela Receita.`)},'Gravar');
+}
