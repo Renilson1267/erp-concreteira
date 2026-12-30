@@ -830,7 +830,7 @@ V.comercial=()=>{
   const sg=cur==='orcamentos'?'ORC':'PED',ab=q('ab','Aberto'),rows=S.ped.filter(p=>p.stage===sg&&(ab==='Todos'||p.st===ab)).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
   return list({acts:`<button class="btn p" data-act="pedNovo">${I('M12 5v14M5 12h14')}Adicionar</button><button class="btn" data-act="pedCanc">${I('M18 6L6 18M6 6l12 12')}Cancelar</button><button class="btn" data-act="imprimir">${I('M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z')}Imprimir</button>`,
     filters:seg('ab',[['Aberto','Aberto'],['Fechado','Fechado'],['Cancelado','Cancelado'],['Todos','Todos']],ab),
-    cols:[{h:'Número',f:p=>`<b>${p.id}</b>`,t:p=>p.id},{h:'Cliente',f:p=>esc(empN(p.cli)),t:p=>empN(p.cli)},{h:'Obra',f:p=>esc(obraN(p.obraId)||p.obra),t:p=>obraN(p.obraId)||p.obra},{h:'Total',n:1,f:p=>fmt(pedTot(p))},{h:'Origem',f:p=>p.origem?`PED ${esc(p.origem)}`:'',t:p=>p.origem},{h:'Criado em',f:p=>(p.em&&!/^Importado do SIGA/.test(p.obs||''))?fmtEm(p.em):br(p.criado||p.data),t:p=>p.criado||p.em},{h:'Entrega',f:p=>`${brs(p.data)} ${p.hora}`},{h:'Entregue',n:1,f:p=>p.stage==='PED'?`${fmt0(pedEnt(p))} / ${fmt0(p.vol)} m³`:`${fmt0(p.vol)} m³`},{h:'Vendedor',f:p=>esc(vendN(p.vend)),t:p=>vendN(p.vend)},{h:'Tipo faturamento',f:p=>esc(p.fat)},{h:'Status',f:p=>chip(p.st==='Aberto'?aprSt(p):p.st)}],
+    cols:[{h:'Número',f:p=>`<b>${p.id}</b>`,t:p=>p.id},{h:'Cliente',f:p=>esc(empN(p.cli)),t:p=>empN(p.cli)},{h:'Obra',f:p=>esc(obraN(p.obraId)||p.obra),t:p=>obraN(p.obraId)||p.obra},{h:'Bombista',f:p=>bombCel(p),t:p=>bombN(p)},{h:'Total',n:1,f:p=>fmt(pedTot(p))},{h:'Origem',f:p=>p.origem?`PED ${esc(p.origem)}`:'',t:p=>p.origem},{h:'Criado em',f:p=>(p.em&&!/^Importado do SIGA/.test(p.obs||''))?fmtEm(p.em):br(p.criado||p.data),t:p=>p.criado||p.em},{h:'Entrega',f:p=>`${brs(p.data)} ${p.hora}`},{h:'Entregue',n:1,f:p=>p.stage==='PED'?`${fmt0(pedEnt(p))} / ${fmt0(p.vol)} m³`:`${fmt0(p.vol)} m³`},{h:'Vendedor',f:p=>esc(vendN(p.vend)),t:p=>vendN(p.vend)},{h:'Tipo faturamento',f:p=>esc(p.fat)},{h:'Status',f:p=>chip(p.st==='Aberto'?aprSt(p):p.st)}],
     rows,open:'pedAbrir',per:p=>p.data});
 };
 function pedRec(){
@@ -1521,7 +1521,7 @@ async function imprimir(){if(DESK?.window?.print){try{await DESK.window.print();
 /* ---------- relatórios por módulo ---------- */
 const mes=d=>d?d.slice(0,7).split('-').reverse().join('/'):'—';
 const relPlaca=c=>c.placa||S.fro.find(f=>f.id===c.cam)?.placa||c.cam||'—';
-const relBomb=p=>{const b=p.bomba||{};return b.op||(b.emp?(eqMem(b.emp)?.nome||empN(b.emp)):'')||(b.veic?(S.fro.find(f=>f.id===b.veic)?.placa||b.veic):'')||'Sem bomba'};
+const relBomb=p=>{const b=p.bomba||{};return b.op||(b.emp?(eqMem(b.emp)?.nome||empN(b.emp)):'')||b.bombista||(b.veic?(S.fro.find(f=>f.id===b.veic)?.placa||b.veic):'')||'Sem bomba'};
 const relEnd=p=>p?((p.obra||p.end||'—')+(p.cidade?' · '+p.cidade:'')):'—';
 const relPedFat=f=>S.ped.find(p=>p.id===f.ped);
 /* Valor de cada remessa igual ao que foi faturado: remessa faturada recebe a parte dela na fatura (inclui bomba e serviços);
@@ -1538,6 +1538,9 @@ const relAtraso=t=>Math.max(0,Math.round((new Date(today())-new Date(t.venc))/86
 const relFaixa=t=>{const d=relAtraso(t);return d<=30?'1 a 30 dias':d<=60?'31 a 60 dias':d<=90?'61 a 90 dias':'Mais de 90 dias'};
 let COMPROP={};
 /* data do período: agrupar por Emissão usa a emissão; por Vencimento usa o vencimento; nos demais vale a escolha da caixa */
+/* bombista do pedido: nome, '?' quando tem bomba sem bombista, '' sem bomba */
+const bombN=p=>{const b=p&&p.bomba;if(!b)return '';const n=b.op||(b.emp?(eqMem(b.emp)?.nome||empN(b.emp)):'')||b.bombista||'';return n||(+b.valor>0||b.veic?'?':'')};
+const bombCel=p=>{const n=bombN(p);return !n?'<span class="small mute">—</span>':n==='?'?'<b style="color:var(--warn)">Sem bombista</b>':esc(n)};
 const relPDk=()=>{const g=q('g','');return g==='Emissão'?'emi':g==='Vencimento'?'venc':q('pd','venc')};
 const relPD=t=>relPDk()==='emi'?(t.emi||t.venc):t.venc;
 const REL={
@@ -1657,13 +1660,15 @@ let GERENTE=true;
 const ehGerente=()=>MODE!=='db'||(USRINFO?pode('comercial','aprovar'):GERENTE);
 const obrasDo=cid=>S.obras.filter(o=>o.cli===cid&&o.st!=='Inativa');
 const obraN=id=>S.obras.find(o=>o.id===id)?.nome||'';
+/* bombistas que fizeram a obra (pelos pedidos); sem pedido com bomba, o bombista padrão da obra */
+const obraBomb=o=>{const s=[...new Set(S.ped.filter(p=>p.obraId===o.id&&p.st!=='Cancelado').map(bombN).filter(n=>n&&n!=='?'))];return s.join(', ')||(o.bomb?empN(o.bomb):'')};
 const obraEnd=o=>[[o.rua,o.num].filter(Boolean).join(', '),o.bairro].filter(Boolean).join(' · ');
 /* Obras (cadastro no Comercial) */
 V.obras=()=>{
   if(REC)return obraRec();
   const rows=S.obras.slice().sort((a,b)=>empN(a.cli).localeCompare(empN(b.cli),'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR'));
   return list({acts:`<button class="btn p" data-act="obraNova">${I('M12 5v14M5 12h14')}Nova obra</button><span class="small mute">Fluxo: cliente → obra → pedido → aprovação do gerente → produção → carregamento → ordem de serviço.</span>`,sel:false,
-    cols:[{h:'Cliente',f:o=>`<b>${esc(empN(o.cli))}</b>`,t:o=>empN(o.cli)},{h:'Obra',f:o=>esc(o.nome),t:o=>o.nome},{h:'Endereço',f:o=>`<span class="small">${esc(obraEnd(o))}</span>`,t:o=>obraEnd(o)},{h:'Cidade',f:o=>`${esc(o.cidade||'')}${o.uf?'/'+esc(o.uf):''}`,t:o=>o.cidade},{h:'Contato',f:o=>`${esc(o.contato||'')}<div class="small mute">${esc(o.fone||'')}</div>`,t:o=>o.contato},{h:'Pedidos',n:1,f:o=>S.ped.filter(p=>p.obraId===o.id&&p.st!=='Cancelado').length},{h:'Entregue',n:1,f:o=>fmt0(S.ped.filter(p=>p.obraId===o.id).reduce((s,p)=>s+pedEnt(p),0))+' m³'},{h:'Status',f:o=>chip(o.st==='Inativa'?'Inativo':'Ativo')}],
+    cols:[{h:'Cliente',f:o=>`<b>${esc(empN(o.cli))}</b>`,t:o=>empN(o.cli)},{h:'Obra',f:o=>esc(o.nome),t:o=>o.nome},{h:'Endereço',f:o=>`<span class="small">${esc(obraEnd(o))}</span>`,t:o=>obraEnd(o)},{h:'Cidade',f:o=>`${esc(o.cidade||'')}${o.uf?'/'+esc(o.uf):''}`,t:o=>o.cidade},{h:'Contato',f:o=>`${esc(o.contato||'')}<div class="small mute">${esc(o.fone||'')}</div>`,t:o=>o.contato},{h:'Pedidos',n:1,f:o=>S.ped.filter(p=>p.obraId===o.id&&p.st!=='Cancelado').length},{h:'Entregue',n:1,f:o=>fmt0(S.ped.filter(p=>p.obraId===o.id).reduce((s,p)=>s+pedEnt(p),0))+' m³'},{h:'Bombista',f:o=>{const n=obraBomb(o);return n?esc(n):'<span class="small mute">—</span>'},t:o=>obraBomb(o)},{h:'Status',f:o=>chip(o.st==='Inativa'?'Inativo':'Ativo')}],
     rows,open:'obraAbrir'});
 };
 function obraRec(){
@@ -1673,7 +1678,7 @@ function obraRec(){
   <div class="ff">${fld('Cliente','cli',empVal(o.cli),{list:'dl_cli',req:1,w:1,ph:'Digite nome ou CNPJ do cliente já cadastrado'})}${fld('Nome da obra','nome',o.nome,{req:1,ph:'Ex.: Edifício Aurora'})}${fld('Código / CEI-CNO','cod',o.cod)}
   ${fld('Engenheiro / responsável','resp',o.resp)}${fld('Contato na obra','contato',o.contato)}${fld('Telefone','fone',o.fone,{t:'tel'})}${fld('Status','st',o.st||'Ativa',{opts:[['Ativa','Ativa'],['Inativa','Inativa']],blank:false})}${fld('Bombista padrão','bomb',empVal(o.bomb),{list:'dl_bomb',ph:'Sem bomba'})}${fld('Bomba padrão','bveic',o.bveic,{opts:S.fro.filter(f=>f.tipo.startsWith('Bomba')).map(f=>[f.id,`${f.id} · ${f.placa}`])})}</div>
   <div class="sec"><div class="ch">Endereço da obra</div><div class="ff">${endFields('',o)}${fld('Região de preço','reg',o.reg,{opts:S.reg.map(r=>[r.id,`${r.nome} (+${brl(r.adic)}/m³)`]),blank:false})}${fld('Tempo de viagem da usina (min)','ida',o.ida,{t:'number'})}${fld('Ponto de referência / acesso','obs',o.obs,{t:'area',w:1})}</div></div></div>
-  <div class="side">${o.id?`<div class="card"><h3>Pedidos desta obra</h3><table><tbody>${peds.map(p=>`<tr class="rw" data-act="pedAbrir" data-id="${esc(p.id)}"><td>${esc(p.id)}<div class="small mute">${brs(p.data)} · ${fmt0(p.vol)} m³</div></td><td>${chip(aprSt(p))}</td></tr>`).join('')||'<tr><td class="empty">Nenhum pedido.</td></tr>'}</tbody></table></div>`:''}</div></div></form>`;
+  <div class="side">${o.id?`<div class="card"><h3>Pedidos desta obra</h3><table><tbody>${peds.map(p=>`<tr class="rw" data-act="pedAbrir" data-id="${esc(p.id)}"><td>${esc(p.id)}<div class="small mute">${brs(p.data)} · ${fmt0(p.vol)} m³${bombN(p)?' · bomba: '+(bombN(p)==='?'?'sem bombista':esc(bombN(p))):''}</div></td><td>${chip(aprSt(p))}</td></tr>`).join('')||'<tr><td class="empty">Nenhum pedido.</td></tr>'}</tbody></table></div>`:''}</div></div></form>`;
 }
 function obraSalvar(f){const d=fdata(f),cli=empFrom(d.cli);if(!cli){toast('Escolha um cliente já cadastrado (lista de Empresas).');return}
   const o=REC.id?S.obras.find(x=>x.id===REC.id):{id:uid('OB'),...carimbo()};

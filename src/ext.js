@@ -86,7 +86,7 @@ async function imprimir(){if(DESK?.window?.print){try{await DESK.window.print();
 /* ---------- relatórios por módulo ---------- */
 const mes=d=>d?d.slice(0,7).split('-').reverse().join('/'):'—';
 const relPlaca=c=>c.placa||S.fro.find(f=>f.id===c.cam)?.placa||c.cam||'—';
-const relBomb=p=>{const b=p.bomba||{};return b.op||(b.emp?(eqMem(b.emp)?.nome||empN(b.emp)):'')||(b.veic?(S.fro.find(f=>f.id===b.veic)?.placa||b.veic):'')||'Sem bomba'};
+const relBomb=p=>{const b=p.bomba||{};return b.op||(b.emp?(eqMem(b.emp)?.nome||empN(b.emp)):'')||b.bombista||(b.veic?(S.fro.find(f=>f.id===b.veic)?.placa||b.veic):'')||'Sem bomba'};
 const relEnd=p=>p?((p.obra||p.end||'—')+(p.cidade?' · '+p.cidade:'')):'—';
 const relPedFat=f=>S.ped.find(p=>p.id===f.ped);
 /* Valor de cada remessa igual ao que foi faturado: remessa faturada recebe a parte dela na fatura (inclui bomba e serviços);
@@ -103,6 +103,9 @@ const relAtraso=t=>Math.max(0,Math.round((new Date(today())-new Date(t.venc))/86
 const relFaixa=t=>{const d=relAtraso(t);return d<=30?'1 a 30 dias':d<=60?'31 a 60 dias':d<=90?'61 a 90 dias':'Mais de 90 dias'};
 let COMPROP={};
 /* data do período: agrupar por Emissão usa a emissão; por Vencimento usa o vencimento; nos demais vale a escolha da caixa */
+/* bombista do pedido: nome, '?' quando tem bomba sem bombista, '' sem bomba */
+const bombN=p=>{const b=p&&p.bomba;if(!b)return '';const n=b.op||(b.emp?(eqMem(b.emp)?.nome||empN(b.emp)):'')||b.bombista||'';return n||(+b.valor>0||b.veic?'?':'')};
+const bombCel=p=>{const n=bombN(p);return !n?'<span class="small mute">—</span>':n==='?'?'<b style="color:var(--warn)">Sem bombista</b>':esc(n)};
 const relPDk=()=>{const g=q('g','');return g==='Emissão'?'emi':g==='Vencimento'?'venc':q('pd','venc')};
 const relPD=t=>relPDk()==='emi'?(t.emi||t.venc):t.venc;
 const REL={
