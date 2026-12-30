@@ -7,7 +7,7 @@ const ehGerente=()=>MODE!=='db'||(USRINFO?pode('comercial','aprovar'):GERENTE);
 const obrasDo=cid=>S.obras.filter(o=>o.cli===cid&&o.st!=='Inativa');
 const obraN=id=>S.obras.find(o=>o.id===id)?.nome||'';
 /* bombistas que fizeram a obra (pelos pedidos); sem pedido com bomba, o bombista padrão da obra */
-const obraBomb=o=>{const s=[...new Set(S.ped.filter(p=>p.obraId===o.id&&p.st!=='Cancelado').map(bombN).filter(n=>n&&n!=='?'))];return s.join(', ')||(o.bomb?empN(o.bomb):'')};
+let OBM={t:0,m:null};const obraBomb=o=>{if(!OBM.m||Date.now()-OBM.t>2000){const m=new Map();S.ped.forEach(p=>{if(!p.obraId||p.st==='Cancelado')return;const n=bombN(p);if(!n||n==='?')return;if(!m.has(p.obraId))m.set(p.obraId,new Set());m.get(p.obraId).add(n)});OBM={t:Date.now(),m}}const s=OBM.m.get(o.id);return (s?[...s].join(', '):'')||(o.bomb?empN(o.bomb):'')};
 const obraEnd=o=>[[o.rua,o.num].filter(Boolean).join(', '),o.bairro].filter(Boolean).join(' · ');
 /* Obras (cadastro no Comercial) */
 V.obras=()=>{

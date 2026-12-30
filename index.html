@@ -179,7 +179,7 @@ details.acc .ff{padding-top:0}
 <div id="scrim" data-act="menuNav"></div><button type="button" class="fab" id="fab" data-act="plus" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script>window.__BUILD='20261230152747';</script><script>
+<script>window.__BUILD='20261230153008';</script><script>
 /* Adaptador PocketBase (PocketHost): oferece ao app as mesmas funções da plataforma do Claude (db, user, downloads, impressão, anexos) usando a API REST e o realtime do PocketBase. */
 (()=>{
 const qs=new URLSearchParams(location.search);
@@ -1661,7 +1661,7 @@ const ehGerente=()=>MODE!=='db'||(USRINFO?pode('comercial','aprovar'):GERENTE);
 const obrasDo=cid=>S.obras.filter(o=>o.cli===cid&&o.st!=='Inativa');
 const obraN=id=>S.obras.find(o=>o.id===id)?.nome||'';
 /* bombistas que fizeram a obra (pelos pedidos); sem pedido com bomba, o bombista padrão da obra */
-const obraBomb=o=>{const s=[...new Set(S.ped.filter(p=>p.obraId===o.id&&p.st!=='Cancelado').map(bombN).filter(n=>n&&n!=='?'))];return s.join(', ')||(o.bomb?empN(o.bomb):'')};
+let OBM={t:0,m:null};const obraBomb=o=>{if(!OBM.m||Date.now()-OBM.t>2000){const m=new Map();S.ped.forEach(p=>{if(!p.obraId||p.st==='Cancelado')return;const n=bombN(p);if(!n||n==='?')return;if(!m.has(p.obraId))m.set(p.obraId,new Set());m.get(p.obraId).add(n)});OBM={t:Date.now(),m}}const s=OBM.m.get(o.id);return (s?[...s].join(', '):'')||(o.bomb?empN(o.bomb):'')};
 const obraEnd=o=>[[o.rua,o.num].filter(Boolean).join(', '),o.bairro].filter(Boolean).join(' · ');
 /* Obras (cadastro no Comercial) */
 V.obras=()=>{
